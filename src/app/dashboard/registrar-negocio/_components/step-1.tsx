@@ -41,7 +41,7 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
             <RadioGroup
               onValueChange={field.onChange}
               defaultValue={field.value}
-              className="grid grid-cols-1 gap-4 md:grid-cols-3"
+              className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
             >
               {planIds.map((planId) => {
                 const plan = PLANES[planId];
@@ -69,13 +69,12 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
                         </CardHeader>
                         <CardContent className="p-0 pt-4">
                            <div className="text-center my-4">
-                                {plan.precioMensual > 0 && (
+                                {plan.precioMensual > 0 ? (
                                     <div>
                                         <span className="text-3xl font-bold">${plan.precioMensual.toFixed(2)}</span>
                                         <span className="text-muted-foreground">/mes</span>
                                     </div>
-                                )}
-                                {plan.precioMensual === 0 && (
+                                ) : (
                                     <span className="text-3xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</span>
                                 )}
                            </div>

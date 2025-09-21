@@ -6,19 +6,19 @@ export const businessRegistrationSchema = z.object({
   planId: z.custom<PlanId>(val => Object.keys(PLANES).includes(val as string), {
     message: "Plan inválido",
   }).default('gratis'),
-  businessName: z.string().optional(),
-  description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").optional(),
-  category: z.string().optional(),
+  businessName: z.string().min(1, "El nombre del negocio es obligatorio."),
+  description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
+  category: z.string().min(1, "Debes seleccionar una categoría."),
   
-  region: z.string().optional(),
-  municipality: z.string().optional(),
-  address: z.string().optional(),
+  region: z.string().min(1, "Debes seleccionar una región."),
+  municipality: z.string().min(1, "Debes seleccionar un municipio."),
+  address: z.string().min(1, "La dirección es obligatoria."),
   
   hours: z.array(z.object({
     day: z.string(),
     isOpen: z.boolean(),
-    open: z.string().optional(),
-    close: z.string().optional(),
+    open: z.string(),
+    close: z.string(),
   })).optional(),
   
   services: z.array(z.string()).optional(),
@@ -54,17 +54,6 @@ export const businessRegistrationSchema = z.object({
         });
     }
 
-    // Since we are not handling image uploads yet, gallery validation is commented out.
-    // if (data.gallery && data.gallery.length > plan.limites.maxGallery) {
-    //     ctx.addIssue({
-    //         code: z.ZodIssueCode.too_big,
-    //         maximum: plan.limites.maxGallery,
-    //         type: "array",
-    //         inclusive: true,
-    //         path: ['gallery'],
-    //         message: `Tu plan ${plan.label} permite hasta ${plan.limites.maxGallery} imágenes.`,
-    //     });
-    // }
 });
 
 
