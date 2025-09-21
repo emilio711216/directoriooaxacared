@@ -1,3 +1,58 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-oaxaca",
+      "description": "A vibrant and colorful street scene in Oaxaca, Mexico.",
+      "imageUrl": "https://picsum.photos/seed/oaxaca_hero/1200/800",
+      "imageHint": "oaxaca street"
+    },
+    {
+      "id": "business-1",
+      "description": "A beautifully plated dish from a fine dining Oaxacan restaurant.",
+      "imageUrl": "https://picsum.photos/seed/b1/600/400",
+      "imageHint": "oaxacan food"
+    },
+    {
+      "id": "business-2",
+      "description": "A collection of artisanal mezcal bottles on a rustic shelf.",
+      "imageUrl": "https://picsum.photos/seed/b2/600/400",
+      "imageHint": "mezcal bottles"
+    },
+    {
+      "id": "business-3",
+      "description": "Handcrafted black clay pottery from Oaxaca.",
+      "imageUrl": "https://picsum.photos/seed/b3/600/400",
+      "imageHint": "oaxacan pottery"
+    },
+    {
+      "id": "business-4",
+      "description": "A stylish and modern hotel room with Oaxacan decorative elements.",
+      "imageUrl": "https://picsum.photos/seed/b4/600/400",
+      "imageHint": "hotel room"
+    },
+    {
+      "id": "business-5",
+      "description": "Artisanal bread and pastries on display in a cozy bakery.",
+      "imageUrl": "https://picsum.photos/seed/b5/600/400",
+      "imageHint": "artisan bread"
+    },
+    {
+      "id": "business-6",
+      "description": "Colorful, handwoven textiles and rugs.",
+      "imageUrl": "https://picsum.photos/seed/b6/600/400",
+      "imageHint": "oaxacan textiles"
+    },
+    {
+      "id": "business-7",
+      "description": "An interior view of a modern art gallery with paintings on the wall.",
+      "imageUrl": "https://picsum.photos/seed/b7/600/400",
+      "imageHint": "art gallery"
+    },
+    {
+      "id": "business-8",
+      "description": "A bustling scene inside a traditional Oaxacan market.",
+      "imageUrl": "https://picsum.photos/seed/b8/600/400",
+      "imageHint": "local market"
+    }
+  ]
 }
