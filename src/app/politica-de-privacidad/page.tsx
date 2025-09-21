@@ -1,4 +1,14 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+
 export default function PrivacyPolicyPage() {
+  const [lastUpdated, setLastUpdated] = useState('');
+
+  useEffect(() => {
+    setLastUpdated(new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }));
+  }, []);
+
   return (
     <div className="container mx-auto max-w-4xl px-4 py-12">
       <h1 className="mb-8 font-headline text-4xl font-bold text-foreground">
@@ -75,9 +85,9 @@ export default function PrivacyPolicyPage() {
           responsabilidad alguna por sus respectivas políticas de privacidad.
         </p>
 
-        <p className="mt-8">
-          <em>Última actualización: {new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}</em>
-        </p>
+        {lastUpdated && <p className="mt-8">
+          <em>Última actualización: {lastUpdated}</em>
+        </p>}
       </div>
     </div>
   );
