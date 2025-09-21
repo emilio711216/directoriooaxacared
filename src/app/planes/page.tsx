@@ -1,4 +1,6 @@
+'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { Check, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,7 +12,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { PLANES, type PlanId } from '@/config/plans';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { PLANES, type PlanId, type Periodicidad, DESCUENTOS, calcularTotal } from '@/config/plans';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -20,12 +24,13 @@ import {
 } from '@/components/ui/tooltip';
 
 export default function PlanesPage() {
+  const [periodo, setPeriodo] = useState<Periodicidad>('mensual');
   const planIds = Object.keys(PLANES) as PlanId[];
 
   const renderFeature = (label: string, enabled: boolean, note?: string) => (
     <li className="flex items-start">
       <Check className={cn('mr-3 h-5 w-5 flex-shrink-0', enabled ? 'text-primary' : 'text-muted/50')} />
-      <span className={cn(!enabled && 'text-muted/70 line-through')}>
+      <span className={cn('text-sm', !enabled && 'text-muted/70 line-through')}>
         {label}
       </span>
       {note && (
@@ -54,10 +59,53 @@ export default function PlanesPage() {
         </p>
       </div>
 
+       <div className="flex justify-center mb-10">
+        <RadioGroup
+          defaultValue="mensual"
+          onValueChange={(value: string) => setPeriodo(value as Periodicidad)}
+          className="grid grid-cols-3 gap-x-2 rounded-full p-1 border bg-muted"
+        >
+          <div>
+            <RadioGroupItem value="mensual" id="mensual" className="sr-only" />
+            <Label
+              htmlFor="mensual"
+              className="flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow"
+            >
+              Mensual
+            </Label>
+          </div>
+          <div>
+            <RadioGroupItem value="semestral" id="semestral" className="sr-only" />
+            <Label
+              htmlFor="semestral"
+              className="flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow"
+            >
+              Semestral{' '}
+              <span className="ml-2 hidden sm:inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+                -10%
+              </span>
+            </Label>
+          </div>
+          <div>
+            <RadioGroupItem value="anual" id="anual" className="sr-only" />
+            <Label
+              htmlFor="anual"
+              className="flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow"
+            >
+              Anual{' '}
+              <span className="ml-2 hidden sm:inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+                -15%
+              </span>
+            </Label>
+          </div>
+        </RadioGroup>
+      </div>
+
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
         {planIds.map((planId) => {
           const plan = PLANES[planId];
           const isPopular = planId === 'oro';
+          const total = calcularTotal(planId, periodo);
 
           return (
             <Card
@@ -73,20 +121,28 @@ export default function PlanesPage() {
                   </div>
                 )}
                 <CardTitle className="font-headline text-2xl">{plan.nombre}</CardTitle>
-                <CardDescription>{plan.copy}</CardDescription>
+                <CardDescription className="min-h-[60px]">{plan.copy}</CardDescription>
               </CardHeader>
               <CardContent className="flex-grow space-y-6">
-                {plan.precioMensual > 0 && (
-                  <div className="text-center">
-                    <span className="text-4xl font-bold">${plan.precioMensual.toFixed(2)}</span>
-                    <span className="text-muted-foreground">/mes</span>
-                  </div>
-                )}
-                 {plan.precioMensual === 0 && (
-                  <div className="text-center">
-                    <span className="text-4xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</span>
-                  </div>
-                )}
+                <div className="text-center min-h-[64px]">
+                    {plan.precioMensual > 0 ? (
+                      <div>
+                        <span className="text-4xl font-bold">${total.toFixed(2)}</span>
+                        <span className="text-muted-foreground">
+                            {periodo === 'mensual' ? '/mes' : ''}
+                            {periodo === 'semestral' ? '/semestre' : ''}
+                            {periodo === 'anual' ? '/año' : ''}
+                        </span>
+                        {periodo !== 'mensual' && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                                (Equivalente a ${plan.precioMensual.toFixed(2)}/mes)
+                            </p>
+                        )}
+                      </div>
+                    ) : (
+                       <span className="text-4xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</span>
+                    )}
+                 </div>
                 <ul className="space-y-4 text-muted-foreground">
                   {renderFeature(`${plan.limites.maxGallery} fotos en galería`, true)}
                   {renderFeature(`${plan.limites.maxTags} etiquetas`, true)}
@@ -95,7 +151,7 @@ export default function PlanesPage() {
                   {renderFeature('Calendario de reservas', plan.features.calendario)}
                   {renderFeature(`Estadísticas ${plan.features.estadisticas}`, true)}
                   {renderFeature(`Soporte ${plan.features.soporte}`, true)}
-                  {plan.notas && plan.notas.map(nota => renderFeature(nota, true))}
+                  {plan.bonus && plan.bonus.map((b, i) => renderFeature(b, true, plan.notas?.[i]))}
                 </ul>
               </CardContent>
               <CardFooter>
