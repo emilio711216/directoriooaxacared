@@ -8,6 +8,7 @@ import {
   SheetContent,
   SheetTrigger,
   SheetClose,
+  SheetTitle,
 } from '@/components/ui/sheet';
 import Logo from './logo';
 import SmartSearch from './smart-search';
@@ -46,6 +47,7 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
+              <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
               <div className="py-4">
                 <Logo />
               </div>
@@ -88,6 +90,7 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="top" className="p-4">
+              <SheetTitle className="sr-only">Búsqueda Inteligente</SheetTitle>
               <div className="container mx-auto">
                 <SmartSearch />
               </div>
