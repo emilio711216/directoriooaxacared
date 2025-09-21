@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { Menu, UserCircle, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +11,7 @@ import {
 } from '@/components/ui/sheet';
 import Logo from './logo';
 import SmartSearch from './smart-search';
+import { useState } from 'react';
 
 export default function Header() {
   const navLinks = [
@@ -16,6 +19,7 @@ export default function Header() {
     { href: '#', label: 'Sobre Nosotros' },
     { href: '#', label: 'Contacto' },
   ];
+  const [showSearch, setShowSearch] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -55,7 +59,7 @@ export default function Header() {
         <div className="flex flex-1 items-center justify-center md:hidden">
           <Logo />
         </div>
-        
+
         <div className="hidden flex-1 justify-center md:flex">
           <div className="w-full max-w-md">
             <SmartSearch />
@@ -76,9 +80,20 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center justify-end space-x-2 pl-4">
-          <Button asChild variant="ghost" size="icon" className="md:hidden">
-             <Link href="#"><Search /></Link>
-          </Button>
+          <div className="md:hidden">
+            <Sheet open={showSearch} onOpenChange={setShowSearch}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <Search />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="top" className="p-4">
+                <div className="w-full">
+                  <SmartSearch />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
           <Button asChild variant="ghost" size="icon">
             <Link href="/dashboard">
               <UserCircle />

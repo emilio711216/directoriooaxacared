@@ -39,9 +39,6 @@ export default function Home() {
           <p className="mt-4 max-w-2xl text-lg md:text-xl">
             El Directorio, con las mejores opciones y actualizaciones que buscas.
           </p>
-          <div className="mt-8 w-full max-w-xl px-4">
-            <SmartSearch />
-          </div>
         </div>
       </section>
 
