@@ -26,20 +26,21 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
   const formData = getValues();
 
   const getLabel = (value: string, list: { id: string, name: string }[]) => {
+    if (!value) return 'No especificado';
     return list.find(item => item.id === value)?.name || value;
   };
   
-  const selectedPlan = PLANES[formData.planId];
-  const categoryLabel = getLabel(formData.category, categories);
-  const regionLabel = getLabel(formData.region, regions);
-  const municipalityLabel = getLabel(formData.municipality, municipalities);
+  const selectedPlan = formData.planId ? PLANES[formData.planId] : PLANES['free'];
+  const categoryLabel = getLabel(formData.category || '', categories);
+  const regionLabel = getLabel(formData.region || '', regions);
+  const municipalityLabel = getLabel(formData.municipality || '', municipalities);
 
   return (
     <div className="space-y-8">
       <Card>
         <CardHeader>
           <CardTitle>Revisa la información de tu negocio</CardTitle>
-           <CardDescription>Asegúrate de que todos los datos sean correctos antes de finalizar.</CardDescription>
+           <CardDescription>Asegúrate de que todos los datos sean correctos antes de finalizar. Si todo está bien, pulsa "Siguiente".</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <ReviewSection title="Plan Seleccionado" stepIndex={0} onEdit={goToStep}>
@@ -56,15 +57,15 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
           <Separator />
 
           <ReviewSection title="Categorización" stepIndex={2} onEdit={goToStep}>
-            <p><strong>Categoría:</strong> {categoryLabel || 'No especificada'}</p>
+            <p><strong>Categoría:</strong> {categoryLabel}</p>
             <p><strong>Etiquetas:</strong> {formData.tags?.join(', ') || 'Ninguna'}</p>
           </ReviewSection>
 
           <Separator />
 
           <ReviewSection title="Ubicación" stepIndex={3} onEdit={goToStep}>
-            <p><strong>Región:</strong> {regionLabel || 'No especificada'}</p>
-            <p><strong>Municipio:</strong> {municipalityLabel || 'No especificado'}</p>
+            <p><strong>Región:</strong> {regionLabel}</p>
+            <p><strong>Municipio:</strong> {municipalityLabel}</p>
             <p><strong>Dirección:</strong> {formData.address || 'No especificada'}</p>
           </ReviewSection>
           
@@ -72,7 +73,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
           
           <ReviewSection title="Horarios" stepIndex={4} onEdit={goToStep}>
              {formData.hours?.map(h => (
-                <p key={h.day}><strong>{h.day}:</strong> {h.isOpen ? `${h.open} - ${h.close}` : 'Cerrado'}</p>
+                <p key={h.day}><strong>{h.day}:</strong> {h.isOpen ? `${h.open || 'N/A'} - ${h.close || 'N/A'}` : 'Cerrado'}</p>
              ))}
           </ReviewSection>
 
