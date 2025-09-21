@@ -37,7 +37,7 @@ export default function Header() {
     { href: '#', label: 'Directorio' },
     { href: '#', label: 'Planes' },
     { href: '#', label: 'Emergencias' },
-  ].sort((a, b) => a.label.localeCompare(b.label));
+  ];
 
   const uneteOptions = [
     'Conviértete en agente',
@@ -92,15 +92,42 @@ export default function Header() {
         </div>
 
         <nav className="hidden items-center gap-6 text-sm md:flex">
-          {mainNavLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
+          <Link
+              href="/"
               className="font-medium text-muted-foreground transition-colors hover:text-primary"
             >
-              {link.label}
+              Inicio
             </Link>
-          ))}
+          <Link
+              href="#"
+              className="font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              Directorio
+            </Link>
+          <Link
+              href="#"
+              className="font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              Planes
+            </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="link"
+                className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
+              >
+                Únete
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {uneteOptions.map((option) => (
+                <DropdownMenuItem key={option} asChild>
+                  <Link href="#">{option}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -143,24 +170,6 @@ export default function Header() {
                 variant="link"
                 className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
               >
-                Únete
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {uneteOptions.map((option) => (
-                <DropdownMenuItem key={option} asChild>
-                  <Link href="#">{option}</Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="link"
-                className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
-              >
                 ¿Sabías que?
                 <ChevronDown className="h-4 w-4" />
               </Button>
@@ -173,6 +182,12 @@ export default function Header() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          <Link
+              href="#"
+              className="font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              Emergencias
+            </Link>
         </nav>
 
         <div className="flex items-center justify-end gap-2">
