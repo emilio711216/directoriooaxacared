@@ -1,9 +1,9 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
   Card,
   CardContent,
@@ -15,55 +15,19 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Step1 from './_components/step-1';
 
-const businessSchema = z.object({
-  // Step 1
-  businessName: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.'),
-  description: z.string().min(20, 'La descripción debe tener al menos 20 caracteres.'),
-  category: z.string().nonempty('Debes seleccionar una categoría.'),
-  // Step 2
-  region: z.string().nonempty('Debes seleccionar una región.'),
-  municipality: z.string().nonempty('Debes seleccionar un municipio.'),
-  address: z.string().min(10, 'La dirección debe tener al menos 10 caracteres.'),
-  // Step 3
-  phone: z.string().optional(),
-  email: z.string().email('Email inválido.').optional(),
-  website: z.string().url('URL inválida.').optional(),
-  // Step 4
-  logo: z.any().optional(),
-  coverPhoto: z.any().optional(),
-  gallery: z.array(z.any()).optional(),
-  // Step 5
-  services: z.array(z.object({ value: z.string() })).optional(),
-  // Step 6
-  monday: z.string().optional(),
-  tuesday: z.string().optional(),
-  wednesday: z.string().optional(),
-  thursday: z.string().optional(),
-  friday: z.string().optional(),
-  saturday: z.string().optional(),
-  sunday: z.string().optional(),
-  // Step 7
-  paymentMethods: z.array(z.string()).optional(),
-  // Step 8
-  tags: z.array(z.object({ value: z.string() })).optional(),
-  // Step 9
-  plan: z.enum(['gratis', 'premium']).default('gratis'),
-});
-
-export type BusinessFormData = z.infer<typeof businessSchema>;
-
 const steps = [
-  { id: 'Paso 1', name: 'Información Básica', fields: ['businessName', 'description', 'category'] },
-  { id: 'Paso 2', name: 'Ubicación', fields: ['region', 'municipality', 'address'] },
-  { id: 'Paso 3', name: 'Contacto', fields: ['phone', 'email', 'website'] },
-  { id: 'Paso 4', name: 'Imágenes', fields: ['logo', 'coverPhoto', 'gallery'] },
-  { id: 'Paso 5', name: 'Servicios/Productos', fields: ['services'] },
-  { id: 'Paso 6', name: 'Horarios', fields: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] },
-  { id: 'Paso 7', name: 'Métodos de Pago', fields: ['paymentMethods'] },
-  { id: 'Paso 8', name: 'Etiquetas', fields: ['tags'] },
-  { id: 'Paso 9', name: 'Confirmación', fields: ['plan'] },
+  { id: 'Paso 1', name: 'Selecciona tu Plan', fields: ['planId'] },
+  { id: 'Paso 2', name: 'Información Básica', fields: ['businessName', 'description'] },
+  { id: 'Paso 3', name: 'Categorización', fields: ['category', 'subcategories', 'tags'] },
+  { id: 'Paso 4', name: 'Ubicación', fields: ['region', 'municipality', 'address'] },
+  { id: 'Paso 5', name: 'Horarios', fields: ['hours'] },
+  { id: 'Paso 6', name: 'Imágenes', fields: ['logo', 'coverPhoto', 'gallery'] },
+  { id: 'Paso 7', name: 'Servicios y Extras', fields: ['services', 'paymentMethods'] },
+  { id: 'Paso 8', name: 'Revisión y Envío', fields: [] },
+  { id: 'Paso 9', name: 'Confirmación', fields: ['termsAccepted'] },
 ];
 
 export default function RegisterBusinessPage() {
@@ -71,24 +35,35 @@ export default function RegisterBusinessPage() {
   const { toast } = useToast();
   
   const methods = useForm<BusinessFormData>({
-    resolver: zodResolver(businessSchema),
+    resolver: zodResolver(businessRegistrationSchema),
     defaultValues: {
+      planId: 'free',
       businessName: '',
       description: '',
       category: '',
+      subcategories: [],
+      tags: [],
       region: '',
       municipality: '',
       address: '',
       phone: '',
       email: '',
       website: '',
+      hours: [
+        { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
+        { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
+        { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
+        { day: 'Jueves', isOpen: true, open: '09:00', close: '18:00' },
+        { day: 'Viernes', isOpen: true, open: '09:00', close: '18:00' },
+        { day: 'Sábado', isOpen: false, open: '', close: '' },
+        { day: 'Domingo', isOpen: false, open: '', close: '' },
+      ],
       logo: null,
       coverPhoto: null,
       gallery: [],
       services: [],
       paymentMethods: [],
-      tags: [],
-      plan: 'gratis',
+      termsAccepted: false,
     },
   });
 
@@ -96,11 +71,14 @@ export default function RegisterBusinessPage() {
 
   const nextStep = async () => {
     const fields = steps[currentStep].fields;
-    const output = await trigger(fields as any, { shouldFocus: true });
+    const output = await trigger(fields as (keyof BusinessFormData)[], { shouldFocus: true });
 
     if (!output) return;
 
     if (currentStep < steps.length - 1) {
+      if (currentStep === 7) { // Before going to Confirmation
+         // Here we could add logic to show a pre-submit check
+      }
       setCurrentStep(step => step + 1);
     }
   };
@@ -117,6 +95,10 @@ export default function RegisterBusinessPage() {
         title: '¡Negocio Registrado!',
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
+    // Final step logic or redirect
+    if (currentStep === steps.length - 2) { // Is on review step
+      setCurrentStep(step => step + 1);
+    }
   };
 
   const progress = ((currentStep + 1) / steps.length) * 100;
@@ -134,29 +116,28 @@ export default function RegisterBusinessPage() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent>
             {currentStep === 0 && <Step1 />}
-            {/* Aquí se renderizarán los otros pasos */}
-            {currentStep === 1 && <div>Paso 2: Ubicación</div>}
-            {currentStep === 2 && <div>Paso 3: Contacto</div>}
-            {currentStep === 3 && <div>Paso 4: Imágenes</div>}
-            {currentStep === 4 && <div>Paso 5: Servicios/Productos</div>}
-            {currentStep === 5 && <div>Paso 6: Horarios</div>}
-            {currentStep === 6 && <div>Paso 7: Métodos de Pago</div>}
-            {currentStep === 7 && <div>Paso 8: Etiquetas</div>}
+            {currentStep === 1 && <div>Paso 2: Información Básica</div>}
+            {currentStep === 2 && <div>Paso 3: Categorización</div>}
+            {currentStep === 3 && <div>Paso 4: Ubicación</div>}
+            {currentStep === 4 && <div>Paso 5: Horarios</div>}
+            {currentStep === 5 && <div>Paso 6: Imágenes</div>}
+            {currentStep === 6 && <div>Paso 7: Servicios y Extras</div>}
+            {currentStep === 7 && <div>Paso 8: Revisión y Envío</div>}
             {currentStep === 8 && <div>Paso 9: Confirmación</div>}
           </CardContent>
           <CardFooter className="flex justify-between">
             <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
               Anterior
             </Button>
-            {currentStep < steps.length - 1 ? (
+            {currentStep < steps.length - 2 ? (
               <Button type="button" onClick={nextStep}>
                 Siguiente
               </Button>
-            ) : (
-              <Button type="submit">
-                Finalizar Registro
+            ) : currentStep === steps.length - 2 ? (
+               <Button type="submit">
+                Finalizar y Confirmar
               </Button>
-            )}
+            ) : null}
           </CardFooter>
         </form>
       </FormProvider>
