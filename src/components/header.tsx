@@ -24,7 +24,7 @@ import {
 
 export default function Header() {
   const topNavLinks = [
-    { href: '/dashboard', label: 'Iniciar Sesión', icon: UserCircle },
+    { href: '/acceso', label: 'Iniciar Sesión', icon: UserCircle },
     {
       href: '#',
       label: 'Registrar Negocio',
@@ -93,23 +93,23 @@ export default function Header() {
 
         <nav className="hidden items-center gap-6 text-sm md:flex">
           <Link
-              href="/"
-              className="font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-              Inicio
-            </Link>
+            href="/"
+            className="font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            Inicio
+          </Link>
           <Link
-              href="/directorio"
-              className="font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-              Directorio
-            </Link>
+            href="/directorio"
+            className="font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            Directorio
+          </Link>
           <Link
-              href="#"
-              className="font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-              Planes
-            </Link>
+            href="#"
+            className="font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            Planes
+          </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -183,11 +183,11 @@ export default function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
           <Link
-              href="#"
-              className="font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-              Emergencias
-            </Link>
+            href="#"
+            className="font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            Emergencias
+          </Link>
         </nav>
 
         <div className="flex items-center justify-end gap-2">
@@ -212,7 +212,7 @@ export default function Header() {
           </Sheet>
           <div className="hidden items-center gap-2 md:flex">
             <Button asChild>
-              <Link href="/dashboard">
+              <Link href="/acceso">
                 <UserCircle />
                 <span>Iniciar Sesión</span>
               </Link>
