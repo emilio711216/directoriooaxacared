@@ -76,9 +76,12 @@ export default function RegisterBusinessPage() {
 
   const nextStep = async () => {
     const fieldsToValidate = steps[currentStep].fields as (keyof BusinessFormData)[];
-    const output = await trigger(fieldsToValidate.length > 0 ? fieldsToValidate : undefined, { shouldFocus: true });
-
-    if (!output) return;
+    
+    // Only trigger validation if there are fields to validate for the current step
+    if (fieldsToValidate.length > 0) {
+        const output = await trigger(fieldsToValidate, { shouldFocus: true });
+        if (!output) return;
+    }
 
     if (currentStep < steps.length - 1) {
       setCurrentStep(step => step + 1);
@@ -99,7 +102,7 @@ export default function RegisterBusinessPage() {
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
     // Advance to the final confirmation step
-    setCurrentStep(steps.length - 1);
+    nextStep();
   };
   
   const handleGoToStep = (step: number) => {
