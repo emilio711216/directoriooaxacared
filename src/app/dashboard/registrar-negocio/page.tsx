@@ -87,10 +87,6 @@ export default function RegisterBusinessPage() {
     if (!output) return;
 
     if (currentStep < steps.length - 1) {
-       if (currentStep === steps.length - 2) { // Just submitted from review step
-        // The onSubmit handler will move to the final step
-        return;
-      }
       setCurrentStep(step => step + 1);
     }
   };
@@ -107,22 +103,26 @@ export default function RegisterBusinessPage() {
         title: '¡Negocio Registrado!',
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
-    setCurrentStep(steps.length - 1);
+    setCurrentStep(steps.length - 1); // Move to the confirmation step
   };
   
   const handleGoToStep = (step: number) => {
+    // Allow navigation only to previous, completed steps
     if (step >= 0 && step < currentStep) {
       setCurrentStep(step);
     }
   };
   
   const CurrentStepComponent = steps[currentStep].component;
+  const isReviewStep = currentStep === steps.length - 2;
+  const isConfirmationStep = currentStep === steps.length - 1;
+
 
   return (
     <Card className="w-full max-w-4xl mx-auto">
       <CardHeader>
         <CardTitle>Registra tu Negocio</CardTitle>
-        {currentStep < steps.length - 1 ? (
+        {!isConfirmationStep ? (
           <div className="mt-4">
              <Stepper steps={steps} currentStep={currentStep} goToStep={handleGoToStep} />
           </div>
@@ -135,24 +135,26 @@ export default function RegisterBusinessPage() {
           <CardContent className="min-h-[400px]">
             <CurrentStepComponent goToStep={handleGoToStep} />
           </CardContent>
-          {currentStep < steps.length - 1 && (
+          
+          {!isConfirmationStep && (
             <CardFooter className="flex justify-between">
               <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
                 Anterior
               </Button>
               
-              {currentStep < steps.length - 2 ? (
+              {!isReviewStep ? (
                 <Button type="button" onClick={nextStep}>
                   Siguiente
                 </Button>
-              ) : currentStep === steps.length - 2 ? (
+              ) : (
                  <Button type="submit">
                   Finalizar y Confirmar
                 </Button>
-              ) : null}
+              )}
             </CardFooter>
           )}
-           {currentStep === steps.length - 1 && (
+
+           {isConfirmationStep && (
             <CardFooter className="flex justify-end">
                <Button type="button" onClick={() => {
                 methods.reset();
