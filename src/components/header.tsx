@@ -48,7 +48,7 @@ export default function Header() {
     'Únete como organización',
   ].sort();
 
-  const oportunidadesOptions = ['Bienes Raices', 'Autos', 'Otros'];
+  const oportunidadesOptions = ['Autos', 'Bienes Raices', 'Otros'].sort();
 
   const [showSearch, setShowSearch] = useState(false);
 
