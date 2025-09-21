@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Separator } from '@/components/ui/separator';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { PLANES } from '@/config/plans';
-import { categories, regions, municipalities } from '@/lib/data';
+import { regions, municipalities } from '@/lib/data';
+import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
 
 function ReviewSection({ title, stepIndex, onEdit, children }: { title: string, stepIndex: number, onEdit: (step: number) => void, children: React.ReactNode }) {
   return (
@@ -25,15 +26,20 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
   const { getValues } = useFormContext<BusinessFormData>();
   const formData = getValues();
 
-  const getLabel = (value: string, list: { id: string, name: string }[]) => {
+  const getLabel = (value: string, list: { id?: string, slug?: string, name: string }[], key: 'id' | 'slug' = 'id') => {
     if (!value) return 'No especificado';
-    return list.find(item => item.id === value)?.name || value;
+    return list.find(item => item[key] === value)?.name || value;
   };
   
   const selectedPlan = formData.planId ? PLANES[formData.planId] : PLANES['gratis'];
-  const categoryLabel = getLabel(formData.category || '', categories);
+  const categoryLabel = getLabel(formData.categoryId || '', CATEGORIAS_OAX, 'slug');
   const regionLabel = getLabel(formData.region || '', regions);
   const municipalityLabel = getLabel(formData.municipality || '', municipalities);
+  
+  const selectedCategoryData = CATEGORIAS_OAX.find(c => c.slug === formData.categoryId);
+  const subcategoryLabels = formData.subcategories?.map(subSlug => {
+      return selectedCategoryData?.subcategorias.find(s => s.slug === subSlug)?.nombre || subSlug;
+  }).join(', ') || 'Ninguna';
 
   return (
     <div className="space-y-8">
@@ -64,6 +70,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
 
           <ReviewSection title="Categorización" stepIndex={2} onEdit={goToStep}>
             <p><strong>Categoría:</strong> {categoryLabel}</p>
+            <p><strong>Subcategorías:</strong> {subcategoryLabels}</p>
             <p><strong>Etiquetas:</strong> {formData.tags?.join(', ') || 'Ninguna'}</p>
           </ReviewSection>
 

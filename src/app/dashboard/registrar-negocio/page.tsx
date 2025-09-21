@@ -35,7 +35,7 @@ import React from 'react';
 const steps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
   { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description'] },
-  { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['category', 'tags'] },
+  { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
   { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address'] },
   { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
   { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
@@ -61,7 +61,8 @@ function RegisterBusinessForm() {
       planId: initialPlan,
       businessName: '',
       description: '',
-      category: '',
+      categoryId: '',
+      subcategories: [],
       tags: [],
       region: '',
       municipality: '',
@@ -81,7 +82,7 @@ function RegisterBusinessForm() {
     },
   });
 
-  const { handleSubmit, trigger } = methods;
+  const { trigger, handleSubmit } = methods;
 
   const nextStep = async () => {
     const fieldsToValidate = steps[currentStep].fields as (keyof BusinessFormData)[];
@@ -105,11 +106,12 @@ function RegisterBusinessForm() {
   
   const onSubmit = (data: BusinessFormData) => {
     console.log('Form data submitted:', data);
+    // Here you would typically send the data to your backend
     toast({
-        title: '¡Negocio Registrado!',
-        description: 'Tu negocio ha sido registrado exitosamente (simulación).',
+        title: '¡Negocio Registrado! (Simulación)',
+        description: 'En un caso real, tus datos se habrían enviado para revisión.',
     });
-    setCurrentStep(steps.length - 1);
+    nextStep(); // Advance to confirmation step
   };
   
   const handleGoToStep = (step: number) => {

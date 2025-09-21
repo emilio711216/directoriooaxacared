@@ -21,23 +21,51 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { X } from 'lucide-react';
-import { categories } from '@/lib/data';
+import { Checkbox } from '@/components/ui/checkbox';
+import { X, PlusCircle } from 'lucide-react';
+import { CATEGORY_OPTIONS, getSubcategoryOptions, getSuggestedTagsByCategory } from '@/lib/data/categorias-oax';
 import { PLANES } from '@/config/plans';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
+import { cn } from '@/lib/utils';
 
 export default function Step3({ goToStep }: { goToStep?: (step: number) => void }) {
-  const { control, setValue, getValues } = useFormContext<BusinessFormData>();
+  const { control, setValue, getValues, watch } = useFormContext<BusinessFormData>();
   const [tagInput, setTagInput] = useState('');
 
-  const planId = useWatch({ control, name: 'planId' });
-  const tags = useWatch({ control, name: 'tags' }) || [];
+  const planId = watch('planId');
+  const categoryId = watch('categoryId');
+  const subcategories = watch('subcategories') || [];
+  const tags = watch('tags') || [];
+
   const plan = PLANES[planId];
+  const maxSubcategories = plan.limites.maxSubcategorias;
   const maxTags = plan.limites.maxTags;
 
+  const subcategoryOptions = getSubcategoryOptions(categoryId);
+
+  const handleCategoryChange = (slug: string) => {
+    setValue('categoryId', slug, { shouldValidate: true });
+    // Reset subcategories and prepopulate tags
+    setValue('subcategories', [], { shouldValidate: true });
+    const suggestedTags = getSuggestedTagsByCategory(slug);
+    setValue('tags', suggestedTags.slice(0, maxTags), { shouldValidate: true });
+  };
+
+  const handleToggleSubcategory = (slug: string) => {
+    const newSubcategories = subcategories.includes(slug)
+      ? subcategories.filter((s) => s !== slug)
+      : [...subcategories, slug];
+
+    if (newSubcategories.length > maxSubcategories) {
+      // Optional: show a toast or message
+      return;
+    }
+    setValue('subcategories', newSubcategories, { shouldValidate: true });
+  };
+  
   const handleAddTag = () => {
     if (tagInput.trim() !== '' && tags.length < maxTags) {
-      const newTags = [...tags, tagInput.trim()];
+      const newTags = [...tags, tagInput.trim().toLowerCase()];
       setValue('tags', newTags, { shouldValidate: true });
       setTagInput('');
     }
@@ -47,7 +75,7 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
     const newTags = tags.filter((tag) => tag !== tagToRemove);
     setValue('tags', newTags, { shouldValidate: true });
   };
-
+  
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -55,24 +83,33 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
     }
   };
 
+  const addSuggestedTag = (tag: string) => {
+    if (tags.length < maxTags && !tags.includes(tag)) {
+        setValue('tags', [...tags, tag], { shouldValidate: true });
+    }
+  }
+
+  const suggestedTags = categoryId ? getSuggestedTagsByCategory(categoryId) : [];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {/* CATEGORY */}
       <FormField
         control={control}
-        name="category"
+        name="categoryId"
         render={({ field }) => (
           <FormItem>
             <FormLabel>Categoría Principal</FormLabel>
-            <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <Select onValueChange={handleCategoryChange} value={field.value}>
               <FormControl>
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecciona la categoría principal de tu negocio" />
+                  <SelectValue placeholder="Selecciona la categoría principal" />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    {category.name}
+                {CATEGORY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -85,14 +122,38 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
         )}
       />
 
-      {/* Placeholder for Subcategories */}
-      <div>
-        <FormLabel>Subcategorías (Opcional)</FormLabel>
-        <div className="mt-2 text-sm text-muted-foreground">
-          (Próximamente podrás seleccionar subcategorías para refinar aún más tu perfil)
-        </div>
-      </div>
+      {/* SUBCATEGORIES */}
+      {categoryId && (
+        <FormItem>
+          <FormLabel>Subcategorías</FormLabel>
+           <FormDescription>
+                Selecciona hasta {maxSubcategories} subcategorías. Has seleccionado {subcategories.length}.
+            </FormDescription>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2">
+            {subcategoryOptions.map((opt) => {
+              const isChecked = subcategories.includes(opt.slug);
+              const isDisabled = !isChecked && subcategories.length >= maxSubcategories;
+              return (
+                <FormItem key={opt.slug} className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                   <FormControl>
+                      <Checkbox
+                        checked={isChecked}
+                        onCheckedChange={() => handleToggleSubcategory(opt.slug)}
+                        disabled={isDisabled}
+                      />
+                    </FormControl>
+                    <FormLabel className="font-normal cursor-pointer">
+                      {opt.nombre}
+                    </FormLabel>
+                </FormItem>
+              );
+            })}
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
 
+      {/* TAGS */}
       <FormField
         control={control}
         name="tags"
@@ -116,13 +177,12 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
               </Button>
             </div>
             <FormDescription>
-              Añade etiquetas para mejorar la visibilidad en las búsquedas. Presiona Enter o haz clic en Añadir.
-              <br />
-              <span className={ tags.length >= maxTags ? 'text-destructive' : ''}>
-                {tags.length || 0} de {maxTags} etiquetas usadas (Plan {plan.nombre}).
+              Añade etiquetas para mejorar la visibilidad. 
+              <span className={ tags.length >= maxTags ? 'text-destructive font-bold' : ''}>
+                {' '}Has usado {tags.length} de {maxTags} etiquetas (Plan {plan.nombre}).
               </span>
             </FormDescription>
-            <div className="mt-2 flex flex-wrap gap-2">
+             <div className="flex flex-wrap gap-2 pt-2">
               {tags.map((tag) => (
                 <Badge key={tag} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
                   {tag}
@@ -141,6 +201,33 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
           </FormItem>
         )}
       />
+
+    {/* SUGGESTED TAGS */}
+    {suggestedTags.length > 0 && (
+        <div>
+            <FormLabel className="text-xs text-muted-foreground">Sugerencias de etiquetas</FormLabel>
+            <div className="flex flex-wrap gap-2 pt-2">
+                {suggestedTags.map(tag => {
+                    const isAdded = tags.includes(tag);
+                    return (
+                        <Button 
+                            key={tag}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => addSuggestedTag(tag)}
+                            disabled={isAdded || tags.length >= maxTags}
+                            className="h-auto py-1 px-3"
+                        >
+                            <PlusCircle className={cn("mr-2 h-3 w-3", isAdded && "text-green-500")} />
+                            {tag}
+                        </Button>
+                    )
+                })}
+            </div>
+        </div>
+    )}
+
     </div>
   );
 }

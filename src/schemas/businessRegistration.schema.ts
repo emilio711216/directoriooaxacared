@@ -8,7 +8,9 @@ export const businessRegistrationSchema = z.object({
   }).default('gratis'),
   businessName: z.string().min(1, "El nombre del negocio es obligatorio."),
   description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
-  category: z.string().min(1, "Debes seleccionar una categoría."),
+  
+  categoryId: z.string().min(1, "Debes seleccionar una categoría."),
+  subcategories: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   
   region: z.string().min(1, "Debes seleccionar una región."),
@@ -35,6 +37,18 @@ export const businessRegistrationSchema = z.object({
 }).superRefine((data, ctx) => {
     // Validation for plan limits
     const plan = PLANES[data.planId];
+    if (!plan) return;
+
+    if (data.subcategories && data.subcategories.length > plan.limites.maxSubcategorias) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.too_big,
+            maximum: plan.limites.maxSubcategorias,
+            type: "array",
+            inclusive: true,
+            path: ['subcategories'],
+            message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxSubcategorias} subcategorías.`,
+        });
+    }
 
     if (data.tags && data.tags.length > plan.limites.maxTags) {
         ctx.addIssue({

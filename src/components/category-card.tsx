@@ -2,16 +2,35 @@
 import Link from 'next/link';
 import * as LucideIcons from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { type Category } from '@/lib/data';
 
-type CategoryCardProps = {
-  category: Category;
+// This is a temporary mapping. We might want to move this to the data file.
+const iconMap: { [key: string]: keyof typeof LucideIcons } = {
+    'artesanias': 'Palette',
+    'gastronomia': 'UtensilsCrossed',
+    'mezcalerias': 'GlassWater',
+    'tours': 'Map',
+    'hospedaje': 'BedDouble',
+    'textiles': 'WrapText',
+    'cafeterias': 'Coffee',
+    'arte-galerias': 'Paintbrush',
+    'mercados': 'ShoppingBasket',
+    'salud-bienestar': 'HeartPulse',
+    'eventos-bodas': 'CalendarDays',
+    'transporte': 'Car',
+    'talleres': 'BookOpen',
+    'servicios': 'Wrench',
+    'tiendas': 'Store',
 };
 
-type IconName = keyof typeof LucideIcons;
+type CategoryCardProps = {
+  category: {
+    nombre: string;
+    slug: string;
+  };
+};
 
 export default function CategoryCard({ category }: CategoryCardProps) {
-  const Icon = LucideIcons[category.icon as IconName] || LucideIcons.HelpCircle;
+  const Icon = LucideIcons[iconMap[category.slug] || 'HelpCircle'];
 
   return (
     <Link href="#" className="group">
@@ -20,7 +39,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground">
             <Icon className="h-8 w-8" />
           </div>
-          <p className="font-semibold text-foreground">{category.name}</p>
+          <p className="font-semibold text-foreground">{category.nombre}</p>
         </CardContent>
       </Card>
     </Link>

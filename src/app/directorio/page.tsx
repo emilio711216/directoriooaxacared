@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { businesses, categories, regions, municipalities } from '@/lib/data';
+import { businesses, regions, municipalities } from '@/lib/data';
+import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
 import BusinessCard from '@/components/business-card';
 import {
   Select,
@@ -113,9 +114,9 @@ export default function DirectorioPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas las categorías</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
+            {CATEGORY_OPTIONS.map((category) => (
+              <SelectItem key={category.value} value={category.value}>
+                {category.label}
               </SelectItem>
             ))}
           </SelectContent>

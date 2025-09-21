@@ -1,8 +1,7 @@
-export type Category = {
-  id: string;
-  name: string;
-  icon: string;
-};
+import { CATEGORIAS_OAX, type Categoria } from './data/categorias-oax';
+
+// Re-export Categoria type from the new file
+export type { Categoria };
 
 export type Region = {
   id: string;
@@ -11,7 +10,7 @@ export type Region = {
 
 export type Municipality = {
   id: string;
-  name: string;
+  name:string;
   regionId: string;
 };
 
@@ -46,30 +45,17 @@ export const municipalities: Municipality[] = [
   { id: 'puerto_escondido', name: 'Puerto Escondido', regionId: 'costa' },
 ];
 
-export const categories: Category[] = [
-  { id: 'artesanias', name: 'Artesanías', icon: 'Palette' },
-  { id: 'gastronomia', name: 'Gastronomía', icon: 'UtensilsCrossed' },
-  { id: 'mezcalerias', name: 'Mezcalerías', icon: 'GlassWater' },
-  { id: 'tours', name: 'Tours', icon: 'Map' },
-  { id: 'hospedaje', name: 'Hospedaje', icon: 'BedDouble' },
-  { id: 'textiles', name: 'Textiles', icon: 'WrapText' },
-  { id: 'cafeterias', name: 'Cafeterías', icon: 'Coffee' },
-  { id: 'arte', name: 'Arte y Galerías', icon: 'Paintbrush' },
-  { id: 'mercados', name: 'Mercados', icon: 'ShoppingBasket' },
-  { id: 'salud', name: 'Salud y Bienestar', icon: 'HeartPulse' },
-  { id: 'eventos', name: 'Eventos y Bodas', icon: 'CalendarDays' },
-  { id: 'transporte', name: 'Transporte', icon: 'Car' },
-  { id: 'educacion', name: 'Talleres', icon: 'BookOpen' },
-  { id: 'servicios', name: 'Servicios', icon: 'Wrench' },
-  { id: 'tiendas', name: 'Tiendas', icon: 'Store' },
-];
+const getCategoryName = (slug: string) => {
+    return CATEGORIAS_OAX.find(c => c.slug === slug)?.nombre || 'Categoría';
+}
+
 
 export const businesses: Business[] = [
   {
     id: '1',
     name: 'Tierra del Sol',
     description: 'Alta cocina oaxaqueña con ingredientes de la milpa y el mar.',
-    category: 'Gastronomía',
+    category: getCategoryName('gastronomia'),
     categoryId: 'gastronomia',
     image: 'business-1',
     rating: 4.8,
@@ -81,7 +67,7 @@ export const businesses: Business[] = [
     id: '2',
     name: 'Mezcaloteca',
     description: 'Biblioteca de mezcales. Degustaciones guiadas y venta de mezcales de pequeños productores.',
-    category: 'Mezcalerías',
+    category: getCategoryName('mezcalerias'),
     categoryId: 'mezcalerias',
     image: 'business-2',
     rating: 4.9,
@@ -93,7 +79,7 @@ export const businesses: Business[] = [
     id: '3',
     name: 'Colectivo 1050°',
     description: 'Innovadora alfarería de barro negro de San Bartolo Coyotepec.',
-    category: 'Artesanías',
+    category: getCategoryName('artesanias'),
     categoryId: 'artesanias',
     image: 'business-3',
     rating: 4.7,
@@ -105,7 +91,7 @@ export const businesses: Business[] = [
     id: '4',
     name: 'Hotel Escondido Oaxaca',
     description: 'Lujo y diseño en el corazón de la ciudad, con una terraza espectacular.',
-    category: 'Hospedaje',
+    category: getCategoryName('hospedaje'),
     categoryId: 'hospedaje',
     image: 'business-4',
     rating: 4.6,
@@ -117,7 +103,7 @@ export const businesses: Business[] = [
     id: '5',
     name: 'Boulenc',
     description: 'Panadería artesanal, cafetería y restaurante con un patio encantador.',
-    category: 'Cafeterías',
+    category: getCategoryName('cafeterias'),
     categoryId: 'cafeterias',
     image: 'business-5',
     rating: 4.7,
@@ -129,7 +115,7 @@ export const businesses: Business[] = [
     id: '6',
     name: 'Lanii',
     description: 'Textiles y prendas de diseño contemporáneo, hechos a mano por artesanos locales.',
-    category: 'Textiles',
+    category: getCategoryName('textiles'),
     categoryId: 'textiles',
     image: 'business-6',
     rating: 4.9,
@@ -141,8 +127,8 @@ export const businesses: Business[] = [
     id: '7',
     name: 'Galería Quetzalli',
     description: 'Espacio dedicado al arte contemporáneo mexicano y latinoamericano.',
-    category: 'Arte y Galerías',
-    categoryId: 'arte',
+    category: getCategoryName('arte-galerias'),
+    categoryId: 'arte-galerias',
     image: 'business-7',
     rating: 4.5,
     reviewsCount: 30,
@@ -153,7 +139,7 @@ export const businesses: Business[] = [
     id: '8',
     name: 'Mercado 20 de Noviembre',
     description: 'El famoso pasillo de humo y la gastronomía local más auténtica.',
-    category: 'Mercados',
+    category: getCategoryName('mercados'),
     categoryId: 'mercados',
     image: 'business-8',
     rating: 4.4,

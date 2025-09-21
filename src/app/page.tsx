@@ -8,7 +8,8 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
-import { categories, businesses } from '@/lib/data';
+import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
+import { businesses } from '@/lib/data';
 import CategoryCard from '@/components/category-card';
 import BusinessCard from '@/components/business-card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -47,8 +48,8 @@ export default function Home() {
             Categorías Principales
           </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5">
-            {categories.map((category) => (
-              <CategoryCard key={category.id} category={category} />
+            {CATEGORIAS_OAX.map((category) => (
+              <CategoryCard key={category.slug} category={category} />
             ))}
           </div>
         </div>
