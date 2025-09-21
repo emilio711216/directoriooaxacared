@@ -30,7 +30,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
     return list.find(item => item.id === value)?.name || value;
   };
   
-  const selectedPlan = formData.planId ? PLANES[formData.planId] : PLANES['free'];
+  const selectedPlan = formData.planId ? PLANES[formData.planId] : PLANES['gratis'];
   const categoryLabel = getLabel(formData.category || '', categories);
   const regionLabel = getLabel(formData.region || '', regions);
   const municipalityLabel = getLabel(formData.municipality || '', municipalities);
@@ -44,7 +44,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
         </CardHeader>
         <CardContent className="space-y-6">
           <ReviewSection title="Plan Seleccionado" stepIndex={0} onEdit={goToStep}>
-            <p><strong>Plan:</strong> {selectedPlan.label}</p>
+            <p><strong>Plan:</strong> {selectedPlan.nombre}</p>
           </ReviewSection>
 
           <Separator />

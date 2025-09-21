@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -49,7 +49,7 @@ export default function RegisterBusinessPage() {
     resolver: zodResolver(businessRegistrationSchema),
     mode: 'onTouched',
     defaultValues: {
-      planId: 'free',
+      planId: 'gratis',
       businessName: '',
       description: '',
       category: '',
@@ -102,7 +102,7 @@ export default function RegisterBusinessPage() {
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
     // Advance to the final confirmation step
-    nextStep();
+    setCurrentStep(steps.length - 1);
   };
   
   const handleGoToStep = (step: number) => {

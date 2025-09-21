@@ -24,7 +24,7 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 
 export default function Step1({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
-  const selectedPlan = useWatch({ control, name: 'planId' });
+  const selectedPlanId = useWatch({ control, name: 'planId' });
 
   const planIds = Object.keys(PLANES) as PlanId[];
 
@@ -45,7 +45,7 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
             >
               {planIds.map((planId) => {
                 const plan = PLANES[planId];
-                const isSelected = selectedPlan === planId;
+                const isSelected = selectedPlanId === planId;
                 return (
                   <FormItem key={planId} className="flex-1">
                     <FormControl>
@@ -61,20 +61,32 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
                     >
                       <Card className="border-0 shadow-none">
                         <CardHeader className="p-0">
-                          <CardTitle className="flex items-center justify-between">
-                            <span>{plan.label}</span>
+                          <CardTitle className="flex items-center justify-between text-xl">
+                            <span>{plan.nombre}</span>
                             {isSelected && <CheckCircle className="text-primary" />}
                           </CardTitle>
+                          <CardDescription>{plan.copy}</CardDescription>
                         </CardHeader>
                         <CardContent className="p-0 pt-4">
+                           <div className="text-center my-4">
+                                {plan.precioMensual > 0 && (
+                                    <div>
+                                        <span className="text-3xl font-bold">${plan.precioMensual.toFixed(2)}</span>
+                                        <span className="text-muted-foreground">/mes</span>
+                                    </div>
+                                )}
+                                {plan.precioMensual === 0 && (
+                                    <span className="text-3xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</span>
+                                )}
+                           </div>
                           <ul className="space-y-2 text-sm text-muted-foreground">
-                            <li>{plan.maxGallery} fotos en galería</li>
-                            <li>{plan.maxTags} etiquetas</li>
-                            <li>{plan.maxServices} servicios/productos</li>
-                            {plan.extras.featuredBadge && (
+                            <li>{plan.limites.maxGallery} fotos en galería</li>
+                            <li>{plan.limites.maxTags} etiquetas</li>
+                            <li>{plan.limites.maxServicios} servicios/productos</li>
+                            {plan.features.destacado && (
                               <li>Distintivo de destacado</li>
                             )}
-                             {plan.extras.calendar && (
+                             {plan.features.calendario && (
                               <li>Calendario de reservas</li>
                             )}
                           </ul>

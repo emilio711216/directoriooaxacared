@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import {
   FormControl,
   FormDescription,
@@ -37,7 +37,7 @@ function CheckboxGroup({
   maxItems,
   planLabel,
 }: {
-  name: keyof BusinessFormData;
+  name: "services" | "paymentMethods";
   label: string;
   description: string;
   options: { id: string; label: string }[];
@@ -129,8 +129,8 @@ export default function Step7({ goToStep }: { goToStep?: (step: number) => void 
         label="Servicios y Comodidades"
         description="Indica los servicios adicionales que ofreces para atraer más clientes."
         options={serviceOptions}
-        maxItems={plan.maxServices}
-        planLabel={plan.label}
+        maxItems={plan.limites.maxServicios}
+        planLabel={plan.nombre}
       />
     </div>
   );

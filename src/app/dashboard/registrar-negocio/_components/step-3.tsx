@@ -31,20 +31,20 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
   const [tagInput, setTagInput] = useState('');
 
   const planId = useWatch({ control, name: 'planId' });
-  const tags = useWatch({ control, name: 'tags' });
+  const tags = useWatch({ control, name: 'tags' }) || [];
   const plan = PLANES[planId];
-  const maxTags = plan.maxTags;
+  const maxTags = plan.limites.maxTags;
 
   const handleAddTag = () => {
-    if (tagInput.trim() !== '' && (tags?.length || 0) < maxTags) {
-      const newTags = [...(tags || []), tagInput.trim()];
+    if (tagInput.trim() !== '' && tags.length < maxTags) {
+      const newTags = [...tags, tagInput.trim()];
       setValue('tags', newTags, { shouldValidate: true });
       setTagInput('');
     }
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    const newTags = tags?.filter((tag) => tag !== tagToRemove);
+    const newTags = tags.filter((tag) => tag !== tagToRemove);
     setValue('tags', newTags, { shouldValidate: true });
   };
 
@@ -105,12 +105,12 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={(tags?.length || 0) >= maxTags}
+                disabled={tags.length >= maxTags}
               />
               <Button
                 type="button"
                 onClick={handleAddTag}
-                disabled={(tags?.length || 0) >= maxTags}
+                disabled={tags.length >= maxTags}
               >
                 Añadir
               </Button>
@@ -118,12 +118,12 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
             <FormDescription>
               Añade etiquetas para mejorar la visibilidad en las búsquedas. Presiona Enter o haz clic en Añadir.
               <br />
-              <span className={ (tags?.length || 0) >= maxTags ? 'text-destructive' : ''}>
-                {tags?.length || 0} de {maxTags} etiquetas usadas (Plan {plan.label}).
+              <span className={ tags.length >= maxTags ? 'text-destructive' : ''}>
+                {tags.length || 0} de {maxTags} etiquetas usadas (Plan {plan.nombre}).
               </span>
             </FormDescription>
             <div className="mt-2 flex flex-wrap gap-2">
-              {tags?.map((tag) => (
+              {tags.map((tag) => (
                 <Badge key={tag} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
                   {tag}
                   <button
