@@ -8,14 +8,14 @@ const phoneRegex = new RegExp(
 
 export const businessRegistrationSchema = z.object({
   planId: z.enum(['free', 'basic', 'premium']).default('free'),
-  businessName: z.string().min(3, 'El nombre debe tener al menos 3 caracteres.').max(80, 'El nombre no puede exceder los 80 caracteres.').trim(),
-  description: z.string().min(20, 'La descripción debe tener al menos 20 caracteres.').max(280, 'La descripción no puede exceder los 280 caracteres.'),
-  category: z.string().nonempty('Debes seleccionar una categoría.'),
+  businessName: z.string().trim().optional(),
+  description: z.string().optional(),
+  category: z.string().optional(),
   subcategories: z.array(z.string()).optional(),
   
-  region: z.string().nonempty('Debes seleccionar una región.'),
-  municipality: z.string().nonempty('Debes seleccionar un municipio.'),
-  address: z.string().min(10, 'La dirección debe tener al menos 10 caracteres.'),
+  region: z.string().optional(),
+  municipality: z.string().optional(),
+  address: z.string().optional(),
   
   phone: z.string().regex(phoneRegex, 'Número de teléfono inválido.').optional().or(z.literal('')),
   email: z.string().email('Email inválido.').optional().or(z.literal('')),
@@ -40,6 +40,8 @@ export const businessRegistrationSchema = z.object({
   
   termsAccepted: z.boolean().optional(),
 }).superRefine((data, ctx) => {
+    // Keep superRefine for plan-based limits, but they won't trigger if arrays are empty
+    if (!data.planId) return;
     const plan = PLANES[data.planId as PlanId];
 
     if (data.gallery && data.gallery.length > plan.maxGallery) {
