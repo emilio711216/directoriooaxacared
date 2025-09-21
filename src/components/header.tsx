@@ -1,22 +1,30 @@
 'use client';
 
 import Link from 'next/link';
-import { Menu, UserCircle, Search, Briefcase } from 'lucide-react';
+import { Menu, UserCircle, Search, Briefcase, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
   SheetClose,
+  SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from '@/components/ui/sheet';
 import Logo from './logo';
 import SmartSearch from './smart-search';
 import { useState } from 'react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export default function Header() {
   const topNavLinks = [
-    { href: '#', label: 'Iniciar Sesión', icon: UserCircle },
+    { href: '/dashboard', label: 'Iniciar Sesión', icon: UserCircle },
     {
       href: '#',
       label: 'Registrar Negocio',
@@ -28,18 +36,24 @@ export default function Header() {
     { href: '/', label: 'Inicio' },
     { href: '#', label: 'Directorio' },
     { href: '#', label: 'Planes' },
-    { href: '#', label: 'Únete' },
     { href: '#', label: 'Servicios' },
     { href: '#', label: 'Oportunidades' },
     { href: '#', label: 'Emergencias' },
   ];
+
+  const uneteOptions = [
+    'Conviértete en agente',
+    'Consume Local',
+    'Sé un municipio aliado',
+    'Únete como organización',
+  ].sort();
 
   const [showSearch, setShowSearch] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 md:gap-4">
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
@@ -47,10 +61,16 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
-              <SheetTitle className="sr-only">Menú de Navegación</SheetTitle>
-              <div className="py-4">
-                <Logo />
-              </div>
+              <SheetHeader>
+                <SheetTitle className="sr-only">Menú</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Navegación principal del sitio
+                </SheetDescription>
+                <div className="py-4">
+                  <Logo />
+                </div>
+              </SheetHeader>
+
               <nav className="flex flex-col space-y-2">
                 {[...mainNavLinks, ...topNavLinks].map((link) => (
                   <SheetClose asChild key={link.label}>
@@ -65,9 +85,7 @@ export default function Header() {
               </nav>
             </SheetContent>
           </Sheet>
-          <div className="hidden md:flex">
-            <Logo />
-          </div>
+          <Logo />
         </div>
 
         <nav className="hidden items-center gap-6 text-sm md:flex">
@@ -80,6 +98,24 @@ export default function Header() {
               {link.label}
             </Link>
           ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="link"
+                className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
+              >
+                Únete
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {uneteOptions.map((option) => (
+                <DropdownMenuItem key={option} asChild>
+                  <Link href="#">{option}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
 
         <div className="flex items-center justify-end gap-2">
@@ -87,10 +123,16 @@ export default function Header() {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
                 <Search />
+                <span className="sr-only">Buscar</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="top" className="p-4">
-              <SheetTitle className="sr-only">Búsqueda Inteligente</SheetTitle>
+              <SheetHeader>
+                <SheetTitle className="sr-only">Búsqueda</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Realiza una búsqueda en el sitio.
+                </SheetDescription>
+              </SheetHeader>
               <div className="container mx-auto">
                 <SmartSearch />
               </div>
@@ -98,7 +140,7 @@ export default function Header() {
           </Sheet>
           <div className="hidden items-center gap-2 md:flex">
             <Button asChild>
-              <Link href="#">
+              <Link href="/dashboard">
                 <UserCircle />
                 <span>Iniciar Sesión</span>
               </Link>
