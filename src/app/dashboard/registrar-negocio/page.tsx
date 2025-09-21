@@ -21,6 +21,7 @@ import Step2 from './_components/step-2';
 import Step3 from './_components/step-3';
 import Step4 from './_components/step-4';
 import Step5 from './_components/step-5';
+import Step6 from './_components/step-6';
 
 const steps = [
   { id: 'Paso 1', name: 'Selecciona tu Plan', fields: ['planId'] },
@@ -125,7 +126,7 @@ export default function RegisterBusinessPage() {
             {currentStep === 2 && <Step3 />}
             {currentStep === 3 && <Step4 />}
             {currentStep === 4 && <Step5 />}
-            {currentStep === 5 && <div>Paso 6: Imágenes</div>}
+            {currentStep === 5 && <Step6 />}
             {currentStep === 6 && <div>Paso 7: Servicios y Extras</div>}
             {currentStep === 7 && <div>Paso 8: Revisión y Envío</div>}
             {currentStep === 8 && <div>Paso 9: Confirmación</div>}
