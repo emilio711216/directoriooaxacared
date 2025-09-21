@@ -69,6 +69,11 @@ export default function Footer() {
                   Empleos
                 </Link>
               </li>
+               <li>
+                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                  ¿Sabías que?
+                </Link>
+              </li>
             </ul>
           </div>
           <div>

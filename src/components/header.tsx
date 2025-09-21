@@ -7,9 +7,10 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetTrigger,
   SheetTitle,
   SheetClose,
+  SheetTrigger,
+  SheetHeader,
 } from '@/components/ui/sheet';
 import Logo from './logo';
 import SmartSearch from './smart-search';
@@ -35,9 +36,8 @@ export default function Header() {
     { href: '/', label: 'Inicio' },
     { href: '#', label: 'Directorio' },
     { href: '#', label: 'Planes' },
-    { href: '#', label: 'Oportunidades' },
     { href: '#', label: 'Emergencias' },
-  ];
+  ].sort((a, b) => a.label.localeCompare(b.label));
 
   const uneteOptions = [
     'Conviértete en agente',
@@ -49,6 +49,8 @@ export default function Header() {
   const oportunidadesOptions = ['Autos', 'Bienes Raices', 'Otros'].sort();
 
   const comunidadOptions = ['Cupones', 'Empleos', 'Eventos'].sort();
+
+  const sabiasQueOptions = ['Programas Sociales', 'Escuelas', 'Otros'].sort();
 
   const [showSearch, setShowSearch] = useState(false);
 
@@ -63,13 +65,14 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
-              <SheetTitle className="sr-only">Menú</SheetTitle>
-              <SheetDescription className="sr-only">
-                Navegación principal del sitio
-              </SheetDescription>
-              <div className="py-4">
-                <Logo />
-              </div>
+              <SheetHeader>
+                <SheetTitle>
+                  <Logo />
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Navegación principal del sitio
+                </SheetDescription>
+              </SheetHeader>
 
               <nav className="flex flex-col space-y-2">
                 {[...mainNavLinks, ...topNavLinks].map((link) => (
@@ -89,40 +92,16 @@ export default function Header() {
         </div>
 
         <nav className="hidden items-center gap-6 text-sm md:flex">
-          {mainNavLinks.map((link) => {
-            if (link.label === 'Oportunidades') {
-              return (
-                <DropdownMenu key={link.label}>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="link"
-                      className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
-                    >
-                      {link.label}
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {oportunidadesOptions.map((option) => (
-                      <DropdownMenuItem key={option} asChild>
-                        <Link href="#">{option}</Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              );
-            }
-            return (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="font-medium text-muted-foreground transition-colors hover:text-primary"
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-           <DropdownMenu>
+          {mainNavLinks.map((link) => (
+            <Link
+              key={link.label}
+              href={link.href}
+              className="font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="link"
@@ -134,6 +113,24 @@ export default function Header() {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               {comunidadOptions.map((option) => (
+                <DropdownMenuItem key={option} asChild>
+                  <Link href="#">{option}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="link"
+                className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
+              >
+                Oportunidades
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {oportunidadesOptions.map((option) => (
                 <DropdownMenuItem key={option} asChild>
                   <Link href="#">{option}</Link>
                 </DropdownMenuItem>
@@ -158,6 +155,24 @@ export default function Header() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="link"
+                className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
+              >
+                ¿Sabías que?
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {sabiasQueOptions.map((option) => (
+                <DropdownMenuItem key={option} asChild>
+                  <Link href="#">{option}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
 
         <div className="flex items-center justify-end gap-2">
@@ -169,10 +184,12 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="top" className="p-4">
-              <SheetTitle className="sr-only">Búsqueda</SheetTitle>
-              <SheetDescription className="sr-only">
-                Realiza una búsqueda en el sitio.
-              </SheetDescription>
+              <SheetHeader>
+                <SheetTitle className="sr-only">Búsqueda</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Realiza una búsqueda en el sitio.
+                </SheetDescription>
+              </SheetHeader>
               <div className="container mx-auto">
                 <SmartSearch />
               </div>
