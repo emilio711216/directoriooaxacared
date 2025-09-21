@@ -29,9 +29,14 @@ export type Business = {
 };
 
 export const regions: Region[] = [
-  { id: 'valles_centrales', name: 'Valles Centrales' },
-  { id: 'sierra_norte', name: 'Sierra Norte' },
+  { id: 'canada', name: 'Cañada' },
   { id: 'costa', name: 'Costa' },
+  { id: 'istmo', name: 'Istmo' },
+  { id: 'mixteca', name: 'Mixteca' },
+  { id: 'papaloapan', name: 'Papaloapan' },
+  { id: 'sierra_norte', name: 'Sierra Norte' },
+  { id: 'sierra_sur', name: 'Sierra Sur' },
+  { id: 'valles_centrales', name: 'Valles Centrales' },
 ];
 
 export const municipalities: Municipality[] = [
