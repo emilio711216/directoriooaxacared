@@ -15,6 +15,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import {
+  signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Por favor, introduce un email válido.' }),
@@ -25,6 +34,9 @@ const formSchema = z.object({
 
 export default function LoginForm() {
   const { toast } = useToast();
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -34,21 +46,51 @@ export default function LoginForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    // TODO: Implementar lógica de inicio de sesión con Firebase
-    toast({
-      title: 'Inicio de Sesión (simulado)',
-      description: '¡Bienvenido de nuevo!',
-    });
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: 'Inicio de Sesión Exitoso',
+        description: '¡Bienvenido de nuevo!',
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        title: 'Error al Iniciar Sesión',
+        description:
+          error.code === 'auth/invalid-credential'
+            ? 'Las credenciales son incorrectas. Por favor, inténtalo de nuevo.'
+            : 'Ocurrió un error inesperado.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   }
-  
-  function handleGoogleSignIn() {
-    // TODO: Implementar lógica de inicio de sesión con Google
-     toast({
-      title: 'Inicio de Sesión con Google (simulado)',
-      description: 'Redirigiendo a Google...',
-    });
+
+  async function handleGoogleSignIn() {
+    setGoogleLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      toast({
+        title: 'Inicio de Sesión con Google Exitoso',
+        description: '¡Bienvenido!',
+      });
+      router.push('/dashboard');
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: 'Error con Google',
+        description:
+          'No se pudo iniciar sesión con Google. Por favor, inténtalo de nuevo.',
+        variant: 'destructive',
+      });
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   return (
@@ -67,6 +109,7 @@ export default function LoginForm() {
                     placeholder="tu@email.com"
                     {...field}
                     autoComplete="email"
+                    disabled={loading || googleLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -85,6 +128,7 @@ export default function LoginForm() {
                     placeholder="••••••••"
                     {...field}
                     autoComplete="current-password"
+                    disabled={loading || googleLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -92,7 +136,8 @@ export default function LoginForm() {
             )}
           />
         </div>
-        <Button type="submit" className="w-full">
+        <Button type="submit" className="w-full" disabled={loading || googleLoading}>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Iniciar Sesión
         </Button>
         <div className="relative">
@@ -101,7 +146,14 @@ export default function LoginForm() {
             O
           </p>
         </div>
-        <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn}>
+        <Button
+          variant="outline"
+          className="w-full"
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading || googleLoading}
+        >
+          {googleLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Continuar con Google
         </Button>
       </form>

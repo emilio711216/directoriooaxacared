@@ -15,10 +15,22 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 
 const formSchema = z
   .object({
-    name: z.string().min(2, { message: 'El nombre debe tener al menos 2 caracteres.' }),
+    name: z
+      .string()
+      .min(2, { message: 'El nombre debe tener al menos 2 caracteres.' }),
     email: z.string().email({ message: 'Por favor, introduce un email válido.' }),
     password: z
       .string()
@@ -32,6 +44,9 @@ const formSchema = z
 
 export default function RegisterForm() {
   const { toast } = useToast();
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -43,21 +58,60 @@ export default function RegisterForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    // TODO: Implementar lógica de registro con Firebase
-    toast({
-      title: 'Registro (simulado)',
-      description: '¡Tu cuenta ha sido creada con éxito!',
-    });
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoading(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        values.email,
+        values.password
+      );
+      if (userCredential.user) {
+        await updateProfile(userCredential.user, {
+          displayName: values.name,
+        });
+      }
+      toast({
+        title: 'Registro Exitoso',
+        description: '¡Tu cuenta ha sido creada con éxito!',
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        title: 'Error en el Registro',
+        description:
+          error.code === 'auth/email-already-in-use'
+            ? 'Este correo electrónico ya está en uso.'
+            : 'Ocurrió un error inesperado.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function handleGoogleSignIn() {
-    // TODO: Implementar lógica de inicio de sesión con Google
-     toast({
-      title: 'Registro con Google (simulado)',
-      description: 'Redirigiendo a Google...',
-    });
+  async function handleGoogleSignIn() {
+    setGoogleLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      toast({
+        title: 'Registro con Google Exitoso',
+        description: '¡Bienvenido!',
+      });
+      router.push('/dashboard');
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: 'Error con Google',
+        description:
+          'No se pudo registrar con Google. Por favor, inténtalo de nuevo.',
+        variant: 'destructive',
+      });
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   return (
@@ -75,6 +129,7 @@ export default function RegisterForm() {
                     placeholder="Tu nombre completo"
                     {...field}
                     autoComplete="name"
+                    disabled={loading || googleLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -93,6 +148,7 @@ export default function RegisterForm() {
                     placeholder="tu@email.com"
                     {...field}
                     autoComplete="email"
+                    disabled={loading || googleLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -111,6 +167,7 @@ export default function RegisterForm() {
                     placeholder="••••••••"
                     {...field}
                     autoComplete="new-password"
+                    disabled={loading || googleLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -129,6 +186,7 @@ export default function RegisterForm() {
                     placeholder="••••••••"
                     {...field}
                     autoComplete="new-password"
+                    disabled={loading || googleLoading}
                   />
                 </FormControl>
                 <FormMessage />
@@ -136,7 +194,8 @@ export default function RegisterForm() {
             )}
           />
         </div>
-        <Button type="submit" className="w-full">
+        <Button type="submit" className="w-full" disabled={loading || googleLoading}>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Crear Cuenta
         </Button>
         <div className="relative">
@@ -145,7 +204,14 @@ export default function RegisterForm() {
             O
           </p>
         </div>
-         <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn}>
+        <Button
+          variant="outline"
+          className="w-full"
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading || googleLoading}
+        >
+          {googleLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Continuar con Google
         </Button>
       </form>
