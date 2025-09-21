@@ -36,7 +36,7 @@ const steps = [
   { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
   { id: 'Paso 7', name: 'Servicios y Extras', component: Step7, fields: ['services', 'paymentMethods'] },
   { id: 'Paso 8', name: 'Revisión y Envío', component: Step8, fields: [] },
-  { id: 'Paso 9', name: 'Confirmación', component: Step9, fields: ['termsAccepted'] },
+  { id: 'Paso 9', name: 'Confirmación', component: Step9, fields: [] },
 ];
 
 export default function RegisterBusinessPage() {
@@ -97,11 +97,13 @@ export default function RegisterBusinessPage() {
   };
   
   const onSubmit = (data: BusinessFormData) => {
-    console.log(data);
+    // This is a simulation. In a real app, you would send the data to your server.
+    console.log('Form data submitted:', data);
     toast({
         title: '¡Negocio Registrado!',
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
+    // Move to the final confirmation step
     setCurrentStep(steps.length - 1);
   };
   
@@ -119,7 +121,7 @@ export default function RegisterBusinessPage() {
     <Card className="w-full max-w-3xl mx-auto">
       <CardHeader>
         <CardTitle>Registra tu Negocio</CardTitle>
-        {currentStep < steps.length - 1 && (
+        {currentStep < steps.length - 2 && (
             <>
                 <CardDescription>
                 {steps[currentStep].id}: {steps[currentStep].name}
@@ -127,6 +129,11 @@ export default function RegisterBusinessPage() {
                 <Progress value={progress} className="mt-4" />
             </>
         )}
+         {currentStep === steps.length - 2 && (
+             <CardDescription>
+                {steps[currentStep].id}: {steps[currentStep].name}
+             </CardDescription>
+         )}
       </CardHeader>
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)}>
@@ -149,7 +156,7 @@ export default function RegisterBusinessPage() {
             ) : null}
 
              {currentStep === steps.length - 1 && (
-                 <Button type="button" onClick={() => handleGoToStep(0)}>
+                 <Button type="button" onClick={() => setCurrentStep(0)}>
                     Registrar otro negocio
                 </Button>
             )}
@@ -159,3 +166,4 @@ export default function RegisterBusinessPage() {
     </Card>
   );
 }
+
