@@ -106,10 +106,12 @@ export default function RegisterBusinessPage() {
   };
   
   const handleGoToStep = (step: number) => {
-    setCurrentStep(step);
+    if (step >= 0 && step < steps.length -1) {
+      setCurrentStep(step);
+    }
   };
 
-  const progress = ((currentStep + 1) / steps.length) * 100;
+  const progress = ((currentStep + 1) / (steps.length-1)) * 100;
   
   const CurrentStepComponent = steps[currentStep].component;
 
@@ -117,10 +119,14 @@ export default function RegisterBusinessPage() {
     <Card className="w-full max-w-3xl mx-auto">
       <CardHeader>
         <CardTitle>Registra tu Negocio</CardTitle>
-        <CardDescription>
-          {steps[currentStep].id}: {steps[currentStep].name}
-        </CardDescription>
-        <Progress value={progress} className="mt-4" />
+        {currentStep < steps.length - 1 && (
+            <>
+                <CardDescription>
+                {steps[currentStep].id}: {steps[currentStep].name}
+                </CardDescription>
+                <Progress value={progress} className="mt-4" />
+            </>
+        )}
       </CardHeader>
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)}>
