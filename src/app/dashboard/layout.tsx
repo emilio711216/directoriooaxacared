@@ -12,6 +12,7 @@ import {
   Settings,
   Bell,
   LogOut,
+  PlusCircle,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -69,6 +70,14 @@ export default function DashboardLayout({
                 <Link href="/dashboard">
                   <Home />
                   <span>Dashboard</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Registrar Negocio">
+                <Link href="/dashboard/registrar-negocio">
+                  <PlusCircle />
+                  <span>Registrar Negocio</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

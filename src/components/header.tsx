@@ -124,7 +124,7 @@ export default function Header() {
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                         <Link href="#" className="flex items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
+                         <Link href="/dashboard/registrar-negocio" className="flex items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
                            <Briefcase />
                            <span>Registrar Negocio</span>
                          </Link>
@@ -310,7 +310,7 @@ export default function Header() {
                   </Link>
                 </Button>
                 <Button asChild variant="secondary">
-                  <Link href="#">
+                  <Link href="/dashboard/registrar-negocio">
                     <Briefcase />
                     <span>Registrar Negocio</span>
                   </Link>
