@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "clean:9002": "kill-port 9002 || true",
-    "predev": "npm run clean:9002",
     "dev": "next dev --turbopack",
     "restart:dev": "npm run clean:9002 && npm run dev",
     "build": "next build",
