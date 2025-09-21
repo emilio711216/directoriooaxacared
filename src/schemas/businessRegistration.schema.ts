@@ -25,7 +25,7 @@ export const businessRegistrationSchema = z.object({
   coverPhoto: z.any().optional(),
   gallery: z.array(z.any()).optional(),
 
-  services: z.array(z.object({ value: z.string() })).optional(),
+  services: z.array(z.string()).optional(),
   
   hours: z.array(z.object({
     day: z.string(),
@@ -38,9 +38,7 @@ export const businessRegistrationSchema = z.object({
 
   tags: z.array(z.string()).optional(),
   
-  termsAccepted: z.boolean().refine(val => val === true, {
-    message: "Debes aceptar los términos y condiciones.",
-  }),
+  termsAccepted: z.boolean().optional(),
 }).superRefine((data, ctx) => {
     const plan = PLANES[data.planId as PlanId];
 
