@@ -178,7 +178,7 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
             </div>
             <FormDescription>
               Añade etiquetas para mejorar la visibilidad. 
-              <span className={ tags.length >= maxTags ? 'text-destructive font-bold' : ''}>
+              <span className={ cn(tags.length >= maxTags && 'font-bold text-destructive') }>
                 {' '}Has usado {tags.length} de {maxTags} etiquetas (Plan {plan.nombre}).
               </span>
             </FormDescription>
