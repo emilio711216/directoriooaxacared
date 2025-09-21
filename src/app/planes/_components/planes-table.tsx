@@ -16,13 +16,12 @@ import { PLANES, type PlanId, type PlanFeatureDef } from '@/config/plans';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import type { Periodicidad } from '@/config/plans';
 
 const planOrder: PlanId[] = ['gratis', 'bronce', 'plata', 'oro', 'trueque'];
 
 const featureRows: { label: string; key: keyof PlanFeatureDef, isBoolean?: boolean }[] = [
   { label: 'Categorías permitidas', key: 'categoriasPermitidas' },
-  { label: 'Duración mínima (meses)', key: 'duracionMinimaMeses' },
-  { label: 'Opciones de duración', key: 'opcionesDuracion' },
   { label: 'Acceso a redes sociales', key: 'accesoRedesSociales', isBoolean: true },
   { label: 'Aparece en buscador', key: 'apareceEnBuscador', isBoolean: true },
   { label: 'Cupón de promoción', key: 'cuponPromocion', isBoolean: true },
@@ -43,7 +42,11 @@ function renderFeatureValue(value: any, isBoolean?: boolean) {
   return <span className="text-sm text-center block">{value}</span>;
 }
 
-export default function PlanesTable() {
+interface PlanesTableProps {
+  selectedPeriod: Periodicidad;
+}
+
+export default function PlanesTable({ selectedPeriod }: PlanesTableProps) {
   const isMobile = useIsMobile();
 
   if (isMobile) {
@@ -136,4 +139,3 @@ export default function PlanesTable() {
     </Card>
   );
 }
-

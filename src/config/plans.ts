@@ -5,8 +5,6 @@ export type PlanId = 'gratis' | 'bronce' | 'plata' | 'oro' | 'trueque';
 export type PlanFeatureDef = {
   // General
   categoriasPermitidas: number;
-  duracionMinimaMeses: number;
-  opcionesDuracion: string; // "1" | "1,3,6,12" | "3 (renovable)"
   // Features
   accesoRedesSociales: boolean;
   apareceEnBuscador: boolean;
@@ -32,6 +30,14 @@ export type PlanDef = {
   descripcion: string;
   btnText: string;
   btnVariant: 'default' | 'secondary' | 'outline' | 'destructive' | 'ghost' | 'link';
+  limites: { // Added for new registration form logic
+    maxSubcategorias: number;
+    maxTags: number;
+    maxServicios: number;
+    maxGallery: number;
+    calendario: boolean;
+    destacado: boolean;
+  };
 };
 
 export const DESCUENTOS = { semestral: 0.1, anual: 0.15 } as const;
@@ -45,8 +51,6 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 0,
     features: {
       categoriasPermitidas: 2,
-      duracionMinimaMeses: 1,
-      opcionesDuracion: '1',
       accesoRedesSociales: false,
       apareceEnBuscador: true,
       cuponPromocion: false,
@@ -60,6 +64,14 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'basicas',
       calendarioReservas: false,
     },
+    limites: {
+        maxSubcategorias: 3,
+        maxTags: 5,
+        maxServicios: 5,
+        maxGallery: 1,
+        calendario: false,
+        destacado: false,
+    },
     descripcion: 'Empieza sin costo. Publica tu perfil con información esencial. Ideal para familiarizarte con la plataforma. Deberás renovar manualmente cada mes para mantener tu negocio visible.',
     btnText: 'Comenzar gratis',
     btnVariant: 'outline',
@@ -72,8 +84,6 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 1,
     features: {
       categoriasPermitidas: 3,
-      duracionMinimaMeses: 1,
-      opcionesDuracion: '1, 3, 6, 12',
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: false,
@@ -87,6 +97,14 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'basicas',
       calendarioReservas: false,
     },
+     limites: {
+        maxSubcategorias: 6,
+        maxTags: 10,
+        maxServicios: 10,
+        maxGallery: 3,
+        calendario: false,
+        destacado: false,
+    },
     descripcion: 'Aumenta tu visibilidad. Conecta tus redes sociales para que más clientes te encuentren y muestra más imágenes de lo que ofreces.',
     btnText: 'Contratar Bronce',
     btnVariant: 'secondary',
@@ -99,8 +117,6 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 2,
     features: {
       categoriasPermitidas: 4,
-      duracionMinimaMeses: 1,
-      opcionesDuracion: '1, 3, 6, 12',
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: true,
@@ -114,6 +130,14 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'mejoradas',
       calendarioReservas: false,
     },
+     limites: {
+        maxSubcategorias: 10,
+        maxTags: 15,
+        maxServicios: 15,
+        maxGallery: 6,
+        calendario: true,
+        destacado: true,
+    },
     descripcion: 'Ideal para crecer. Aparece como "destacado" en los listados, crea cupones de descuento y accede a calendarios de salud y eventos para atraer más público.',
     btnText: 'Contratar Plata',
     btnVariant: 'default',
@@ -126,8 +150,6 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 3,
     features: {
       categoriasPermitidas: 5,
-      duracionMinimaMeses: 1,
-      opcionesDuracion: '1, 3, 6, 12',
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: true,
@@ -141,6 +163,14 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'avanzadas',
       calendarioReservas: true,
     },
+     limites: {
+        maxSubcategorias: 15,
+        maxTags: 20,
+        maxServicios: 20,
+        maxGallery: 10,
+        calendario: true,
+        destacado: true,
+    },
     descripcion: 'El paquete definitivo. Obtén la máxima exposición, sube más imágenes que nunca, y utiliza todas las herramientas de promoción y gestión que Oaxaca Red ofrece.',
     btnText: 'Contratar Oro',
     btnVariant: 'default',
@@ -153,8 +183,6 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 1,
     features: {
       categoriasPermitidas: 3,
-      duracionMinimaMeses: 3,
-      opcionesDuracion: '3 (renovable)',
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: false,
@@ -167,6 +195,14 @@ export const PLANES: Record<PlanId, PlanDef> = {
       soporte: 'basico',
       estadisticas: 'basicas',
       calendarioReservas: false,
+    },
+     limites: {
+        maxSubcategorias: 6,
+        maxTags: 10,
+        maxServicios: 10,
+        maxGallery: 4,
+        calendario: false,
+        destacado: false,
     },
     descripcion: 'Una opción colaborativa. Ofrece tus productos o servicios a la comunidad a cambio de 3 meses de visibilidad. Sujeto a revisión y acuerdo mutuo.',
     btnText: 'Solicitar Revisión',
