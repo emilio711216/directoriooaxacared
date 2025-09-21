@@ -13,9 +13,9 @@ import {
 
 export default function DirectorioPage() {
   const [filteredBusinesses, setFilteredBusinesses] = useState(businesses);
-  const [selectedRegion, setSelectedRegion] = useState('');
-  const [selectedMunicipality, setSelectedMunicipality] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState('all');
+  const [selectedMunicipality, setSelectedMunicipality] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
   const handleFilterChange = (
     region: string,
@@ -28,15 +28,15 @@ export default function DirectorioPage() {
 
     let filtered = businesses;
 
-    if (region) {
+    if (region && region !== 'all') {
       filtered = filtered.filter((business) => business.regionId === region);
     }
-    if (municipality) {
+    if (municipality && municipality !== 'all') {
       filtered = filtered.filter(
         (business) => business.municipalityId === municipality
       );
     }
-    if (category) {
+    if (category && category !== 'all') {
       filtered = filtered.filter(
         (business) => business.categoryId === category
       );
@@ -45,9 +45,22 @@ export default function DirectorioPage() {
     setFilteredBusinesses(filtered);
   };
 
-  const availableMunicipalities = selectedRegion
-    ? municipalities.filter((m) => m.regionId === selectedRegion)
-    : municipalities;
+  const handleRegionChange = (value: string) => {
+    handleFilterChange(value, 'all', selectedCategory);
+  };
+
+  const handleMunicipalityChange = (value: string) => {
+    handleFilterChange(selectedRegion, value, selectedCategory);
+  };
+
+  const handleCategoryChange = (value: string) => {
+    handleFilterChange(selectedRegion, selectedMunicipality, value);
+  };
+
+  const availableMunicipalities =
+    selectedRegion && selectedRegion !== 'all'
+      ? municipalities.filter((m) => m.regionId === selectedRegion)
+      : municipalities;
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -58,15 +71,13 @@ export default function DirectorioPage() {
       <div className="mb-12 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Select
           value={selectedRegion}
-          onValueChange={(value) =>
-            handleFilterChange(value, '', selectedCategory)
-          }
+          onValueChange={handleRegionChange}
         >
           <SelectTrigger>
             <SelectValue placeholder="Todas las regiones" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todas las regiones</SelectItem>
+            <SelectItem value="all">Todas las regiones</SelectItem>
             {regions.map((region) => (
               <SelectItem key={region.id} value={region.id}>
                 {region.name}
@@ -77,16 +88,14 @@ export default function DirectorioPage() {
 
         <Select
           value={selectedMunicipality}
-          onValueChange={(value) =>
-            handleFilterChange(selectedRegion, value, selectedCategory)
-          }
-          disabled={!selectedRegion && municipalities.length === 0}
+          onValueChange={handleMunicipalityChange}
+          disabled={selectedRegion === 'all'}
         >
           <SelectTrigger>
             <SelectValue placeholder="Todos los municipios" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todos los municipios</SelectItem>
+            <SelectItem value="all">Todos los municipios</SelectItem>
             {availableMunicipalities.map((municipality) => (
               <SelectItem key={municipality.id} value={municipality.id}>
                 {municipality.name}
@@ -97,15 +106,13 @@ export default function DirectorioPage() {
 
         <Select
           value={selectedCategory}
-          onValueChange={(value) =>
-            handleFilterChange(selectedRegion, selectedMunicipality, value)
-          }
+          onValueChange={handleCategoryChange}
         >
           <SelectTrigger>
             <SelectValue placeholder="Todas las categorías" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todas las categorías</SelectItem>
+            <SelectItem value="all">Todas las categorías</SelectItem>
             {categories.map((category) => (
               <SelectItem key={category.id} value={category.id}>
                 {category.name}
