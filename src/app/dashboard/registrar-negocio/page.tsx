@@ -92,18 +92,14 @@ export default function RegisterBusinessPage() {
   };
   
   const onSubmit = (data: BusinessFormData) => {
-    if (currentStep === steps.length - 2) { // Paso de Finalizar
-      // Simulate API call
-      console.log('Form data submitted:', data);
-      toast({
-          title: '¡Negocio Registrado!',
-          description: 'Tu negocio ha sido registrado exitosamente (simulación).',
-      });
-      // Advance to the final confirmation step
-      setCurrentStep(steps.length - 1);
-    } else {
-        nextStep();
-    }
+    // This function will only be called when the final submit button is clicked.
+    console.log('Form data submitted:', data);
+    toast({
+        title: '¡Negocio Registrado!',
+        description: 'Tu negocio ha sido registrado exitosamente (simulación).',
+    });
+    // Advance to the final confirmation step
+    setCurrentStep(steps.length - 1);
   };
   
   const handleGoToStep = (step: number) => {
@@ -141,9 +137,15 @@ export default function RegisterBusinessPage() {
               <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
                 Anterior
               </Button>
-              <Button type="submit">
-                {isFinalizingStep ? 'Finalizar y Confirmar' : 'Siguiente'}
-              </Button>
+              {isFinalizingStep ? (
+                 <Button type="submit">
+                    Finalizar y Confirmar
+                 </Button>
+              ) : (
+                 <Button type="button" onClick={nextStep}>
+                    Siguiente
+                 </Button>
+              )}
             </CardFooter>
           )}
 
