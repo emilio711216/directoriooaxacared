@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useFieldArray, useFormContext } from 'react-hook-form';
+import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import {
   FormControl,
   FormField,
@@ -11,6 +11,67 @@ import {
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
+
+// We create a sub-component for each row to isolate the useWatch hook
+function DayRow({ control, index }: { control: any; index: number }) {
+  const isOpen = useWatch({
+    control,
+    name: `hours.${index}.isOpen`,
+  });
+  const dayName = useWatch({
+    control,
+    name: `hours.${index}.day`,
+  });
+
+  return (
+    <div className="grid grid-cols-3 items-center gap-4 rounded-md border p-4 md:grid-cols-4">
+      <FormLabel className="col-span-3 font-semibold md:col-span-1">
+        {dayName}
+      </FormLabel>
+
+      <FormField
+        control={control}
+        name={`hours.${index}.isOpen`}
+        render={({ field: switchField }) => (
+          <FormItem className="flex items-center justify-end gap-x-4">
+            <FormLabel>{switchField.value ? 'Abierto' : 'Cerrado'}</FormLabel>
+            <FormControl>
+              <Switch
+                checked={switchField.value}
+                onCheckedChange={switchField.onChange}
+              />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={control}
+        name={`hours.${index}.open`}
+        render={({ field: openField }) => (
+          <FormItem>
+            <FormControl>
+              <Input type="time" {...openField} disabled={!isOpen} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={control}
+        name={`hours.${index}.close`}
+        render={({ field: closeField }) => (
+          <FormItem>
+            <FormControl>
+              <Input type="time" {...closeField} disabled={!isOpen} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+    </div>
+  );
+}
+
 
 export default function Step5() {
   const { control } = useFormContext<BusinessFormData>();
@@ -29,62 +90,7 @@ export default function Step5() {
       </div>
       <div className="space-y-4">
         {fields.map((field, index) => (
-          <div
-            key={field.id}
-            className="grid grid-cols-3 items-center gap-4 rounded-md border p-4 md:grid-cols-4"
-          >
-            <FormLabel className="col-span-3 font-semibold md:col-span-1">
-              {field.day}
-            </FormLabel>
-            
-            <FormField
-              control={control}
-              name={`hours.${index}.isOpen`}
-              render={({ field: switchField }) => (
-                <FormItem className="flex items-center justify-end gap-x-4">
-                  <FormLabel>{switchField.value ? 'Abierto' : 'Cerrado'}</FormLabel>
-                  <FormControl>
-                    <Switch
-                      checked={switchField.value}
-                      onCheckedChange={switchField.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={control}
-              name={`hours.${index}.open`}
-              render={({ field: openField }) => (
-                <FormItem>
-                   <FormControl>
-                    <Input
-                      type="time"
-                      {...openField}
-                      disabled={!control.getValues(`hours.${index}.isOpen`)}
-                    />
-                   </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={control}
-              name={`hours.${index}.close`}
-              render={({ field: closeField }) => (
-                <FormItem>
-                   <FormControl>
-                    <Input
-                      type="time"
-                      {...closeField}
-                      disabled={!control.getValues(`hours.${index}.isOpen`)}
-                    />
-                   </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
+          <DayRow key={field.id} control={control} index={index} />
         ))}
       </div>
     </div>
