@@ -23,12 +23,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/directorio" className="text-sm text-muted-foreground hover:text-primary">
                   Directorio
                 </Link>
               </li>
                <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/planes" className="text-sm text-muted-foreground hover:text-primary">
                   Planes
                 </Link>
               </li>

@@ -44,7 +44,7 @@ export default function Header() {
   const mainNavLinks = [
     { href: '/', label: 'Inicio' },
     { href: '/directorio', label: 'Directorio' },
-    { href: '#', label: 'Planes' },
+    { href: '/planes', label: 'Planes' },
     { href: '#', label: 'Emergencias' },
   ];
 
@@ -152,7 +152,7 @@ export default function Header() {
             Directorio
           </Link>
           <Link
-            href="#"
+            href="/planes"
             className="font-medium text-muted-foreground transition-colors hover:text-primary"
           >
             Planes
