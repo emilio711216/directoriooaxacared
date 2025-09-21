@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -53,14 +53,10 @@ export default function RegisterBusinessPage() {
       businessName: '',
       description: '',
       category: '',
-      subcategories: [],
       tags: [],
       region: '',
       municipality: '',
       address: '',
-      phone: '',
-      email: '',
-      website: '',
       hours: [
         { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
         { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
@@ -70,9 +66,6 @@ export default function RegisterBusinessPage() {
         { day: 'Sábado', isOpen: false, open: '', close: '' },
         { day: 'Domingo', isOpen: false, open: '', close: '' },
       ],
-      logo: undefined,
-      coverPhoto: undefined,
-      gallery: [],
       services: [],
       paymentMethods: [],
       termsAccepted: false,
@@ -82,9 +75,8 @@ export default function RegisterBusinessPage() {
   const { handleSubmit, trigger } = methods;
 
   const nextStep = async () => {
-    const fields = steps[currentStep].fields;
-    // @ts-ignore
-    const output = await trigger(fields, { shouldFocus: true });
+    const fieldsToValidate = steps[currentStep].fields as (keyof BusinessFormData)[];
+    const output = await trigger(fieldsToValidate.length > 0 ? fieldsToValidate : undefined, { shouldFocus: true });
 
     if (!output) return;
 
@@ -100,22 +92,25 @@ export default function RegisterBusinessPage() {
   };
   
   const onSubmit = (data: BusinessFormData) => {
+    // Simulate API call
     console.log('Form data submitted:', data);
     toast({
         title: '¡Negocio Registrado!',
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
-    setCurrentStep(steps.length - 1); // Move to the confirmation step
+    // Advance to the final confirmation step
+    setCurrentStep(steps.length - 1);
   };
   
   const handleGoToStep = (step: number) => {
+    // Allow navigation only to previously completed steps
     if (step >= 0 && step < currentStep) {
       setCurrentStep(step);
     }
   };
   
   const CurrentStepComponent = steps[currentStep].component;
-  const isFinalizingStep = currentStep === steps.length - 2;
+  const isReviewStep = currentStep === steps.length - 2;
   const isConfirmationStep = currentStep === steps.length - 1;
 
 
@@ -143,7 +138,7 @@ export default function RegisterBusinessPage() {
                 Anterior
               </Button>
               
-              {!isFinalizingStep ? (
+              {!isReviewStep ? (
                 <Button type="button" onClick={nextStep}>
                   Siguiente
                 </Button>
