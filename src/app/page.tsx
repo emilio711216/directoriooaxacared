@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { categories, businesses } from '@/lib/data';
 import CategoryCard from '@/components/category-card';
 import BusinessCard from '@/components/business-card';
-import SmartSearch from '@/components/smart-search';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function Home() {

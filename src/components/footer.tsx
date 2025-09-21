@@ -18,40 +18,45 @@ export default function Footer() {
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Categorías
+                <Link href="/" className="text-sm text-muted-foreground hover:text-primary">
+                  Inicio
                 </Link>
               </li>
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Municipios
+                  Directorio
+                </Link>
+              </li>
+               <li>
+                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                  Planes
                 </Link>
               </li>
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Blog
+                  Servicios
                 </Link>
               </li>
             </ul>
           </div>
           <div>
             <h3 className="font-headline font-semibold text-foreground">
-              Sobre Nosotros
+              Comunidad
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Nuestra Misión
+                  Unete
                 </Link>
               </li>
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Contacto
+                  Oportunidades
                 </Link>
               </li>
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Anúnciate
+                  Emergencias
                 </Link>
               </li>
             </ul>
