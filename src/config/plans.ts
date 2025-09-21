@@ -5,19 +5,19 @@ export type PlanId = 'gratis' | 'bronce' | 'plata' | 'oro' | 'trueque';
 export type PlanFeatureDef = {
   // General
   categoriasPermitidas: number;
+  maxSubcategorias: number;
+  publicacionesEspeciales: number; // Cupones, Vacantes, Eventos
   // Features
   accesoRedesSociales: boolean;
   apareceEnBuscador: boolean;
-  cuponPromocion: boolean;
-  accesoCalendarioSalud: boolean;
-  accesoCalendarioEventos: boolean;
+  cuponPromocion: boolean; // Deprecated by publicacionesEspeciales, but kept for legacy/other checks if needed
+  calendario: boolean; // Replaces accesoCalendarioEventos
   publicacionDestacada: boolean;
   botonContactoDirecto: boolean;
   maxImagenes: number;
   // Extras del sistema anterior
   soporte: 'basico' | 'prioritario';
   estadisticas: 'basicas' | 'mejoradas' | 'avanzadas';
-  calendarioReservas: boolean;
 };
 
 export type PlanDef = {
@@ -51,18 +51,17 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 0,
     features: {
       categoriasPermitidas: 2,
+      maxSubcategorias: 2,
+      publicacionesEspeciales: 0,
       accesoRedesSociales: false,
       apareceEnBuscador: true,
       cuponPromocion: false,
-      accesoCalendarioSalud: false,
-      accesoCalendarioEventos: false,
+      calendario: false,
       publicacionDestacada: false,
       botonContactoDirecto: true,
       maxImagenes: 1,
-      // old system compat
       soporte: 'basico',
       estadisticas: 'basicas',
-      calendarioReservas: false,
     },
     limites: {
         maxSubcategorias: 3,
@@ -84,18 +83,17 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 1,
     features: {
       categoriasPermitidas: 3,
+      maxSubcategorias: 3,
+      publicacionesEspeciales: 3,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: false,
-      accesoCalendarioSalud: false,
-      accesoCalendarioEventos: false,
+      calendario: false,
       publicacionDestacada: false,
       botonContactoDirecto: true,
       maxImagenes: 3,
-      // old system compat
       soporte: 'basico',
       estadisticas: 'basicas',
-      calendarioReservas: false,
     },
      limites: {
         maxSubcategorias: 6,
@@ -117,18 +115,17 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 2,
     features: {
       categoriasPermitidas: 4,
+      maxSubcategorias: 4,
+      publicacionesEspeciales: 4,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: true,
-      accesoCalendarioSalud: true,
-      accesoCalendarioEventos: true,
+      calendario: true,
       publicacionDestacada: true,
       botonContactoDirecto: true,
       maxImagenes: 6,
-      // old system compat
       soporte: 'prioritario',
       estadisticas: 'mejoradas',
-      calendarioReservas: false,
     },
      limites: {
         maxSubcategorias: 10,
@@ -150,18 +147,17 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 3,
     features: {
       categoriasPermitidas: 5,
+      maxSubcategorias: 5,
+      publicacionesEspeciales: 5,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: true,
-      accesoCalendarioSalud: true,
-      accesoCalendarioEventos: true,
+      calendario: true,
       publicacionDestacada: true,
       botonContactoDirecto: true,
       maxImagenes: 10,
-      // old system compat
       soporte: 'prioritario',
       estadisticas: 'avanzadas',
-      calendarioReservas: true,
     },
      limites: {
         maxSubcategorias: 15,
@@ -183,18 +179,17 @@ export const PLANES: Record<PlanId, PlanDef> = {
     rankingBoost: 1,
     features: {
       categoriasPermitidas: 3,
+      maxSubcategorias: 3,
+      publicacionesEspeciales: 0,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       cuponPromocion: false,
-      accesoCalendarioSalud: false,
-      accesoCalendarioEventos: false,
+      calendario: false,
       publicacionDestacada: false,
       botonContactoDirecto: true,
       maxImagenes: 4,
-      // old system compat
       soporte: 'basico',
       estadisticas: 'basicas',
-      calendarioReservas: false,
     },
      limites: {
         maxSubcategorias: 6,

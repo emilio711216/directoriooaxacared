@@ -20,15 +20,34 @@ import type { Periodicidad } from '@/config/plans';
 
 const planOrder: PlanId[] = ['gratis', 'bronce', 'plata', 'oro', 'trueque'];
 
-const featureRows: { label: string; key: keyof PlanFeatureDef, isBoolean?: boolean }[] = [
+const featureRows: {
+  label: string;
+  key: keyof PlanFeatureDef;
+  isBoolean?: boolean;
+}[] = [
   { label: 'Categorías permitidas', key: 'categoriasPermitidas' },
+  { label: 'Subcategorías (máx.)', key: 'maxSubcategorias' },
+  {
+    label: 'Publicaciones especiales (por mes)',
+    key: 'publicacionesEspeciales',
+  },
   { label: 'Acceso a redes sociales', key: 'accesoRedesSociales', isBoolean: true },
   { label: 'Aparece en buscador', key: 'apareceEnBuscador', isBoolean: true },
-  { label: 'Cupón de promoción', key: 'cuponPromocion', isBoolean: true },
-  { label: 'Acceso a calendario de salud', key: 'accesoCalendarioSalud', isBoolean: true },
-  { label: 'Acceso a calendario de eventos', key: 'accesoCalendarioEventos', isBoolean: true },
-  { label: 'Publicación destacada', key: 'publicacionDestacada', isBoolean: true },
-  { label: 'Botón de contacto directo', key: 'botonContactoDirecto', isBoolean: true },
+  {
+    label: 'Publicación como "Destacado"',
+    key: 'publicacionDestacada',
+    isBoolean: true,
+  },
+  {
+    label: 'Calendario (Eventos/Citas)',
+    key: 'calendario',
+    isBoolean: true,
+  },
+  {
+    label: 'Botón de contacto directo',
+    key: 'botonContactoDirecto',
+    isBoolean: true,
+  },
   { label: 'Imágenes en ficha (máx.)', key: 'maxImagenes' },
 ];
 
@@ -38,6 +57,9 @@ const Crossmark = () => <X className="mx-auto h-5 w-5 text-destructive" />;
 function renderFeatureValue(value: any, isBoolean?: boolean) {
   if (isBoolean) {
     return value ? <Checkmark /> : <Crossmark />;
+  }
+  if (typeof value === 'number' && value === 0) {
+    return <Crossmark />;
   }
   return <span className="text-sm text-center block">{value}</span>;
 }
