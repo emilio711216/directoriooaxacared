@@ -1,6 +1,6 @@
 
 import { z } from 'zod';
-import { PLANES, type PlanId } from '@/config/plans';
+import { PLANES, PLAN_LIMITS_LEGACY, type PlanId } from '@/config/plans';
 
 export const businessRegistrationSchema = z.object({
   planId: z.custom<PlanId>(val => Object.keys(PLANES).includes(val as string), {
@@ -35,40 +35,41 @@ export const businessRegistrationSchema = z.object({
     message: 'Debes aceptar los términos y condiciones para continuar.',
   }),
 }).superRefine((data, ctx) => {
-    // Validation for plan limits
-    const plan = PLANES[data.planId];
-    if (!plan) return;
+    // Validation for plan limits (using legacy limits for compatibility)
+    const planLimits = PLAN_LIMITS_LEGACY[data.planId];
+    const planName = PLANES[data.planId].nombre;
+    if (!planLimits) return;
 
-    if (data.subcategories && data.subcategories.length > plan.limites.maxSubcategorias) {
+    if (data.subcategories && data.subcategories.length > planLimits.maxSubcategorias) {
         ctx.addIssue({
             code: z.ZodIssueCode.too_big,
-            maximum: plan.limites.maxSubcategorias,
+            maximum: planLimits.maxSubcategorias,
             type: "array",
             inclusive: true,
             path: ['subcategories'],
-            message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxSubcategorias} subcategorías.`,
+            message: `Tu plan ${planName} permite hasta ${planLimits.maxSubcategorias} subcategorías.`,
         });
     }
 
-    if (data.tags && data.tags.length > plan.limites.maxTags) {
+    if (data.tags && data.tags.length > planLimits.maxTags) {
         ctx.addIssue({
             code: z.ZodIssueCode.too_big,
-            maximum: plan.limites.maxTags,
+            maximum: planLimits.maxTags,
             type: "array",
             inclusive: true,
             path: ['tags'],
-            message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxTags} etiquetas.`,
+            message: `Tu plan ${planName} permite hasta ${planLimits.maxTags} etiquetas.`,
         });
     }
 
-    if (data.services && data.services.length > plan.limites.maxServicios) {
+    if (data.services && data.services.length > planLimits.maxServicios) {
         ctx.addIssue({
             code: z.ZodIssueCode.too_big,
-            maximum: plan.limites.maxServicios,
+            maximum: planLimits.maxServicios,
             type: "array",
             inclusive: true,
             path: ['services'],
-            message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxServicios} servicios.`,
+            message: `Tu plan ${planName} permite hasta ${planLimits.maxServicios} servicios.`,
         });
     }
 

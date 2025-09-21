@@ -1,9 +1,5 @@
-'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { Check, Info } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -12,159 +8,131 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
-import { PLANES, type PlanId, type Periodicidad, DESCUENTOS, calcularTotal } from '@/config/plans';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { PLANES, type PlanId } from '@/config/plans';
+import PlanesTable from './_components/planes-table';
+import { cn } from '@/lib/utils';
+
+const planIds = Object.keys(PLANES) as PlanId[];
 
 export default function PlanesPage() {
-  const [periodo, setPeriodo] = useState<Periodicidad>('mensual');
-  const planIds = Object.keys(PLANES) as PlanId[];
-
-  const renderFeature = (label: string, enabled: boolean, note?: string) => (
-    <li className="flex items-start">
-      <Check className={cn('mr-3 h-5 w-5 flex-shrink-0', enabled ? 'text-primary' : 'text-muted/50')} />
-      <span className={cn('text-sm', !enabled && 'text-muted/70 line-through')}>
-        {label}
-      </span>
-      {note && (
-         <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Info className="ml-2 h-4 w-4 text-muted-foreground cursor-help" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{note}</p>
-              </TooltipContent>
-            </Tooltip>
-         </TooltipProvider>
-      )}
-    </li>
-  );
+  const faqItems = [
+    {
+      question: '¿Puedo cambiar de plan en cualquier momento?',
+      answer:
+        'Sí, puedes mejorar tu plan (por ejemplo, de Bronce a Plata) en cualquier momento desde tu panel de negocio. Los cambios se aplicarán al inicio de tu próximo ciclo de facturación.',
+    },
+    {
+      question: '¿Cómo funciona la renovación?',
+      answer:
+        'Los planes de pago (Bronce, Plata, Oro) se renuevan automáticamente según el ciclo que elijas (mensual, semestral o anual). El plan Gratuito requiere una renovación manual cada 30 días, pero te notificaremos para que no pierdas tu visibilidad.',
+    },
+    {
+      question: '¿Qué beneficios adicionales tengo con el Plan Oro?',
+      answer:
+        'El Plan Oro te da la máxima visibilidad en los listados, la mayor cantidad de imágenes en tu perfil, y acceso a todas las herramientas de promoción como cupones y calendarios. Además, recibirás soporte prioritario y acceso anticipado a nuevas funcionalidades.',
+    },
+    {
+        question: '¿Qué tipo de productos o servicios puedo ofrecer en el Plan Trueque?',
+        answer:
+            'Buscamos intercambios que aporten valor a la comunidad o al equipo de Oaxaca Red. Puede ser desde productos (café, artesanías, alimentos) hasta servicios (clases, masajes, consultorías). Cada propuesta se revisa individualmente para asegurar un acuerdo justo.'
+    }
+  ];
 
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="text-center mb-12">
-        <h1 className="font-headline text-4xl font-bold text-foreground sm:text-5xl">
-          Elige el Plan Perfecto para tu Negocio
-        </h1>
-        <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
-          Selecciona tu plan, completa tu perfil y empieza a recibir clientes hoy.
-        </p>
-      </div>
+    <div className="flex flex-col">
+      <section className="bg-primary/90 text-primary-foreground">
+        <div className="container mx-auto px-4 py-16 text-center">
+          <h1 className="font-headline text-4xl font-bold sm:text-5xl">
+            Planes Oaxaca Red
+          </h1>
+          <p className="mt-4 max-w-2xl mx-auto text-lg text-primary-foreground/90">
+            Elige el plan que mejor se adapte a tu negocio y crece con nosotros.
+          </p>
+        </div>
+      </section>
 
-       <div className="flex justify-center mb-10">
-        <RadioGroup
-          defaultValue="mensual"
-          onValueChange={(value: string) => setPeriodo(value as Periodicidad)}
-          className="grid grid-cols-3 gap-x-2 rounded-full p-1 border bg-muted"
-        >
-          <div>
-            <RadioGroupItem value="mensual" id="mensual" className="sr-only" />
-            <Label
-              htmlFor="mensual"
-              className="flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow"
-            >
-              Mensual
-            </Label>
-          </div>
-          <div>
-            <RadioGroupItem value="semestral" id="semestral" className="sr-only" />
-            <Label
-              htmlFor="semestral"
-              className="flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow"
-            >
-              Semestral{' '}
-              <span className="ml-2 hidden sm:inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
-                -10%
-              </span>
-            </Label>
-          </div>
-          <div>
-            <RadioGroupItem value="anual" id="anual" className="sr-only" />
-            <Label
-              htmlFor="anual"
-              className="flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition-colors data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow"
-            >
-              Anual{' '}
-              <span className="ml-2 hidden sm:inline-block rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
-                -15%
-              </span>
-            </Label>
-          </div>
-        </RadioGroup>
-      </div>
+      <section className="container mx-auto px-4 py-16">
+        <h2 className="mb-12 text-center font-headline text-3xl font-bold text-foreground sm:text-4xl">
+            Comparativa de Planes
+        </h2>
+        <PlanesTable />
+      </section>
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {planIds.map((planId) => {
-          const plan = PLANES[planId];
-          const isPopular = planId === 'oro';
-          const total = calcularTotal(planId, periodo);
-
-          return (
-            <Card
-              key={planId}
-              className={cn('flex flex-col', isPopular ? 'border-primary ring-2 ring-primary' : '')}
-            >
-              <CardHeader className="text-center">
-                {isPopular && (
-                  <div className="mb-2">
-                    <span className="inline-block rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                      Más Popular
-                    </span>
-                  </div>
-                )}
-                <CardTitle className="font-headline text-2xl">{plan.nombre}</CardTitle>
-                <CardDescription className="min-h-[60px]">{plan.copy}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-grow space-y-6">
-                <div className="text-center min-h-[64px]">
-                    {plan.precioMensual > 0 ? (
-                      <div>
-                        <span className="text-4xl font-bold">${total.toFixed(2)}</span>
-                        <span className="text-muted-foreground">
-                            {periodo === 'mensual' ? '/mes' : ''}
-                            {periodo === 'semestral' ? '/semestre' : ''}
-                            {periodo === 'anual' ? '/año' : ''}
-                        </span>
-                        {periodo !== 'mensual' && (
-                            <p className="text-xs text-muted-foreground mt-1">
-                                (Equivalente a ${plan.precioMensual.toFixed(2)}/mes)
-                            </p>
-                        )}
-                      </div>
-                    ) : (
-                       <span className="text-4xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</span>
+       <section className="bg-secondary/30 py-16">
+        <div className="container mx-auto px-4">
+             <h2 className="mb-12 text-center font-headline text-3xl font-bold text-foreground sm:text-4xl">
+                Conoce Nuestros Planes
+            </h2>
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
+            {planIds.map((planId) => {
+              const plan = PLANES[planId];
+              const isPopular = plan.id === 'plata';
+              
+              return (
+                <Card
+                  key={plan.id}
+                  className={cn(
+                    'flex flex-col', 
+                    isPopular ? 'border-primary ring-2 ring-primary' : '',
+                    plan.id === 'oro' && 'border-amber-500'
                     )}
-                 </div>
-                <ul className="space-y-4 text-muted-foreground">
-                  {renderFeature(`${plan.limites.maxGallery} fotos en galería`, true)}
-                  {renderFeature(`${plan.limites.maxTags} etiquetas`, true)}
-                  {renderFeature(`${plan.limites.maxServicios} productos/servicios`, true)}
-                  {renderFeature('Distintivo de "Destacado"', plan.features.destacado)}
-                  {renderFeature('Calendario de reservas', plan.features.calendario)}
-                  {renderFeature(`Estadísticas ${plan.features.estadisticas}`, true)}
-                  {renderFeature(`Soporte ${plan.features.soporte}`, true)}
-                  {plan.bonus && plan.bonus.map((b, i) => renderFeature(b, true, plan.notas?.[i]))}
-                </ul>
-              </CardContent>
-              <CardFooter>
-                <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}>
-                  <Link href={`/dashboard/registrar-negocio?plan=${planId}`}>
-                    Seleccionar Plan {plan.nombre}
-                  </Link>
-                </Button>
-              </CardFooter>
-            </Card>
-          );
-        })}
-      </div>
+                >
+                  <CardHeader>
+                    <CardTitle className="font-headline text-2xl">{plan.nombre}</CardTitle>
+                    <CardDescription className="min-h-[40px]">{plan.copy}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-grow">
+                     <p className="text-sm text-muted-foreground">{plan.descripcion}</p>
+                     <div className="mt-4 text-center">
+                        {plan.precioMensual > 0 ? (
+                             <p className="text-3xl font-bold">${plan.precioMensual}<span className="text-sm font-normal text-muted-foreground">/mes</span></p>
+                        ) : (
+                            <p className="text-3xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</p>
+                        )}
+                     </div>
+                  </CardContent>
+                  <CardFooter>
+                    <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}
+                     style={{
+                        '--bg-color': plan.id === 'bronce' ? 'hsl(25, 35%, 50%)' : plan.id === 'oro' ? 'hsl(38, 92%, 50%)' : plan.id === 'trueque' ? 'hsl(140, 50%, 50%)' : undefined,
+                        '--text-color': 'hsl(var(--primary-foreground))'
+                     } as React.CSSProperties}
+                     className={cn({
+                        'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque'].includes(plan.id) && !isPopular
+                     })}
+                    >
+                       <Link href={`/dashboard/registrar-negocio?plan=${plan.id}`}>
+                        {plan.btnText}
+                      </Link>
+                    </Button>
+                  </CardFooter>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+       </section>
+      
+      <section className="container mx-auto px-4 py-16">
+        <h2 className="mb-8 text-center font-headline text-3xl font-bold text-foreground sm:text-4xl">
+          Preguntas Frecuentes
+        </h2>
+        <Accordion type="single" collapsible className="w-full max-w-3xl mx-auto">
+          {faqItems.map((item) => (
+            <AccordionItem key={item.question} value={item.question}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent>{item.answer}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
     </div>
   );
 }
