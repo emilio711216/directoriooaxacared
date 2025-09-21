@@ -48,6 +48,8 @@ export default function Header() {
     'Únete como organización',
   ].sort();
 
+  const oportunidadesOptions = ['Bienes Raices', 'Autos', 'Otros'];
+
   const [showSearch, setShowSearch] = useState(false);
 
   return (
@@ -89,15 +91,39 @@ export default function Header() {
         </div>
 
         <nav className="hidden items-center gap-6 text-sm md:flex">
-          {mainNavLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {mainNavLinks.map((link) => {
+            if (link.label === 'Oportunidades') {
+              return (
+                <DropdownMenu key={link.label}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="link"
+                      className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
+                    >
+                      {link.label}
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {oportunidadesOptions.map((option) => (
+                      <DropdownMenuItem key={option} asChild>
+                        <Link href="#">{option}</Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              );
+            }
+            return (
+              <Link
+                key={link.label}
+                href={link.href}
+                className="font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
