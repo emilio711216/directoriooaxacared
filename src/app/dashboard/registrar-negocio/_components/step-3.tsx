@@ -26,7 +26,7 @@ import { categories } from '@/lib/data';
 import { PLANES } from '@/config/plans';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 
-export default function Step3() {
+export default function Step3({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control, setValue, getValues } = useFormContext<BusinessFormData>();
   const [tagInput, setTagInput] = useState('');
 

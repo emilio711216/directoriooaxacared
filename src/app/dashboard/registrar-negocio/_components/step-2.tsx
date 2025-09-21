@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 
-export default function Step2() {
+export default function Step2({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
   const descriptionValue = useWatch({ control, name: 'description' });
   const descriptionLength = descriptionValue?.length || 0;

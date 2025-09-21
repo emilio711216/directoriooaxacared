@@ -111,7 +111,7 @@ function CheckboxGroup({
   );
 }
 
-export default function Step7() {
+export default function Step7({ goToStep }: { goToStep?: (step: number) => void }) {
     const { control } = useFormContext<BusinessFormData>();
     const planId = useWatch({ control, name: 'planId' });
     const plan = PLANES[planId];

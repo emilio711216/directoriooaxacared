@@ -73,7 +73,7 @@ function DayRow({ control, index }: { control: any; index: number }) {
 }
 
 
-export default function Step5() {
+export default function Step5({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
   const { fields } = useFieldArray({
     control,

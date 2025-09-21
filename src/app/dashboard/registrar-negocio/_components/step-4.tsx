@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { regions, municipalities } from '@/lib/data';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 
-export default function Step4() {
+export default function Step4({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
   const selectedRegion = useWatch({ control, name: 'region' });
 

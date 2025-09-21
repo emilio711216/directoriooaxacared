@@ -1,0 +1,88 @@
+
+'use client';
+
+import { useFormContext, useWatch } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
+import { PLANES } from '@/config/plans';
+import { categories, regions, municipalities } from '@/lib/data';
+
+function ReviewSection({ title, stepIndex, onEdit, children }: { title: string, stepIndex: number, onEdit: (step: number) => void, children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+        <Button variant="link" onClick={() => onEdit(stepIndex)}>Editar</Button>
+      </div>
+      <div className="mt-2 space-y-2 text-sm text-muted-foreground">{children}</div>
+    </div>
+  );
+}
+
+export default function Step8({ goToStep }: { goToStep: (step: number) => void }) {
+  const { getValues } = useFormContext<BusinessFormData>();
+  const formData = getValues();
+
+  const getLabel = (value: string, list: { id: string, name: string }[]) => {
+    return list.find(item => item.id === value)?.name || value;
+  };
+  
+  const selectedPlan = PLANES[formData.planId];
+  const categoryLabel = getLabel(formData.category, categories);
+  const regionLabel = getLabel(formData.region, regions);
+  const municipalityLabel = getLabel(formData.municipality, municipalities);
+
+  return (
+    <div className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Revisa la información de tu negocio</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <ReviewSection title="Plan Seleccionado" stepIndex={0} onEdit={goToStep}>
+            <p><strong>Plan:</strong> {selectedPlan.label}</p>
+          </ReviewSection>
+
+          <Separator />
+
+          <ReviewSection title="Información Básica" stepIndex={1} onEdit={goToStep}>
+            <p><strong>Nombre:</strong> {formData.businessName || 'No especificado'}</p>
+            <p><strong>Descripción:</strong> {formData.description || 'No especificada'}</p>
+          </ReviewSection>
+
+          <Separator />
+
+          <ReviewSection title="Categorización" stepIndex={2} onEdit={goToStep}>
+            <p><strong>Categoría:</strong> {categoryLabel || 'No especificada'}</p>
+            <p><strong>Etiquetas:</strong> {formData.tags?.join(', ') || 'Ninguna'}</p>
+          </ReviewSection>
+
+          <Separator />
+
+          <ReviewSection title="Ubicación" stepIndex={3} onEdit={goToStep}>
+            <p><strong>Región:</strong> {regionLabel || 'No especificada'}</p>
+            <p><strong>Municipio:</strong> {municipalityLabel || 'No especificado'}</p>
+            <p><strong>Dirección:</strong> {formData.address || 'No especificada'}</p>
+          </ReviewSection>
+          
+          <Separator />
+          
+          <ReviewSection title="Horarios" stepIndex={4} onEdit={goToStep}>
+             {formData.hours?.map(h => (
+                <p key={h.day}><strong>{h.day}:</strong> {h.isOpen ? `${h.open} - ${h.close}` : 'Cerrado'}</p>
+             ))}
+          </ReviewSection>
+
+          <Separator />
+
+          <ReviewSection title="Servicios y Métodos de Pago" stepIndex={6} onEdit={goToStep}>
+             <p><strong>Servicios:</strong> {formData.services?.join(', ') || 'Ninguno'}</p>
+             <p><strong>Métodos de Pago:</strong> {formData.paymentMethods?.join(', ') || 'Ninguno'}</p>
+          </ReviewSection>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

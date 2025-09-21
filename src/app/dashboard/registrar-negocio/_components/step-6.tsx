@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/card';
 import { Image } from 'lucide-react';
 
-export default function Step6() {
+export default function Step6({ goToStep }: { goToStep?: (step: number) => void }) {
   return (
     <div className="space-y-6">
       <Card className="border-dashed border-2">

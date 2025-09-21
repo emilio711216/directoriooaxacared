@@ -20,9 +20,9 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { PLANES, type PlanId } from '@/config/plans';
 import { cn } from '@/lib/utils';
 import { CheckCircle } from 'lucide-react';
-import type { BusinessFormData } from '../page';
+import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 
-export default function Step1() {
+export default function Step1({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
   const selectedPlan = useWatch({ control, name: 'planId' });
 

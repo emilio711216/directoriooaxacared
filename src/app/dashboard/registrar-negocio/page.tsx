@@ -23,17 +23,20 @@ import Step4 from './_components/step-4';
 import Step5 from './_components/step-5';
 import Step6 from './_components/step-6';
 import Step7 from './_components/step-7';
+import Step8 from './_components/step-8';
+import Step9 from './_components/step-9';
+
 
 const steps = [
-  { id: 'Paso 1', name: 'Selecciona tu Plan', fields: ['planId'] },
-  { id: 'Paso 2', name: 'Información Básica', fields: ['businessName', 'description'] },
-  { id: 'Paso 3', name: 'Categorización', fields: ['category', 'tags'] },
-  { id: 'Paso 4', name: 'Ubicación', fields: ['region', 'municipality', 'address'] },
-  { id: 'Paso 5', name: 'Horarios', fields: ['hours'] },
-  { id: 'Paso 6', name: 'Imágenes', fields: [] },
-  { id: 'Paso 7', name: 'Servicios y Extras', fields: ['services', 'paymentMethods'] },
-  { id: 'Paso 8', name: 'Revisión y Envío', fields: [] },
-  { id: 'Paso 9', name: 'Confirmación', fields: ['termsAccepted'] },
+  { id: 'Paso 1', name: 'Selecciona tu Plan', component: Step1, fields: ['planId'] },
+  { id: 'Paso 2', name: 'Información Básica', component: Step2, fields: ['businessName', 'description'] },
+  { id: 'Paso 3', name: 'Categorización', component: Step3, fields: ['category', 'tags'] },
+  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address'] },
+  { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
+  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
+  { id: 'Paso 7', name: 'Servicios y Extras', component: Step7, fields: ['services', 'paymentMethods'] },
+  { id: 'Paso 8', name: 'Revisión y Envío', component: Step8, fields: [] },
+  { id: 'Paso 9', name: 'Confirmación', component: Step9, fields: ['termsAccepted'] },
 ];
 
 export default function RegisterBusinessPage() {
@@ -83,9 +86,6 @@ export default function RegisterBusinessPage() {
     if (!output) return;
 
     if (currentStep < steps.length - 1) {
-      if (currentStep === 7) { // Before going to Confirmation
-         // Here we could add logic to show a pre-submit check
-      }
       setCurrentStep(step => step + 1);
     }
   };
@@ -102,13 +102,16 @@ export default function RegisterBusinessPage() {
         title: '¡Negocio Registrado!',
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
-    // Final step logic or redirect
-    if (currentStep === steps.length - 2) { // Is on review step
-      setCurrentStep(step => step + 1);
-    }
+    setCurrentStep(steps.length - 1);
+  };
+  
+  const handleGoToStep = (step: number) => {
+    setCurrentStep(step);
   };
 
   const progress = ((currentStep + 1) / steps.length) * 100;
+  
+  const CurrentStepComponent = steps[currentStep].component;
 
   return (
     <Card className="w-full max-w-3xl mx-auto">
@@ -122,20 +125,13 @@ export default function RegisterBusinessPage() {
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent>
-            {currentStep === 0 && <Step1 />}
-            {currentStep === 1 && <Step2 />}
-            {currentStep === 2 && <Step3 />}
-            {currentStep === 3 && <Step4 />}
-            {currentStep === 4 && <Step5 />}
-            {currentStep === 5 && <Step6 />}
-            {currentStep === 6 && <Step7 />}
-            {currentStep === 7 && <div>Paso 8: Revisión y Envío</div>}
-            {currentStep === 8 && <div>Paso 9: Confirmación</div>}
+            <CurrentStepComponent goToStep={handleGoToStep} />
           </CardContent>
           <CardFooter className="flex justify-between">
-            <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+            <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0 || currentStep === steps.length - 1}>
               Anterior
             </Button>
+            
             {currentStep < steps.length - 2 ? (
               <Button type="button" onClick={nextStep}>
                 Siguiente
@@ -145,6 +141,12 @@ export default function RegisterBusinessPage() {
                 Finalizar y Confirmar
               </Button>
             ) : null}
+
+             {currentStep === steps.length - 1 && (
+                 <Button type="button" onClick={() => handleGoToStep(0)}>
+                    Registrar otro negocio
+                </Button>
+            )}
           </CardFooter>
         </form>
       </FormProvider>
