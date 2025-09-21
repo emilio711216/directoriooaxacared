@@ -9,6 +9,7 @@ export const businessRegistrationSchema = z.object({
   businessName: z.string().min(1, "El nombre del negocio es obligatorio."),
   description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
   category: z.string().min(1, "Debes seleccionar una categoría."),
+  tags: z.array(z.string()).optional(),
   
   region: z.string().min(1, "Debes seleccionar una región."),
   municipality: z.string().min(1, "Debes seleccionar un municipio."),
@@ -23,7 +24,6 @@ export const businessRegistrationSchema = z.object({
   
   services: z.array(z.string()).optional(),
   paymentMethods: z.array(z.string()).optional(),
-  tags: z.array(z.string()).optional(),
 
   // Campos para el plan Trueque
   truequeType: z.enum(['producto', 'servicio']).optional(),
