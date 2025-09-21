@@ -1,7 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -26,6 +27,8 @@ import Step7 from './_components/step-7';
 import Step8 from './_components/step-8';
 import Step9 from './_components/step-9';
 import Step10 from './_components/step-10';
+import type { PlanId } from '@/config/plans';
+import { PLANES } from '@/config/plans';
 
 
 const steps = [
@@ -41,15 +44,20 @@ const steps = [
   { id: 'Paso 10', name: 'Confirmación', component: Step10, fields: [] },
 ];
 
-export default function RegisterBusinessPage() {
+function RegisterBusinessForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const planFromUrl = searchParams.get('plan') as PlanId;
   
+  const isValidPlan = planFromUrl && Object.keys(PLANES).includes(planFromUrl);
+  const initialPlan = isValidPlan ? planFromUrl : 'gratis';
+
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
     mode: 'onTouched',
     defaultValues: {
-      planId: 'gratis',
+      planId: initialPlan,
       businessName: '',
       description: '',
       category: '',
@@ -77,7 +85,6 @@ export default function RegisterBusinessPage() {
   const nextStep = async () => {
     const fieldsToValidate = steps[currentStep].fields as (keyof BusinessFormData)[];
     
-    // Only trigger validation if there are fields to validate for the current step
     if (fieldsToValidate.length > 0) {
         const output = await trigger(fieldsToValidate, { shouldFocus: true });
         if (!output) return;
@@ -95,18 +102,15 @@ export default function RegisterBusinessPage() {
   };
   
   const onSubmit = (data: BusinessFormData) => {
-    // This function will only be called when the final submit button is clicked.
     console.log('Form data submitted:', data);
     toast({
         title: '¡Negocio Registrado!',
         description: 'Tu negocio ha sido registrado exitosamente (simulación).',
     });
-    // Advance to the final confirmation step
     setCurrentStep(steps.length - 1);
   };
   
   const handleGoToStep = (step: number) => {
-    // Allow navigation only to previously completed steps
     if (step >= 0 && step < currentStep) {
       setCurrentStep(step);
     }
@@ -116,9 +120,8 @@ export default function RegisterBusinessPage() {
   const isFinalizingStep = currentStep === steps.length - 2;
   const isConfirmationStep = currentStep === steps.length - 1;
 
-
   return (
-    <Card className="w-full max-w-4xl mx-auto">
+     <Card className="w-full max-w-4xl mx-auto">
       <CardHeader>
         <CardTitle>Registra tu Negocio</CardTitle>
         {!isConfirmationStep ? (
@@ -166,4 +169,13 @@ export default function RegisterBusinessPage() {
       </FormProvider>
     </Card>
   );
+}
+
+
+export default function RegisterBusinessPage() {
+  return (
+    <React.Suspense fallback={<div>Cargando...</div>}>
+      <RegisterBusinessForm />
+    </React.Suspense>
+  )
 }
