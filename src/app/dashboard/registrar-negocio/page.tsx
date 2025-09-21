@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Step1 from './_components/step-1';
+import Step2 from './_components/step-2';
 
 const steps = [
   { id: 'Paso 1', name: 'Selecciona tu Plan', fields: ['planId'] },
@@ -36,6 +37,7 @@ export default function RegisterBusinessPage() {
   
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
+    mode: 'onTouched',
     defaultValues: {
       planId: 'free',
       businessName: '',
@@ -116,7 +118,7 @@ export default function RegisterBusinessPage() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent>
             {currentStep === 0 && <Step1 />}
-            {currentStep === 1 && <div>Paso 2: Información Básica</div>}
+            {currentStep === 1 && <Step2 />}
             {currentStep === 2 && <div>Paso 3: Categorización</div>}
             {currentStep === 3 && <div>Paso 4: Ubicación</div>}
             {currentStep === 4 && <div>Paso 5: Horarios</div>}
