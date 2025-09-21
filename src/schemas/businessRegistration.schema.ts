@@ -36,7 +36,7 @@ export const businessRegistrationSchema = z.object({
   
   paymentMethods: z.array(z.string()).optional(),
 
-  tags: z.array(z.object({ value: z.string() })).optional(),
+  tags: z.array(z.string()).optional(),
   
   termsAccepted: z.boolean().refine(val => val === true, {
     message: "Debes aceptar los términos y condiciones.",

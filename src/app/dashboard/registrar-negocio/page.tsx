@@ -18,11 +18,12 @@ import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Step1 from './_components/step-1';
 import Step2 from './_components/step-2';
+import Step3 from './_components/step-3';
 
 const steps = [
   { id: 'Paso 1', name: 'Selecciona tu Plan', fields: ['planId'] },
   { id: 'Paso 2', name: 'Información Básica', fields: ['businessName', 'description'] },
-  { id: 'Paso 3', name: 'Categorización', fields: ['category', 'subcategories', 'tags'] },
+  { id: 'Paso 3', name: 'Categorización', fields: ['category', 'tags'] },
   { id: 'Paso 4', name: 'Ubicación', fields: ['region', 'municipality', 'address'] },
   { id: 'Paso 5', name: 'Horarios', fields: ['hours'] },
   { id: 'Paso 6', name: 'Imágenes', fields: ['logo', 'coverPhoto', 'gallery'] },
@@ -119,7 +120,7 @@ export default function RegisterBusinessPage() {
           <CardContent>
             {currentStep === 0 && <Step1 />}
             {currentStep === 1 && <Step2 />}
-            {currentStep === 2 && <div>Paso 3: Categorización</div>}
+            {currentStep === 2 && <Step3 />}
             {currentStep === 3 && <div>Paso 4: Ubicación</div>}
             {currentStep === 4 && <div>Paso 5: Horarios</div>}
             {currentStep === 5 && <div>Paso 6: Imágenes</div>}
