@@ -98,7 +98,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
       { nombre: 'Avistamiento de aves', slug: 'avistamiento-aves' },
       { nombre: 'Cascadas y cuevas', slug: 'cascadas-cuevas' },
     ],
-    tags: ['guía certificado','transporte incluido','experiencia local','seguro','grupo pequeño','privado','ecoturismo','comunitario','patrimonio','itinerario'],
+    tags: ['guía certificado','transporte incluido','experiencia local','seguro','grupo pequeno','privado','ecoturismo','comunitario','patrimonio','itinerario'],
   },
   {
     nombre: 'Hospedaje',
@@ -346,7 +346,20 @@ export const CATEGORIAS_OAX: Categoria[] = [
 
 // Helpers para UI
 export const CATEGORY_OPTIONS = CATEGORIAS_OAX.map(c => ({ label: c.nombre, value: c.slug }));
-export const getSubcategoryOptions = (catSlug: string) =>
-  (CATEGORIAS_OAX.find(c => c.slug === catSlug)?.subcategorias ?? []).map(s => ({ label: s.nombre, value: s.slug }));
+
+// Acepta subcategorías en múltiples formatos y retorna {label,value}
+export const getSubcategoryOptions = (catSlug: string) => {
+  const raw = CATEGORIAS_OAX.find(c => c.slug === catSlug)?.subcategorias ?? [];
+  return raw.map((s: any) => {
+    // formatos tolerados: string | {nombre|name|label, slug|value}
+    if (typeof s === 'string') {
+      return { label: s, value: toSlug(s) };
+    }
+    const label = s.label ?? s.nombre ?? s.name ?? '';
+    const value = s.value ?? s.slug ?? toSlug(label);
+    return { label: String(label), value: String(value) };
+  }).filter(opt => !!opt.label && !!opt.value);
+};
+
 export const getSuggestedTagsByCategory = (catSlug: string) =>
   CATEGORIAS_OAX.find(c => c.slug === catSlug)?.tags ?? [];

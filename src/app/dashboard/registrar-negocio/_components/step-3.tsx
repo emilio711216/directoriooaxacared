@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import {
   FormControl,
   FormDescription,
@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { X, PlusCircle } from 'lucide-react';
 import { CATEGORY_OPTIONS, getSubcategoryOptions, getSuggestedTagsByCategory } from '@/lib/data/categorias-oax';
-import { PLANES } from '@/config/plans';
+import { PLANES, type PlanId } from '@/config/plans';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { cn } from '@/lib/utils';
 
@@ -32,23 +32,24 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
   const { control, setValue, getValues, watch } = useFormContext<BusinessFormData>();
   const [tagInput, setTagInput] = useState('');
 
-  const planId = watch('planId');
-  const categoryId = watch('categoryId');
+  const planId = (watch('planId') as PlanId) || 'gratis';
+  const categoryId = watch('categoryId') || '';
   const subcategories = watch('subcategories') || [];
-  const tags = watch('tags') || [];
+  const tags = (watch('tags') || []).map((t: string) => t?.toLowerCase?.() ?? t);
 
   const plan = PLANES[planId];
   const maxSubcategories = plan.limites.maxSubcategorias;
   const maxTags = plan.limites.maxTags;
 
-  const subcategoryOptions = getSubcategoryOptions(categoryId);
+  const subcategoryOptions = categoryId ? getSubcategoryOptions(categoryId) : [];
 
   const handleCategoryChange = (slug: string) => {
     setValue('categoryId', slug, { shouldValidate: true });
     // Reset subcategories and prepopulate tags
     setValue('subcategories', [], { shouldValidate: true });
-    const suggestedTags = getSuggestedTagsByCategory(slug);
-    setValue('tags', suggestedTags.slice(0, maxTags), { shouldValidate: true });
+    const suggestedTags = getSuggestedTagsByCategory(slug) || [];
+    const next = Array.from(new Set(suggestedTags)).slice(0, maxTags);
+    setValue('tags', next, { shouldValidate: true });
   };
   
   const handleAddTag = () => {
@@ -72,12 +73,12 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
   };
 
   const addSuggestedTag = (tag: string) => {
-    if (tags.length < maxTags && !tags.includes(tag)) {
+    if (tags.length < maxTags && !tags.includes(tag.toLowerCase())) {
         setValue('tags', [...tags, tag], { shouldValidate: true });
     }
   }
 
-  const suggestedTags = categoryId ? getSuggestedTagsByCategory(categoryId) : [];
+  const suggestedTags = categoryId ? Array.from(new Set(getSuggestedTagsByCategory(categoryId))).filter(t => !tags.includes((t || '').toLowerCase())) : [];
 
   return (
     <div className="space-y-8">
@@ -111,57 +112,54 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
       />
 
       {/* SUBCATEGORIES */}
-      {categoryId && subcategoryOptions.length > 0 && (
-        <FormField
-            control={control}
-            name="subcategories"
-            render={() => (
-                <FormItem>
-                    <FormLabel>Subcategorías</FormLabel>
-                    <FormDescription>
-                        Selecciona hasta {maxSubcategories} subcategorías. Has seleccionado {subcategories.length}.
-                    </FormDescription>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2">
-                        {subcategoryOptions.map((opt) => (
-                        <FormField
-                            key={opt.slug}
-                            control={control}
-                            name="subcategories"
-                            render={({ field }) => {
-                            const isChecked = field.value?.includes(opt.slug)
-                            const isDisabled = !isChecked && field.value?.length >= maxSubcategories
-                            return (
-                                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                                <FormControl>
-                                    <Checkbox
-                                    checked={isChecked}
-                                    disabled={isDisabled}
-                                    onCheckedChange={(checked) => {
-                                        const currentValue = getValues("subcategories") || [];
-                                        return checked
-                                        ? setValue("subcategories", [...currentValue, opt.slug])
-                                        : setValue(
-                                            "subcategories",
-                                            currentValue.filter(
-                                                (value) => value !== opt.slug
-                                            )
-                                            );
-                                    }}
-                                    />
-                                </FormControl>
-                                <FormLabel className="font-normal cursor-pointer">
-                                    {opt.nombre}
-                                </FormLabel>
-                                </FormItem>
-                            );
-                            }}
-                        />
-                        ))}
-                    </div>
-                    <FormMessage />
-                </FormItem>
+      {categoryId && (
+         <FormItem>
+            <FormLabel>Subcategorías</FormLabel>
+            <FormDescription>
+                Selecciona hasta {maxSubcategories} subcategorías. Has seleccionado {subcategories.length}.
+            </FormDescription>
+            { subcategoryOptions.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2">
+                    {subcategoryOptions.map((opt) => (
+                    <FormField
+                        key={opt.value}
+                        control={control}
+                        name="subcategories"
+                        render={({ field }) => {
+                        const isChecked = field.value?.includes(opt.value)
+                        const isDisabled = !isChecked && subcategories.length >= maxSubcategories
+                        return (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                            <FormControl>
+                                <Checkbox
+                                checked={isChecked}
+                                disabled={isDisabled}
+                                onCheckedChange={(checked) => {
+                                    const currentValue = getValues("subcategories") || [];
+                                    const nextValue = checked
+                                    ? [...currentValue, opt.value]
+                                    : currentValue.filter(
+                                        (value) => value !== opt.value
+                                        );
+                                    if(nextValue.length > maxSubcategories) return;
+                                    setValue("subcategories", nextValue);
+                                }}
+                                />
+                            </FormControl>
+                            <FormLabel className="font-normal cursor-pointer">
+                                {opt.label}
+                            </FormLabel>
+                            </FormItem>
+                        );
+                        }}
+                    />
+                    ))}
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground pt-2">Esta categoría no tiene subcategorías definidas.</p>
             )}
-        />
+            <FormMessage />
+        </FormItem>
       )}
 
       {/* TAGS */}
@@ -194,7 +192,7 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
               </span>
             </FormDescription>
              <div className="flex flex-wrap gap-2 pt-2">
-              {tags.map((tag) => (
+              {getValues('tags')?.map((tag: string) => (
                 <Badge key={tag} variant="secondary" className="pl-3 pr-1 py-1 text-sm">
                   {tag}
                   <button
@@ -214,12 +212,13 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
       />
 
     {/* SUGGESTED TAGS */}
-    {suggestedTags.length > 0 && (
+    {categoryId && suggestedTags.length > 0 && (
         <div>
             <FormLabel className="text-xs text-muted-foreground">Sugerencias de etiquetas</FormLabel>
             <div className="flex flex-wrap gap-2 pt-2">
                 {suggestedTags.map(tag => {
-                    const isAdded = tags.includes(tag);
+                    const isAdded = tags.includes(tag.toLowerCase());
+                    const isDisabled = isAdded || tags.length >= maxTags;
                     return (
                         <Button 
                             key={tag}
@@ -227,7 +226,7 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
                             variant="outline"
                             size="sm"
                             onClick={() => addSuggestedTag(tag)}
-                            disabled={isAdded || tags.length >= maxTags}
+                            disabled={isDisabled}
                             className="h-auto py-1 px-3"
                         >
                             <PlusCircle className={cn("mr-2 h-3 w-3", isAdded && "text-green-500")} />
