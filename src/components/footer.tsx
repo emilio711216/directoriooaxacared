@@ -82,12 +82,12 @@ export default function Footer() {
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/terminos-de-servicio" className="text-sm text-muted-foreground hover:text-primary">
                   Términos de Servicio
                 </Link>
               </li>
               <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                <Link href="/politica-de-privacidad" className="text-sm text-muted-foreground hover:text-primary">
                   Política de Privacidad
                 </Link>
               </li>
