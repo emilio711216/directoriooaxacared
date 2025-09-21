@@ -6,11 +6,10 @@ import { Button } from '@/components/ui/button';
 import {
   Sheet,
   SheetContent,
-  SheetTrigger,
-  SheetClose,
-  SheetHeader,
-  SheetTitle,
   SheetDescription,
+  SheetTrigger,
+  SheetTitle,
+  SheetClose,
 } from '@/components/ui/sheet';
 import Logo from './logo';
 import SmartSearch from './smart-search';
@@ -36,7 +35,6 @@ export default function Header() {
     { href: '/', label: 'Inicio' },
     { href: '#', label: 'Directorio' },
     { href: '#', label: 'Planes' },
-    { href: '#', label: 'Servicios' },
     { href: '#', label: 'Oportunidades' },
     { href: '#', label: 'Emergencias' },
   ];
@@ -49,6 +47,8 @@ export default function Header() {
   ].sort();
 
   const oportunidadesOptions = ['Autos', 'Bienes Raices', 'Otros'].sort();
+
+  const comunidadOptions = ['Cupones', 'Empleos', 'Eventos'].sort();
 
   const [showSearch, setShowSearch] = useState(false);
 
@@ -63,15 +63,13 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
-              <SheetHeader>
-                <SheetTitle className="sr-only">Menú</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Navegación principal del sitio
-                </SheetDescription>
-                <div className="py-4">
-                  <Logo />
-                </div>
-              </SheetHeader>
+              <SheetTitle className="sr-only">Menú</SheetTitle>
+              <SheetDescription className="sr-only">
+                Navegación principal del sitio
+              </SheetDescription>
+              <div className="py-4">
+                <Logo />
+              </div>
 
               <nav className="flex flex-col space-y-2">
                 {[...mainNavLinks, ...topNavLinks].map((link) => (
@@ -124,6 +122,24 @@ export default function Header() {
               </Link>
             );
           })}
+           <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="link"
+                className="flex items-center gap-1 p-0 font-medium text-muted-foreground transition-colors hover:text-primary hover:no-underline"
+              >
+                Comunidad
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {comunidadOptions.map((option) => (
+                <DropdownMenuItem key={option} asChild>
+                  <Link href="#">{option}</Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -153,12 +169,10 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="top" className="p-4">
-              <SheetHeader>
-                <SheetTitle className="sr-only">Búsqueda</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Realiza una búsqueda en el sitio.
-                </SheetDescription>
-              </SheetHeader>
+              <SheetTitle className="sr-only">Búsqueda</SheetTitle>
+              <SheetDescription className="sr-only">
+                Realiza una búsqueda en el sitio.
+              </SheetDescription>
               <div className="container mx-auto">
                 <SmartSearch />
               </div>

@@ -34,7 +34,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Servicios
+                  Emergencias
                 </Link>
               </li>
             </ul>
@@ -56,7 +56,17 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Emergencias
+                  Eventos
+                </Link>
+              </li>
+               <li>
+                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                  Cupones
+                </Link>
+              </li>
+               <li>
+                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
+                  Empleos
                 </Link>
               </li>
             </ul>
