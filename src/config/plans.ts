@@ -6,11 +6,12 @@ export type PlanFeatureDef = {
   // General
   categoriasPermitidas: number;
   maxSubcategorias: number;
-  publicacionesEspeciales: number; // Cupones, Vacantes, Eventos
+  maxEventos: number;
+  maxCupones: number;
+  maxVacantes: number;
   // Features
   accesoRedesSociales: boolean;
   apareceEnBuscador: boolean;
-  cuponPromocion: boolean; // Deprecated by publicacionesEspeciales, but kept for legacy/other checks if needed
   calendario: boolean; // Replaces accesoCalendarioEventos
   publicacionDestacada: boolean;
   botonContactoDirecto: boolean;
@@ -52,10 +53,11 @@ export const PLANES: Record<PlanId, PlanDef> = {
     features: {
       categoriasPermitidas: 2,
       maxSubcategorias: 2,
-      publicacionesEspeciales: 0,
+      maxEventos: 0,
+      maxCupones: 0,
+      maxVacantes: 0,
       accesoRedesSociales: false,
       apareceEnBuscador: true,
-      cuponPromocion: false,
       calendario: false,
       publicacionDestacada: false,
       botonContactoDirecto: true,
@@ -84,10 +86,11 @@ export const PLANES: Record<PlanId, PlanDef> = {
     features: {
       categoriasPermitidas: 3,
       maxSubcategorias: 3,
-      publicacionesEspeciales: 3,
+      maxEventos: 3,
+      maxCupones: 3,
+      maxVacantes: 3,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
-      cuponPromocion: false,
       calendario: false,
       publicacionDestacada: false,
       botonContactoDirecto: true,
@@ -116,10 +119,11 @@ export const PLANES: Record<PlanId, PlanDef> = {
     features: {
       categoriasPermitidas: 4,
       maxSubcategorias: 4,
-      publicacionesEspeciales: 4,
+      maxEventos: 4,
+      maxCupones: 4,
+      maxVacantes: 4,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
-      cuponPromocion: true,
       calendario: true,
       publicacionDestacada: true,
       botonContactoDirecto: true,
@@ -148,10 +152,11 @@ export const PLANES: Record<PlanId, PlanDef> = {
     features: {
       categoriasPermitidas: 5,
       maxSubcategorias: 5,
-      publicacionesEspeciales: 5,
+      maxEventos: 5,
+      maxCupones: 5,
+      maxVacantes: 5,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
-      cuponPromocion: true,
       calendario: true,
       publicacionDestacada: true,
       botonContactoDirecto: true,
@@ -180,10 +185,11 @@ export const PLANES: Record<PlanId, PlanDef> = {
     features: {
       categoriasPermitidas: 3,
       maxSubcategorias: 3,
-      publicacionesEspeciales: 0,
+      maxEventos: 0,
+      maxCupones: 0,
+      maxVacantes: 0,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
-      cuponPromocion: false,
       calendario: false,
       publicacionDestacada: false,
       botonContactoDirecto: true,

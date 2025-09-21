@@ -27,10 +27,9 @@ const featureRows: {
 }[] = [
   { label: 'Categorías permitidas', key: 'categoriasPermitidas' },
   { label: 'Subcategorías (máx.)', key: 'maxSubcategorias' },
-  {
-    label: 'Publicaciones especiales (por mes)',
-    key: 'publicacionesEspeciales',
-  },
+  { label: 'Eventos (por mes)', key: 'maxEventos' },
+  { label: 'Cupones (por mes)', key: 'maxCupones' },
+  { label: 'Vacantes (por mes)', key: 'maxVacantes' },
   { label: 'Acceso a redes sociales', key: 'accesoRedesSociales', isBoolean: true },
   { label: 'Aparece en buscador', key: 'apareceEnBuscador', isBoolean: true },
   {
