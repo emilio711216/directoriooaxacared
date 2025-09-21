@@ -8,6 +8,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import {
   Card,
@@ -21,6 +22,16 @@ import { PLANES, type PlanId } from '@/config/plans';
 import { cn } from '@/lib/utils';
 import { CheckCircle } from 'lucide-react';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
+import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export default function Step1({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
@@ -100,6 +111,56 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
           </FormItem>
         )}
       />
+
+    {selectedPlanId === 'trueque' && (
+        <Card className="bg-secondary/50">
+          <CardHeader>
+            <CardTitle>Detalles del Intercambio</CardTitle>
+            <CardDescription>
+              Describe qué producto o servicio ofreces a cambio de la visibilidad. Esto será revisado por un administrador.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+             <FormField
+                control={control}
+                name="truequeType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tipo de Intercambio</FormLabel>
+                     <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecciona el tipo de intercambio" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                           <SelectItem value="producto">Producto</SelectItem>
+                           <SelectItem value="servicio">Servicio</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            <FormField
+              control={control}
+              name="truequeDescription"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Descripción del Intercambio</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Ej: 'Ofrezco 2 desayunos completos al mes para el equipo' o '10% de descuento permanente en todos mis productos para agentes RED'."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

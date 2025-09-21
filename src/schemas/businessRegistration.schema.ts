@@ -24,6 +24,10 @@ export const businessRegistrationSchema = z.object({
   services: z.array(z.string()).optional(),
   paymentMethods: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
+
+  // Campos para el plan Trueque
+  truequeType: z.enum(['producto', 'servicio']).optional(),
+  truequeDescription: z.string().optional(),
   
   termsAccepted: z.boolean().refine(val => val === true, {
     message: 'Debes aceptar los términos y condiciones para continuar.',
@@ -54,6 +58,23 @@ export const businessRegistrationSchema = z.object({
         });
     }
 
+    // Validación específica para el plan Trueque
+    if (data.planId === 'trueque') {
+        if (!data.truequeType) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['truequeType'],
+                message: 'Debes seleccionar si ofreces un producto o servicio a cambio.',
+            });
+        }
+        if (!data.truequeDescription || data.truequeDescription.trim().length < 10) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['truequeDescription'],
+                message: 'La descripción del intercambio debe tener al menos 10 caracteres.',
+            });
+        }
+    }
 });
 
 

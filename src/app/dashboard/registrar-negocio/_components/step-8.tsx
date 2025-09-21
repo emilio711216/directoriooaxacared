@@ -14,7 +14,7 @@ function ReviewSection({ title, stepIndex, onEdit, children }: { title: string, 
     <div>
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-        <Button variant="link" onClick={() => onEdit(stepIndex)}>Editar</Button>
+        <Button variant="link" type="button" onClick={() => onEdit(stepIndex)}>Editar</Button>
       </div>
       <div className="mt-2 space-y-2 text-sm text-muted-foreground">{children}</div>
     </div>
@@ -45,6 +45,12 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
         <CardContent className="space-y-6">
           <ReviewSection title="Plan Seleccionado" stepIndex={0} onEdit={goToStep}>
             <p><strong>Plan:</strong> {selectedPlan.nombre}</p>
+            {formData.planId === 'trueque' && (
+              <div className="mt-2 p-3 rounded-md border bg-muted/50">
+                <p><strong>Intercambio ofrecido:</strong> {formData.truequeType === 'producto' ? 'Producto' : 'Servicio'}</p>
+                <p className="pl-4">{formData.truequeDescription || 'No especificado'}</p>
+              </div>
+            )}
           </ReviewSection>
 
           <Separator />

@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Stepper from './_components/stepper';
 import Step1 from './_components/step-1';
-import Step2 from './_components/step-2';
+import Step2 from './_components-step-2';
 import Step3 from './_components/step-3';
 import Step4 from './_components/step-4';
 import Step5 from './_components/step-5';
@@ -29,10 +29,11 @@ import Step9 from './_components/step-9';
 import Step10 from './_components/step-10';
 import type { PlanId } from '@/config/plans';
 import { PLANES } from '@/config/plans';
+import React from 'react';
 
 
 const steps = [
-  { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId'] },
+  { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
   { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description'] },
   { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['category', 'tags'] },
   { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address'] },
@@ -85,6 +86,7 @@ function RegisterBusinessForm() {
   const nextStep = async () => {
     const fieldsToValidate = steps[currentStep].fields as (keyof BusinessFormData)[];
     
+    // Solo valida si hay campos que validar en el paso actual
     if (fieldsToValidate.length > 0) {
         const output = await trigger(fieldsToValidate, { shouldFocus: true });
         if (!output) return;
