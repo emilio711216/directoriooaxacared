@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Stepper from './_components/stepper';
 import Step1 from './_components/step-1';
-import Step2 from './_components-step-2';
+import Step2 from './_components/step-2';
 import Step3 from './_components/step-3';
 import Step4 from './_components/step-4';
 import Step5 from './_components/step-5';
