@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { PLANES } from '@/config/plans';
@@ -39,6 +39,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
       <Card>
         <CardHeader>
           <CardTitle>Revisa la información de tu negocio</CardTitle>
+           <CardDescription>Asegúrate de que todos los datos sean correctos antes de finalizar.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <ReviewSection title="Plan Seleccionado" stepIndex={0} onEdit={goToStep}>

@@ -25,6 +25,7 @@ import Step6 from './_components/step-6';
 import Step7 from './_components/step-7';
 import Step8 from './_components/step-8';
 import Step9 from './_components/step-9';
+import Step10 from './_components/step-10';
 
 
 const steps = [
@@ -36,7 +37,8 @@ const steps = [
   { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
   { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
   { id: 'Paso 8', name: 'Revisión', component: Step8, fields: [] },
-  { id: 'Paso 9', name: 'Confirmación', component: Step9, fields: [] },
+  { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
+  { id: 'Paso 10', name: 'Confirmación', component: Step10, fields: [] },
 ];
 
 export default function RegisterBusinessPage() {
@@ -107,14 +109,13 @@ export default function RegisterBusinessPage() {
   };
   
   const handleGoToStep = (step: number) => {
-    // Allow navigation only to previous, completed steps
     if (step >= 0 && step < currentStep) {
       setCurrentStep(step);
     }
   };
   
   const CurrentStepComponent = steps[currentStep].component;
-  const isReviewStep = currentStep === steps.length - 2;
+  const isFinalizingStep = currentStep === steps.length - 2;
   const isConfirmationStep = currentStep === steps.length - 1;
 
 
@@ -142,7 +143,7 @@ export default function RegisterBusinessPage() {
                 Anterior
               </Button>
               
-              {!isReviewStep ? (
+              {!isFinalizingStep ? (
                 <Button type="button" onClick={nextStep}>
                   Siguiente
                 </Button>

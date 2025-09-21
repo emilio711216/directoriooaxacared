@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useFormContext, useWatch } from 'react-hook-form';
+import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import {
   FormControl,
   FormDescription,
