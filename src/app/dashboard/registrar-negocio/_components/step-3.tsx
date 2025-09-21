@@ -29,7 +29,7 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { cn } from '@/lib/utils';
 
 export default function Step3({ goToStep }: { goToStep?: (step: number) => void }) {
-  const { control, setValue, getValues, watch } = useFormContext<BusinessFormData>();
+  const { control, setValue, watch, getValues } = useFormContext<BusinessFormData>();
   const [tagInput, setTagInput] = useState('');
 
   const planId = watch('planId');
@@ -49,18 +49,6 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
     setValue('subcategories', [], { shouldValidate: true });
     const suggestedTags = getSuggestedTagsByCategory(slug);
     setValue('tags', suggestedTags.slice(0, maxTags), { shouldValidate: true });
-  };
-
-  const handleToggleSubcategory = (slug: string) => {
-    const newSubcategories = subcategories.includes(slug)
-      ? subcategories.filter((s) => s !== slug)
-      : [...subcategories, slug];
-
-    if (newSubcategories.length > maxSubcategories) {
-      // Optional: show a toast or message
-      return;
-    }
-    setValue('subcategories', newSubcategories, { shouldValidate: true });
   };
   
   const handleAddTag = () => {
@@ -123,34 +111,57 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
       />
 
       {/* SUBCATEGORIES */}
-      {categoryId && (
-        <FormItem>
-          <FormLabel>Subcategorías</FormLabel>
-           <FormDescription>
-                Selecciona hasta {maxSubcategories} subcategorías. Has seleccionado {subcategories.length}.
-            </FormDescription>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2">
-            {subcategoryOptions.map((opt) => {
-              const isChecked = subcategories.includes(opt.slug);
-              const isDisabled = !isChecked && subcategories.length >= maxSubcategories;
-              return (
-                <FormItem key={opt.slug} className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                   <FormControl>
-                      <Checkbox
-                        checked={isChecked}
-                        onCheckedChange={() => handleToggleSubcategory(opt.slug)}
-                        disabled={isDisabled}
-                      />
-                    </FormControl>
-                    <FormLabel className="font-normal cursor-pointer">
-                      {opt.nombre}
-                    </FormLabel>
+      {categoryId && subcategoryOptions.length > 0 && (
+        <FormField
+            control={control}
+            name="subcategories"
+            render={() => (
+                <FormItem>
+                    <FormLabel>Subcategorías</FormLabel>
+                    <FormDescription>
+                        Selecciona hasta {maxSubcategories} subcategorías. Has seleccionado {subcategories.length}.
+                    </FormDescription>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2 pt-2">
+                        {subcategoryOptions.map((opt) => (
+                        <FormField
+                            key={opt.slug}
+                            control={control}
+                            name="subcategories"
+                            render={({ field }) => {
+                            const isChecked = field.value?.includes(opt.slug)
+                            const isDisabled = !isChecked && field.value?.length >= maxSubcategories
+                            return (
+                                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                                <FormControl>
+                                    <Checkbox
+                                    checked={isChecked}
+                                    disabled={isDisabled}
+                                    onCheckedChange={(checked) => {
+                                        const currentValue = getValues("subcategories") || [];
+                                        return checked
+                                        ? setValue("subcategories", [...currentValue, opt.slug])
+                                        : setValue(
+                                            "subcategories",
+                                            currentValue.filter(
+                                                (value) => value !== opt.slug
+                                            )
+                                            );
+                                    }}
+                                    />
+                                </FormControl>
+                                <FormLabel className="font-normal cursor-pointer">
+                                    {opt.nombre}
+                                </FormLabel>
+                                </FormItem>
+                            );
+                            }}
+                        />
+                        ))}
+                    </div>
+                    <FormMessage />
                 </FormItem>
-              );
-            })}
-          </div>
-          <FormMessage />
-        </FormItem>
+            )}
+        />
       )}
 
       {/* TAGS */}
