@@ -42,6 +42,11 @@ export default function PlanesPage() {
         question: '¿Qué tipo de productos o servicios puedo ofrecer en el Plan Trueque?',
         answer:
             'Buscamos intercambios que aporten valor a la comunidad o al equipo de Oaxaca Red. Puede ser desde productos (café, artesanías, alimentos) hasta servicios (clases, masajes, consultorías). Cada propuesta se revisa individualmente para asegurar un acuerdo justo.'
+    },
+    {
+        question: '¿En qué consiste el plan CODAPO?',
+        answer:
+            'Es una alianza estratégica con la fundación CODAPO. Si eres un negocio afiliado y ofreces un descuento a otros miembros de la fundación, obtienes todos los beneficios del Plan Oro con un 20% de descuento en tu suscripción publicitaria con Oaxaca Red.'
     }
   ];
 
@@ -62,7 +67,7 @@ export default function PlanesPage() {
         <h2 className="mb-12 text-center font-headline text-3xl font-bold text-foreground sm:text-4xl">
             Comparativa de Planes
         </h2>
-        <PlanesTable />
+        <PlanesTable selectedPeriod="mensual" />
       </section>
 
        <section className="bg-secondary/30 py-16">
@@ -70,7 +75,7 @@ export default function PlanesPage() {
              <h2 className="mb-12 text-center font-headline text-3xl font-bold text-foreground sm:text-4xl">
                 Conoce Nuestros Planes
             </h2>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {planIds.map((planId) => {
               const plan = PLANES[planId];
               const isPopular = plan.id === 'plata';
@@ -81,7 +86,8 @@ export default function PlanesPage() {
                   className={cn(
                     'flex flex-col', 
                     isPopular ? 'border-primary ring-2 ring-primary' : '',
-                    plan.id === 'oro' && 'border-amber-500'
+                    plan.id === 'oro' && 'border-amber-500',
+                    plan.id === 'codapo' && 'border-blue-500'
                     )}
                 >
                   <CardHeader>
@@ -92,7 +98,7 @@ export default function PlanesPage() {
                      <p className="text-sm text-muted-foreground">{plan.descripcion}</p>
                      <div className="mt-4 text-center">
                         {plan.precioMensual > 0 ? (
-                             <p className="text-3xl font-bold">${plan.precioMensual}<span className="text-sm font-normal text-muted-foreground">/mes</span></p>
+                             <p className="text-3xl font-bold">${plan.precioMensual.toFixed(2)}<span className="text-sm font-normal text-muted-foreground">/mes</span></p>
                         ) : (
                             <p className="text-3xl font-bold">{plan.id === 'gratis' ? 'Gratis' : 'Intercambio'}</p>
                         )}
@@ -101,11 +107,11 @@ export default function PlanesPage() {
                   <CardFooter>
                     <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}
                      style={{
-                        '--bg-color': plan.id === 'bronce' ? 'hsl(25, 35%, 50%)' : plan.id === 'oro' ? 'hsl(38, 92%, 50%)' : plan.id === 'trueque' ? 'hsl(140, 50%, 50%)' : undefined,
+                        '--bg-color': plan.id === 'bronce' ? 'hsl(25, 35%, 50%)' : plan.id === 'oro' ? 'hsl(38, 92%, 50%)' : plan.id === 'trueque' ? 'hsl(140, 50%, 50%)' : plan.id === 'codapo' ? 'hsl(220, 80%, 55%)' : undefined,
                         '--text-color': 'hsl(var(--primary-foreground))'
                      } as React.CSSProperties}
                      className={cn({
-                        'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque'].includes(plan.id) && !isPopular
+                        'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque', 'codapo'].includes(plan.id) && !isPopular
                      })}
                     >
                        <Link href={`/dashboard/registrar-negocio?plan=${plan.id}`}>

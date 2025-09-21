@@ -161,6 +161,22 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
           </CardContent>
         </Card>
       )}
+
+      {selectedPlanId === 'codapo' && (
+        <Card className="bg-blue-100/50 border-blue-500">
+          <CardHeader>
+            <CardTitle>Plan de Alianza CODAPO</CardTitle>
+            <CardDescription>
+              Para acceder a este plan, tu negocio debe estar afiliado a la fundación CODAPO y comprometerse a ofrecer un descuento a otros miembros. Tu afiliación será verificada.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+             <p className="text-sm text-blue-800">
+                Al continuar, confirmas que cumples con los requisitos. Un administrador se pondrá en contacto para validar tu afiliación.
+             </p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

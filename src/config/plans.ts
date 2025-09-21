@@ -1,6 +1,6 @@
 
 export type Periodicidad = 'mensual' | 'semestral' | 'anual';
-export type PlanId = 'gratis' | 'bronce' | 'plata' | 'oro' | 'trueque';
+export type PlanId = 'gratis' | 'bronce' | 'plata' | 'oro' | 'trueque' | 'codapo';
 
 export type PlanFeatureDef = {
   // General
@@ -12,7 +12,7 @@ export type PlanFeatureDef = {
   // Features
   accesoRedesSociales: boolean;
   apareceEnBuscador: boolean;
-  calendario: boolean; // Replaces accesoCalendarioEventos
+  calendario: boolean;
   publicacionDestacada: boolean;
   botonContactoDirecto: boolean;
   maxImagenes: number;
@@ -207,7 +207,40 @@ export const PLANES: Record<PlanId, PlanDef> = {
     },
     descripcion: 'Una opción colaborativa. Ofrece tus productos o servicios a la comunidad a cambio de 3 meses de visibilidad. Sujeto a revisión y acuerdo mutuo.',
     btnText: 'Solicitar Revisión',
-    btnVariant: 'default', // Se usará un color verde personalizado
+    btnVariant: 'default',
+  },
+  codapo: {
+    id: 'codapo',
+    nombre: 'CODAPO',
+    copy: 'Alianza especial para afiliados de la fundación CODAPO.',
+    precioMensual: 159.20,
+    rankingBoost: 3,
+    features: {
+      categoriasPermitidas: 5,
+      maxSubcategorias: 5,
+      maxEventos: 5,
+      maxCupones: 5,
+      maxVacantes: 5,
+      accesoRedesSociales: true,
+      apareceEnBuscador: true,
+      calendario: true,
+      publicacionDestacada: true,
+      botonContactoDirecto: true,
+      maxImagenes: 10,
+      soporte: 'prioritario',
+      estadisticas: 'avanzadas',
+    },
+    limites: {
+        maxSubcategorias: 15,
+        maxTags: 20,
+        maxServicios: 20,
+        maxGallery: 10,
+        calendario: true,
+        destacado: true,
+    },
+    descripcion: 'Plan exclusivo para afiliados de CODAPO. Ofrece un descuento a otros afiliados y recibe un 20% de descuento en tu suscripción a Oaxaca Red. Beneficios del plan Oro a un precio preferencial.',
+    btnText: 'Aplicar como afiliado',
+    btnVariant: 'default',
   },
 };
 

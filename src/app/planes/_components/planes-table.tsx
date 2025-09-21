@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import type { Periodicidad } from '@/config/plans';
 
-const planOrder: PlanId[] = ['gratis', 'bronce', 'plata', 'oro', 'trueque'];
+const planOrder: PlanId[] = ['gratis', 'bronce', 'plata', 'oro', 'trueque', 'codapo'];
 
 const featureRows: {
   label: string;
@@ -72,7 +72,7 @@ export default function PlanesTable({ selectedPeriod }: PlanesTableProps) {
 
   if (isMobile) {
     return (
-      <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {planOrder.map((planId) => {
           const plan = PLANES[planId];
           const isPopular = plan.id === 'plata';
@@ -140,11 +140,11 @@ export default function PlanesTable({ selectedPeriod }: PlanesTableProps) {
                         <TableCell key={`btn-${planId}`} className="text-center p-4">
                             <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}
                              style={{
-                                '--bg-color': plan.id === 'bronce' ? 'hsl(25, 35%, 50%)' : plan.id === 'oro' ? 'hsl(38, 92%, 50%)' : plan.id === 'trueque' ? 'hsl(140, 50%, 50%)' : undefined,
+                                '--bg-color': plan.id === 'bronce' ? 'hsl(25, 35%, 50%)' : plan.id === 'oro' ? 'hsl(38, 92%, 50%)' : plan.id === 'trueque' ? 'hsl(140, 50%, 50%)' : plan.id === 'codapo' ? 'hsl(220, 80%, 55%)' : undefined,
                                 '--text-color': 'hsl(var(--primary-foreground))'
                              } as React.CSSProperties}
                              className={cn({
-                                'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque'].includes(plan.id) && !isPopular
+                                'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque', 'codapo'].includes(plan.id) && !isPopular
                              })}
                             >
                                 <Link href={`/dashboard/registrar-negocio?plan=${planId}`}>
