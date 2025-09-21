@@ -29,7 +29,7 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { cn } from '@/lib/utils';
 
 export default function Step3({ goToStep }: { goToStep?: (step: number) => void }) {
-  const { control, setValue, watch, getValues } = useFormContext<BusinessFormData>();
+  const { control, setValue, getValues, watch } = useFormContext<BusinessFormData>();
   const [tagInput, setTagInput] = useState('');
 
   const planId = watch('planId');
