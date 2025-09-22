@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -41,6 +42,14 @@ import { useAuth } from '@/contexts/auth-context';
 import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+
+// En una implementación futura, estas variables vendrían de la base de datos
+// basadas en los roles y permisos del usuario.
+const hasBusinessRole = false;
+const hasAgentRole = false;
+const hasMunicipalityRole = false;
+const hasAdminRole = false;
+
 
 export default function DashboardLayout({
   children,
@@ -89,38 +98,48 @@ export default function DashboardLayout({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Panel de Negocio">
-                <Link href="/dashboard/business">
-                  <Briefcase />
-                  <span>Panel de Negocio</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Panel de Agente">
-                <Link href="/dashboard/agent">
-                  <Users />
-                  <span>Panel de Agente</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Panel de Municipio">
-                <Link href="/dashboard/municipality">
-                  <Building />
-                  <span>Panel de Municipio</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Panel de Admin">
-                <Link href="/dashboard/admin">
-                  <Shield />
-                  <span>Panel de Admin</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+
+            {/* Los siguientes elementos se mostrarán condicionalmente en el futuro */}
+            {hasBusinessRole && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Panel de Negocio">
+                  <Link href="/dashboard/business">
+                    <Briefcase />
+                    <span>Panel de Negocio</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+            {hasAgentRole && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Panel de Agente">
+                  <Link href="/dashboard/agent">
+                    <Users />
+                    <span>Panel de Agente</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+            {hasMunicipalityRole && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Panel de Municipio">
+                  <Link href="/dashboard/municipality">
+                    <Building />
+                    <span>Panel de Municipio</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+            {hasAdminRole && (
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Panel de Admin">
+                  <Link href="/dashboard/admin">
+                    <Shield />
+                    <span>Panel de Admin</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
@@ -149,7 +168,7 @@ export default function DashboardLayout({
                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
                   <Avatar className="h-9 w-9">
                     <AvatarImage
-                      src={user?.photoURL || ''}
+                      src={user?.photoURL || undefined}
                       alt="Avatar de usuario"
                     />
                     <AvatarFallback>
