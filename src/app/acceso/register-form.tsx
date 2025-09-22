@@ -65,6 +65,8 @@ const createUserProfileDocument = async (user: User, additionalData: { displayNa
       });
     } catch (error) {
       console.error("Error creating user document: ", error);
+      // Re-throw the error to be caught by the calling function
+      throw error;
     }
   }
 };
@@ -87,40 +89,47 @@ export default function RegisterForm() {
       confirmPassword: '',
     },
   });
-  
-  const handleSuccess = (user: User) => {
-    toast({
-      title: 'Registro Exitoso',
-      description: '¡Tu cuenta ha sido creada con éxito!',
-    });
-    router.push(decodeURIComponent(redirectUrl));
-  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
+      // 1. Crear usuario en Auth
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         values.email,
         values.password
       );
-      
       const user = userCredential.user;
       
+      // 2. Actualizar perfil de Auth (nombre)
       await updateProfile(user, { displayName: values.name });
-      // Es crucial crear el documento ANTES de la redirección
+      
+      // 3. Crear documento en Firestore y esperar a que se complete
       await createUserProfileDocument(user, { displayName: values.name });
 
-      handleSuccess(user);
+      // 4. Mostrar notificación y redirigir
+      toast({
+        title: 'Registro Exitoso',
+        description: '¡Tu cuenta ha sido creada con éxito!',
+      });
+      router.push(decodeURIComponent(redirectUrl));
 
     } catch (error: any) {
-      console.error(error);
+      console.error("Registration error:", error);
+      let description = 'Ocurrió un error inesperado.';
+      if (error.code) {
+        switch (error.code) {
+            case 'auth/email-already-in-use':
+                description = 'Este correo electrónico ya está en uso.';
+                break;
+            case 'permission-denied':
+                description = 'No se pudo guardar tu perfil. Revisa las reglas de seguridad de Firestore.';
+                break;
+        }
+      }
       toast({
         title: 'Error en el Registro',
-        description:
-          error.code === 'auth/email-already-in-use'
-            ? 'Este correo electrónico ya está en uso.'
-            : 'Ocurrió un error inesperado.',
+        description,
         variant: 'destructive',
       });
     } finally {
@@ -132,16 +141,28 @@ export default function RegisterForm() {
     setGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     try {
+      // 1. Iniciar sesión con Google
       const userCredential = await signInWithPopup(auth, provider);
-      // Es crucial crear el documento ANTES de la redirección
+      
+      // 2. Crear documento en Firestore (si no existe) y esperar
       await createUserProfileDocument(userCredential.user);
-      handleSuccess(userCredential.user);
-    } catch (error) {
-      console.error(error);
+      
+      // 3. Mostrar notificación y redirigir
+      toast({
+        title: 'Registro Exitoso',
+        description: '¡Tu cuenta ha sido creada con éxito!',
+      });
+      router.push(decodeURIComponent(redirectUrl));
+
+    } catch (error: any) {
+      console.error("Google Sign-in error:", error);
+      let description = 'No se pudo registrar con Google. Por favor, inténtalo de nuevo.';
+       if (error.code === 'permission-denied') {
+        description = 'No se pudo guardar tu perfil. Revisa las reglas de seguridad de Firestore.';
+      }
       toast({
         title: 'Error con Google',
-        description:
-          'No se pudo registrar con Google. Por favor, inténtalo de nuevo.',
+        description,
         variant: 'destructive',
       });
     } finally {

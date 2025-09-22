@@ -54,6 +54,8 @@ const createUserProfileDocument = async (user: User) => {
       });
     } catch (error) {
       console.error("Error creating user document: ", error);
+      // Re-throw the error to be caught by the calling function
+      throw error;
     }
   }
 };
@@ -76,29 +78,36 @@ export default function LoginForm() {
     },
   });
 
-  const handleSuccess = (user: User) => {
-    toast({
-      title: 'Inicio de Sesión Exitoso',
-      description: '¡Bienvenido de nuevo!',
-    });
-    router.push(decodeURIComponent(redirectUrl));
-  };
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-      // Se asegura de que el perfil exista ANTES de redirigir
+      
+      // Se asegura de que el perfil exista ANTES de cualquier otra acción.
       await createUserProfileDocument(userCredential.user);
-      handleSuccess(userCredential.user);
+      
+      toast({
+        title: 'Inicio de Sesión Exitoso',
+        description: '¡Bienvenido de nuevo!',
+      });
+      router.push(decodeURIComponent(redirectUrl));
+
     } catch (error: any) {
-      console.error(error);
+      console.error("Login error:", error);
+      let description = 'Ocurrió un error inesperado.';
+      if (error.code) {
+        switch (error.code) {
+            case 'auth/invalid-credential':
+                description = 'Las credenciales son incorrectas. Por favor, inténtalo de nuevo.';
+                break;
+            case 'permission-denied':
+                description = 'No se pudo guardar tu perfil. Revisa las reglas de seguridad de Firestore.';
+                break;
+        }
+      }
       toast({
         title: 'Error al Iniciar Sesión',
-        description:
-          error.code === 'auth/invalid-credential'
-            ? 'Las credenciales son incorrectas. Por favor, inténtalo de nuevo.'
-            : 'Ocurrió un error inesperado.',
+        description,
         variant: 'destructive',
       });
     } finally {
@@ -111,15 +120,25 @@ export default function LoginForm() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
-      // Se asegura de que el perfil exista ANTES de redirigir
+      
+      // Se asegura de que el perfil exista ANTES de cualquier otra acción.
       await createUserProfileDocument(userCredential.user);
-      handleSuccess(userCredential.user);
-    } catch (error) {
-      console.error(error);
+      
+      toast({
+        title: 'Inicio de Sesión Exitoso',
+        description: '¡Bienvenido!',
+      });
+      router.push(decodeURIComponent(redirectUrl));
+
+    } catch (error: any) {
+      console.error("Google Sign-in error:", error);
+      let description = 'No se pudo iniciar sesión con Google. Por favor, inténtalo de nuevo.';
+      if (error.code === 'permission-denied') {
+        description = 'No se pudo guardar tu perfil. Revisa las reglas de seguridad de Firestore.';
+      }
       toast({
         title: 'Error con Google',
-        description:
-          'No se pudo iniciar sesión con Google. Por favor, inténtalo de nuevo.',
+        description,
         variant: 'destructive',
       });
     } finally {
