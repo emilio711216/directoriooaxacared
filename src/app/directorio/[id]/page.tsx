@@ -1,3 +1,4 @@
+
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notFound } from 'next/navigation';
@@ -171,18 +172,6 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <ThumbsUp className="text-primary" />
-                        <span>Opiniones de la Comunidad</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ReviewTagger businessId={business.id} />
-                </CardContent>
-            </Card>
-
             {business.galleryImageUrls && business.galleryImageUrls.length > 0 && (
                  <Card>
                     <CardHeader>
@@ -216,26 +205,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                 </Card>
             )}
 
-             <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Clock className="text-primary" />
-                        <span>Horario de Atención</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ul className="space-y-2 text-muted-foreground">
-                        {business.hours?.map((h: any) => (
-                            <li key={h.day} className="flex justify-between">
-                                <span>{h.day}</span>
-                                <span className="font-medium text-foreground">{h.isOpen ? `${h.open || 'N/A'} - ${h.close || 'N/A'}` : 'Cerrado'}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </CardContent>
-            </Card>
-
-             <Card>
+            <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <CreditCard className="text-primary" />
@@ -259,6 +229,18 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                            ) : <li>No especificado</li>}
                         </ul>
                    </div>
+                </CardContent>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <ThumbsUp className="text-primary" />
+                        <span>Opiniones de la Comunidad</span>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <ReviewTagger businessId={business.id} />
                 </CardContent>
             </Card>
         </div>
@@ -292,7 +274,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                     )}
                     
                     {socialLinks.length > 0 && (
-                        <div className="space-y-2 pt-2 border-t mt-4">
+                        <div className="space-y-2 pt-4 border-t">
                             {socialLinks.map(link => (
                                 <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-primary">
                                     <link.icon />
@@ -301,6 +283,21 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                             ))}
                         </div>
                     )}
+
+                    <div className="pt-4 border-t">
+                         <h4 className="font-semibold mb-2 flex items-center gap-2">
+                            <Clock size={16}/>
+                            <span>Horario de Atención</span>
+                         </h4>
+                        <ul className="space-y-1.5 text-sm text-muted-foreground">
+                            {business.hours?.map((h: any) => (
+                                <li key={h.day} className="flex justify-between items-center">
+                                    <span>{h.day}</span>
+                                    <span className="font-medium text-foreground">{h.isOpen ? `${h.open || ''} - ${h.close || ''}` : 'Cerrado'}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
                 </CardContent>
            </Card>
         </div>
