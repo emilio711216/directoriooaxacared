@@ -33,6 +33,7 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 export default function StepProfessionalInfo() {
   const { control } = useFormContext<BusinessFormData>();
   const isPasante = useWatch({ control, name: 'professionalInfo.isPasante' });
+  const isOrganization = useWatch({ control, name: 'professionalInfo.isOrganization' });
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 30 }, (_, i) => currentYear - i);
@@ -43,7 +44,7 @@ export default function StepProfessionalInfo() {
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle className="font-bold">Acreditación Profesional Requerida</AlertTitle>
         <AlertDescription>
-          Oaxaca Red respeta la normatividad mexicana. Por la categoría que has seleccionado, es necesario que ingreses tu número de cédula profesional o acredites tu estado como pasante.
+          Por la categoría que has seleccionado, es necesario que ingreses tu número de cédula profesional o acredites tu estado como pasante. Si registras una clínica u organización, marca la casilla correspondiente.
         </AlertDescription>
       </Alert>
 
@@ -53,11 +54,12 @@ export default function StepProfessionalInfo() {
           <CardDescription>Completa los siguientes campos para verificar tu estatus profesional.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <FormField
+
+           <FormField
             control={control}
-            name="professionalInfo.isPasante"
+            name="professionalInfo.isOrganization"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 bg-secondary/30">
                 <FormControl>
                   <Checkbox
                     checked={field.value}
@@ -66,74 +68,102 @@ export default function StepProfessionalInfo() {
                 </FormControl>
                 <div className="space-y-1 leading-none">
                   <FormLabel>
-                    Soy pasante
+                    Este registro es para una organización o clínica (no para un profesional individual)
                   </FormLabel>
-                  <FormDescription>
-                    Marca esta opción si aún no cuentas con cédula profesional pero estás en proceso.
+                   <FormDescription>
+                    Marca esta opción si eres una entidad como una clínica, hospital, o despacho que agrupa a varios profesionales.
                   </FormDescription>
                 </div>
               </FormItem>
             )}
           />
 
-          {isPasante ? (
-            <div className="space-y-4 rounded-md border p-4">
-              <FormField
+          {!isOrganization && (
+            <>
+            <FormField
                 control={control}
-                name="professionalInfo.institution"
+                name="professionalInfo.isPasante"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Institución Educativa</FormLabel>
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                     <FormControl>
-                      <Input placeholder="Ej. Universidad Autónoma Benito Juárez de Oaxaca" {...field} />
+                    <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                    />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={control}
-                name="professionalInfo.pasantiaYear"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Año de Inicio de Pasantía</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecciona un año" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {years.map(year => (
-                          <SelectItem key={year} value={String(year)}>
-                            {year}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          ) : (
-             <FormField
-                control={control}
-                name="professionalInfo.cedula"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Número de Cédula Profesional</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ej. 12345678" {...field} />
-                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                    <FormLabel>
+                        Soy pasante
+                    </FormLabel>
                     <FormDescription>
-                      Ingresa tu número de cédula profesional registrada ante la DGP de la SEP.
+                        Marca esta opción si aún no cuentas con cédula profesional pero estás en proceso.
                     </FormDescription>
-                    <FormMessage />
-                  </FormItem>
+                    </div>
+                </FormItem>
                 )}
-              />
+            />
+
+            {isPasante ? (
+                <div className="space-y-4 rounded-md border p-4">
+                <FormField
+                    control={control}
+                    name="professionalInfo.institution"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Institución Educativa</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Ej. Universidad Autónoma Benito Juárez de Oaxaca" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={control}
+                    name="professionalInfo.pasantiaYear"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Año de Inicio de Pasantía</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
+                        <FormControl>
+                            <SelectTrigger>
+                            <SelectValue placeholder="Selecciona un año" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {years.map(year => (
+                            <SelectItem key={year} value={String(year)}>
+                                {year}
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                </div>
+            ) : (
+                <FormField
+                    control={control}
+                    name="professionalInfo.cedula"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Número de Cédula Profesional</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Ej. 12345678" {...field} />
+                        </FormControl>
+                        <FormDescription>
+                        Ingresa tu número de cédula profesional registrada ante la DGP de la SEP.
+                        </FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            )}
+            </>
           )}
+
         </CardContent>
       </Card>
     </div>

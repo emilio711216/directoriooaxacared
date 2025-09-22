@@ -8,6 +8,7 @@ const professionalInfoSchema = z.object({
   isPasante: z.boolean().default(false),
   institution: z.string().optional(),
   pasantiaYear: z.coerce.number().optional(),
+  isOrganization: z.boolean().default(false), // Nuevo campo
 });
 
 export const businessRegistrationSchema = z.object({
@@ -104,6 +105,12 @@ export const businessRegistrationSchema = z.object({
     // Validación para información profesional
     if (REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
       const professionalInfo = data.professionalInfo;
+
+      // Si es una organización, no se requiere nada más.
+      if (professionalInfo?.isOrganization) {
+        return; 
+      }
+
       if (!professionalInfo) return;
 
       if (professionalInfo.isPasante) {
@@ -125,7 +132,7 @@ export const businessRegistrationSchema = z.object({
         if (!professionalInfo.cedula) {
           ctx.addIssue({
             path: ['professionalInfo', 'cedula'],
-            message: 'La cédula profesional es obligatoria para esta categoría, o marca la opción "Soy pasante".',
+            message: 'La cédula profesional es obligatoria para esta categoría, o marca la opción "Soy pasante" o "Es una organización".',
             code: z.ZodIssueCode.custom
           });
         }
