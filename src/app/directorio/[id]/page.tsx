@@ -22,7 +22,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel"
-import { PlanId } from '@/config/plans';
+import { PLANES, PlanId } from '@/config/plans';
 import ReviewTagger from './review-tagger';
 import ViewTracker from './view-tracker';
 
@@ -93,21 +93,18 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     notFound();
   }
   
-  const isPaidPlan = business.planId !== 'gratis';
+  const plan = PLANES[business.planId];
+  const allowSocialMedia = plan.features.accesoRedesSociales;
+  const allowDirectContact = plan.features.botonContactoDirecto;
 
   const socialLinks = [
-    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp", paid: true },
-    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram", paid: true },
-    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook", paid: false },
-    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram", paid: false },
-    { value: business.x, href: business.x, icon: XIcon, label: "X", paid: false },
-    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok", paid: false },
-  ].filter(link => {
-      if (!link.value || !link.href) return false;
-      // Filter out paid links if plan is not paid
-      if (link.paid && !isPaidPlan) return false;
-      return true;
-  });
+    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp", allowed: allowDirectContact },
+    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram", allowed: allowDirectContact },
+    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook", allowed: allowSocialMedia },
+    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram", allowed: allowSocialMedia },
+    { value: business.x, href: business.x, icon: XIcon, label: "X", allowed: allowSocialMedia },
+    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok", allowed: allowSocialMedia },
+  ].filter(link => link.value && link.href && link.allowed);
 
   const coverImage = business.coverImageUrl || defaultCoverImage;
 
@@ -262,7 +259,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                      </div>
                     <p className="text-muted-foreground">{business.address}</p>
                     
-                    {isPaidPlan && business.phone && (
+                    {allowDirectContact && business.phone && (
                         <div className="flex items-center gap-2 text-muted-foreground">
                             <Phone size={16} />
                             <a href={`tel:${business.phone}`} className="hover:text-primary">{business.phone}</a>
@@ -285,21 +282,24 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                             ))}
                         </div>
                     )}
-
-                    <div className="pt-4 border-t">
-                         <h4 className="font-semibold mb-2 flex items-center gap-2">
-                            <Clock size={16}/>
-                            <span>Horario de Atención</span>
-                         </h4>
-                        <ul className="space-y-1.5 text-sm text-muted-foreground">
-                            {business.hours?.map((h: any) => (
-                                <li key={h.day} className="flex justify-between items-center">
-                                    <span>{h.day}</span>
-                                    <span className="font-medium text-foreground">{h.isOpen ? `${h.open || ''} - ${h.close || ''}` : 'Cerrado'}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                </CardContent>
+           </Card>
+            <Card>
+                 <CardHeader>
+                     <h4 className="font-semibold flex items-center gap-2">
+                        <Clock size={16}/>
+                        <span>Horario de Atención</span>
+                     </h4>
+                </CardHeader>
+                <CardContent>
+                    <ul className="space-y-1.5 text-sm text-muted-foreground">
+                        {business.hours?.map((h: any) => (
+                            <li key={h.day} className="flex justify-between items-center">
+                                <span>{h.day}</span>
+                                <span className="font-medium text-foreground">{h.isOpen ? `${h.open || ''} - ${h.close || ''}` : 'Cerrado'}</span>
+                            </li>
+                        ))}
+                    </ul>
                 </CardContent>
            </Card>
         </div>
@@ -307,3 +307,5 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
+
+    
