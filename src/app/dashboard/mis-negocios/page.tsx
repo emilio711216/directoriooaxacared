@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, ExternalLink } from 'lucide-react';
+import { Loader2, PlusCircle, ExternalLink, Edit } from 'lucide-react';
 import Link from 'next/link';
 
 interface Business extends DocumentData {
@@ -133,8 +133,11 @@ export default function MisNegociosPage() {
                                     Ver Ficha
                                 </Link>
                             </Button>
-                            <Button variant="secondary" size="sm">
-                                Editar
+                            <Button variant="secondary" size="sm" asChild>
+                                <Link href={`/dashboard/mis-negocios/${business.id}`}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Editar
+                                </Link>
                             </Button>
                         </div>
                     </Card>
