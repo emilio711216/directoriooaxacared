@@ -39,10 +39,54 @@ export const regions: Region[] = [
 ];
 
 export const municipalities: Municipality[] = [
-  { id: 'oaxaca_de_juarez', name: 'Oaxaca de Juárez', regionId: 'valles_centrales' },
-  { id: 'san_bartolo', name: 'San Bartolo Coyotepec', regionId: 'valles_centrales' },
+  // Cañada
+  { id: 'cuicatlan', name: 'Cuicatlán', regionId: 'canada' },
+  { id: 'huautla', name: 'Huautla de Jiménez', regionId: 'canada' },
+  { id: 'teotitlan', name: 'Teotitlán de Flores Magón', regionId: 'canada' },
+  // Costa
+  { id: 'huatulco', name: 'Santa María Huatulco', regionId: 'costa' },
+  { id: 'juquila', name: 'Santa Catarina Juquila', regionId: 'costa' },
+  { id: 'pinotepa_nacional', name: 'Santiago Pinotepa Nacional', regionId: 'costa' },
+  { id: 'puerto_escondido', name: 'San Pedro Mixtepec (Puerto Escondido)', regionId: 'costa' },
+  { id: 'pochutla', name: 'San Pedro Pochutla', regionId: 'costa' },
+  { id: 'tonameca', name: 'Santa María Tonameca (Mazunte)', regionId: 'costa' },
+  // Istmo
+  { id: 'ixtepec', name: 'Ciudad Ixtepec', regionId: 'istmo' },
+  { id: 'juchitan', name: 'Juchitán de Zaragoza', regionId: 'istmo' },
+  { id: 'matias_romero', name: 'Matías Romero Avendaño', regionId: 'istmo' },
+  { id: 'salina_cruz', name: 'Salina Cruz', regionId: 'istmo' },
+  { id: 'tehuantepec', name: 'Santo Domingo Tehuantepec', regionId: 'istmo' },
+  // Mixteca
+  { id: 'huajuapan', name: 'Huajuapan de León', regionId: 'mixteca' },
+  { id: 'juxtlahuaca', name: 'Santiago Juxtlahuaca', regionId: 'mixteca' },
+  { id: 'nochixtlan', name: 'Asunción Nochixtlán', regionId: 'mixteca' },
+  { id: 'teposcolula', name: 'San Pedro y San Pablo Teposcolula', regionId: 'mixteca' },
+  { id: 'tlaxiaco', name: 'Heroica Ciudad de Tlaxiaco', regionId: 'mixteca' },
+  // Papaloapan
+  { id: 'acatlan', name: 'Acatlán de Pérez Figueroa', regionId: 'papaloapan' },
+  { id: 'loma_bonita', name: 'Loma Bonita', regionId: 'papaloapan' },
+  { id: 'tuxtepec', name: 'San Juan Bautista Tuxtepec', regionId: 'papaloapan' },
+  // Sierra Norte
   { id: 'ixtepeji', name: 'Santa Catarina Ixtepeji', regionId: 'sierra_norte' },
-  { id: 'puerto_escondido', name: 'Puerto Escondido', regionId: 'costa' },
+  { id: 'ixtlan', name: 'Ixtlán de Juárez', regionId: 'sierra_norte' },
+  { id: 'villa_alta', name: 'Villa Talea de Castro', regionId: 'sierra_norte' },
+  { id: 'zacatepec', name: 'Mixistlán de la Reforma', regionId: 'sierra_norte' },
+  // Sierra Sur
+  { id: 'miahuatlan', name: 'Miahuatlán de Porfirio Díaz', regionId: 'sierra_sur' },
+  { id: 'putla', name: 'Putla Villa de Guerrero', regionId: 'sierra_sur' },
+  { id: 'sola_de_vega', name: 'Villa Sola de Vega', regionId: 'sierra_sur' },
+  // Valles Centrales
+  { id: 'oaxaca_de_juarez', name: 'Oaxaca de Juárez', regionId: 'valles_centrales' },
+  { id: 'ocotlan', name: 'Ocotlán de Morelos', regionId: 'valles_centrales' },
+  { id: 'san_agustin_etla', name: 'San Agustín Etla', regionId: 'valles_centrales' },
+  { id: 'san_antonio_castillo_velasco', name: 'San Antonio de la Cal', regionId: 'valles_centrales' },
+  { id: 'san_bartolo_coyotepec', name: 'San Bartolo Coyotepec', regionId: 'valles_centrales' },
+  { id: 'santa_cruz_xoxocotlan', name: 'Santa Cruz Xoxocotlán', regionId: 'valles_centrales' },
+  { id: 'santa_lucia_del_camino', name: 'Santa Lucía del Camino', regionId: 'valles_centrales' },
+  { id: 'teotitlan_del_valle', name: 'Teotitlán del Valle', regionId: 'valles_centrales' },
+  { id: 'tlacolula', name: 'Tlacolula de Matamoros', regionId: 'valles_centrales' },
+  { id: 'villa_de_zaachila', name: 'Villa de Zaachila', regionId: 'valles_centrales' },
+  { id: 'zimatlan', name: 'Zimatlán de Álvarez', regionId: 'valles_centrales' },
 ];
 
 const getCategoryName = (slug: string) => {
@@ -85,7 +129,7 @@ export const businesses: Business[] = [
     rating: 4.7,
     reviewsCount: 88,
     regionId: 'valles_centrales',
-    municipalityId: 'san_bartolo',
+    municipalityId: 'san_bartolo_coyotepec',
   },
   {
     id: '4',
