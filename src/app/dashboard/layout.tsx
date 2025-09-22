@@ -111,16 +111,7 @@ export default function DashboardLayout({
             </SidebarMenuItem>
 
             {/* Los siguientes elementos se mostrarán condicionalmente */}
-            {hasBusinessRole && (
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Panel de Negocio">
-                  <Link href="/dashboard/business">
-                    <Briefcase />
-                    <span>Panel de Negocio</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
+            
             {hasAgentRole && (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Panel de Agente">

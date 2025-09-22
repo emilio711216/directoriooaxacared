@@ -69,14 +69,14 @@ export default function ManageBusinessPage() {
     <div className="grid gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>Gestionar: {business.businessName}</CardTitle>
+          <CardTitle>Panel de Control: {business.businessName}</CardTitle>
           <CardDescription>
             Aquí podrás editar la información, cambiar de plan y ver las
             estadísticas de tu negocio.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <p>Próximamente: Opciones para cambiar de plan y más.</p>
+          <p>Próximamente: Opciones para cambiar de plan, ver estadísticas, gestionar reseñas y más.</p>
         </CardContent>
          <CardFooter>
           <Button asChild>
