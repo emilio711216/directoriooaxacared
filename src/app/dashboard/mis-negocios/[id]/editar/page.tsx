@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, 'useState', 'useEffect';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useForm, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,7 +14,6 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { REQUIRES_PROFESSIONAL_INFO } from '@/lib/data/categorias-oax';
 import Stepper from '@/app/dashboard/registrar-negocio/_components/stepper';
@@ -59,7 +58,6 @@ interface BusinessFormContentProps {
 const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initialData, businessId }) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { toast } = useToast();
   const { user } = useAuth();
   const router = useRouter();
   
@@ -113,16 +111,16 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
   
   const onSubmit = async (data: BusinessFormData) => {
     if (!user) {
-        toast({ title: 'Error de Autenticación', description: 'Debes iniciar sesión para editar.', variant: 'destructive' });
+        // toast({ title: 'Error de Autenticación', description: 'Debes iniciar sesión para editar.', variant: 'destructive' });
         return;
     }
      if (mode === 'create') {
         // This logic should not be hit from the edit page, but as a safeguard.
-        toast({ title: 'Error', description: 'Función de creación no disponible aquí.', variant: 'destructive' });
+        // toast({ title: 'Error', description: 'Función de creación no disponible aquí.', variant: 'destructive' });
         return;
     }
     if (!businessId) {
-        toast({ title: 'Error', description: 'No se encontró el ID del negocio a editar.', variant: 'destructive' });
+        // toast({ title: 'Error', description: 'No se encontró el ID del negocio a editar.', variant: 'destructive' });
         return;
     }
     
@@ -136,15 +134,15 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
 
         const businessRef = doc(db, 'businesses', businessId);
         await updateDoc(businessRef, businessData as any);
-        toast({
-            title: '¡Negocio Actualizado!',
-            description: 'Los cambios han sido guardados correctamente.',
-        });
+        // toast({
+        //     title: '¡Negocio Actualizado!',
+        //     description: 'Los cambios han sido guardados correctamente.',
+        // });
         router.push(`/dashboard/mis-negocios/${businessId}`);
 
     } catch (error) {
         console.error('Error updating business:', error);
-        toast({ title: 'Error al Actualizar', description: 'Hubo un problema al guardar los cambios.', variant: 'destructive' });
+        // toast({ title: 'Error al Actualizar', description: 'Hubo un problema al guardar los cambios.', variant: 'destructive' });
     } finally {
         setIsSubmitting(false);
     }
@@ -231,7 +229,7 @@ function EditBusinessPage() {
                 const data = docSnap.data();
                 // Security check: ensure the current user owns this business
                 if (data.ownerId !== user.uid) {
-                   toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este negocio.', variant: 'destructive' });
+                   // toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este negocio.', variant: 'destructive' });
                    router.push('/dashboard/mis-negocios');
                    return;
                 }
@@ -245,12 +243,12 @@ function EditBusinessPage() {
 
                 setInitialData(data as BusinessFormData);
             } else {
-                 toast({ title: 'Error', description: 'No se encontró el negocio.', variant: 'destructive' });
+                 // toast({ title: 'Error', description: 'No se encontró el negocio.', variant: 'destructive' });
                  router.push('/dashboard/mis-negocios');
             }
         } catch (error) {
             console.error(error);
-            toast({ title: 'Error', description: 'No se pudo cargar la información del negocio.', variant: 'destructive' });
+            // toast({ title: 'Error', description: 'No se pudo cargar la información del negocio.', variant: 'destructive' });
             router.push('/dashboard/mis-negocios');
         } finally {
             setLoading(false);
