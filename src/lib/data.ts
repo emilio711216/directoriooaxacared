@@ -344,7 +344,7 @@ export const municipalities: Municipality[] = [
   { id: "santa_maria_temaxcalapa", name: "Santa María Temaxcalapa", regionId: "sierra_norte" },
   { id: "santa_maria_yalina", name: "Santa María Yalina", regionId: "sierra_norte" },
   { id: "santiago_atitlan", name: "Santiago Atitlán", regionId: "sierra_norte" },
-  { id: "santiago_camotlan", name: "Santiago Camotlán", regionId: "sierra_norte" },
+  { id: "santiago_camotlan", name: "Santiago Camotlán", regionId: "serra_norte" },
   { id: "santiago_comaltepec", name: "Santiago Comaltepec", regionId: "sierra_norte" },
   { id: "santiago_lalopa", name: "Santiago Lalopa", regionId: "sierra_norte" },
   { id: "santiago_laxopa", name: "Santiago Laxopa", regionId: "sierra_norte" },
@@ -550,9 +550,12 @@ export type Business = {
   municipalityId: string;
   planId: PlanId;
   isFeatured: boolean;
+  latitude: number;
+  longitude: number;
 };
 
 export const businesses: Business[] = [];
+
 
 
 

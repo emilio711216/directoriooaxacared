@@ -17,6 +17,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Business } from '@/lib/data';
 import { PLANES, PlanId } from '@/config/plans';
+import BusinessesMap from './businesses-map';
 
 // Define un orden de prioridad para los planes
 const planPriority: Record<PlanId, number> = {
@@ -58,6 +59,8 @@ export default function DirectorioPage() {
              municipalityId: data.municipality || '',
              planId: planId, // Añadir planId
              isFeatured: PLANES[planId]?.features.publicacionDestacada || false, // Añadir isFeatured
+             latitude: data.latitude || 0,
+             longitude: data.longitude || 0,
            } as Business;
         });
 
@@ -138,7 +141,7 @@ export default function DirectorioPage() {
         Directorio de Negocios
       </h1>
 
-      <div className="mb-12 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Select
           value={selectedRegion}
           onValueChange={handleRegionChange}
@@ -192,30 +195,39 @@ export default function DirectorioPage() {
         </Select>
       </div>
 
-      {loading ? (
-         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => (
-                <div key={index} className="space-y-4">
-                    <Skeleton className="h-48 w-full" />
-                    <Skeleton className="h-4 w-1/4" />
-                    <Skeleton className="h-6 w-3/4" />
-                    <Skeleton className="h-4 w-full" />
-                     <Skeleton className="h-4 w-full" />
-                </div>
-            ))}
-         </div>
-      ) : filteredBusinesses.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredBusinesses.map((business) => (
-            <BusinessCard key={business.id} business={business} />
-          ))}
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="lg:h-[calc(100vh-200px)] lg:sticky top-20">
+          <BusinessesMap businesses={filteredBusinesses} />
         </div>
-      ) : (
-        <div className="py-20 text-center text-muted-foreground">
-          <h3 className="text-xl font-semibold">No se encontraron negocios</h3>
-          <p>No hay negocios que coincidan con los filtros seleccionados, o aún no se han registrado negocios.</p>
+
+        <div>
+          {loading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {Array.from({ length: 8 }).map((_, index) => (
+                    <div key={index} className="space-y-4">
+                        <Skeleton className="h-48 w-full" />
+                        <Skeleton className="h-4 w-1/4" />
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                    </div>
+                ))}
+            </div>
+          ) : filteredBusinesses.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {filteredBusinesses.map((business) => (
+                <BusinessCard key={business.id} business={business} />
+              ))}
+            </div>
+          ) : (
+            <div className="py-20 text-center text-muted-foreground">
+              <h3 className="text-xl font-semibold">No se encontraron negocios</h3>
+              <p>No hay negocios que coincidan con los filtros seleccionados.</p>
+            </div>
+          )}
         </div>
-      )}
+       </div>
     </div>
   );
 }
+
