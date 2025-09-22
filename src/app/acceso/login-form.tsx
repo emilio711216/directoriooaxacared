@@ -81,11 +81,13 @@ export default function LoginForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
+      // 1. Iniciar sesión
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       
-      // Se asegura de que el perfil exista ANTES de cualquier otra acción.
+      // 2. Asegurarse de que el perfil exista en Firestore y esperar a que termine
       await createUserProfileDocument(userCredential.user);
       
+      // 3. Notificar y redirigir
       toast({
         title: 'Inicio de Sesión Exitoso',
         description: '¡Bienvenido de nuevo!',
@@ -119,11 +121,13 @@ export default function LoginForm() {
     setGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     try {
+      // 1. Iniciar sesión con Google
       const userCredential = await signInWithPopup(auth, provider);
       
-      // Se asegura de que el perfil exista ANTES de cualquier otra acción.
+      // 2. Asegurarse de que el perfil exista en Firestore y esperar
       await createUserProfileDocument(userCredential.user);
       
+      // 3. Notificar y redirigir
       toast({
         title: 'Inicio de Sesión Exitoso',
         description: '¡Bienvenido!',
