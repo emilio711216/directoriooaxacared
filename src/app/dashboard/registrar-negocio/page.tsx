@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useRouter, useParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -34,7 +34,7 @@ import { PLANES } from '@/config/plans';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 
 const staticSteps = [
@@ -94,48 +94,35 @@ const defaultValues: BusinessFormData = {
     pasantiaYear: undefined,
     isOrganization: false,
   },
+  truequeType: undefined,
+  truequeDescription: '',
   termsAccepted: false,
 };
 
 
-interface BusinessFormContentProps {
-    mode: 'create' | 'edit';
-    initialData?: BusinessFormData;
-    businessId?: string;
-}
-
-
-const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initialData, businessId }) => {
+// This is the core form component for CREATING a business.
+const BusinessFormContent = () => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
-  const router = useRouter();
   
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
     mode: 'onTouched',
-    defaultValues: initialData || defaultValues,
+    defaultValues: defaultValues,
   });
 
-  const { trigger, handleSubmit, control, reset } = methods;
+  const { trigger, handleSubmit, control } = methods;
 
-  // Set initial plan from URL params in create mode
+  // Set initial plan from URL params
   const searchParams = useSearchParams();
   useEffect(() => {
-    if (mode === 'create') {
-        const planFromUrl = searchParams.get('plan') as PlanId;
-        if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
-            methods.setValue('planId', planFromUrl);
-        }
+    const planFromUrl = searchParams.get('plan') as PlanId;
+    if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
+        methods.setValue('planId', planFromUrl);
     }
-  }, [searchParams, methods, mode]);
-
-  useEffect(() => {
-    if (initialData) {
-        reset(initialData);
-    }
-  }, [initialData, reset]);
+  }, [searchParams, methods]);
 
   const categoryId = methods.watch('categoryId');
   const showProfessionalStep = REQUIRES_PROFESSIONAL_INFO.includes(categoryId);
@@ -186,28 +173,17 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
             delete (businessData as Partial<BusinessFormData>).professionalInfo;
         }
 
-        if (mode === 'edit' && businessId) {
-            const businessRef = doc(db, 'businesses', businessId);
-            await updateDoc(businessRef, businessData);
-            toast({
-                title: '¡Negocio Actualizado!',
-                description: 'Los cambios han sido guardados correctamente.',
-            });
-            router.push(`/dashboard/mis-negocios/${businessId}`);
-
-        } else {
-            await addDoc(collection(db, 'businesses'), {
-                ...businessData,
-                ownerId: user.uid,
-                createdAt: serverTimestamp(),
-                status: 'pending_review',
-            });
-            toast({
-                title: '¡Negocio Registrado!',
-                description: 'Tus datos han sido guardados y están pendientes de revisión.',
-            });
-            nextStep(); // Advance to confirmation step
-        }
+        await addDoc(collection(db, 'businesses'), {
+            ...businessData,
+            ownerId: user.uid,
+            createdAt: serverTimestamp(),
+            status: 'pending_review',
+        });
+        toast({
+            title: '¡Negocio Registrado!',
+            description: 'Tus datos han sido guardados y están pendientes de revisión.',
+        });
+        nextStep(); // Advance to confirmation step
 
     } catch (error) {
         console.error('Error saving business:', error);
@@ -238,7 +214,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
      <FormProvider {...methods}>
       <Card className="w-full max-w-4xl mx-auto">
         <CardHeader>
-          <CardTitle>{mode === 'create' ? 'Registra tu Negocio' : 'Editar Negocio'}</CardTitle>
+          <CardTitle>Registra tu Negocio</CardTitle>
           {!isConfirmationStep ? (
             <div className="mt-4">
                <Stepper steps={stepperDisplaySteps} currentStep={currentVisualStep >= 0 ? currentVisualStep : currentStepIndex} goToStep={handleGoToStep} />
@@ -260,27 +236,13 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
               {isFinalizingStep ? (
                  <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {mode === 'create' ? 'Finalizar y Confirmar' : 'Guardar Cambios'}
+                    Finalizar y Confirmar
                  </Button>
               ) : (
                  <Button type="button" onClick={nextStep}>
                     Siguiente
                  </Button>
               )}
-            </CardFooter>
-          )}
-
-           {isConfirmationStep && (
-            <CardFooter className="flex justify-end gap-2">
-               <Button type="button" asChild variant="outline">
-                  <Link href="/dashboard/mis-negocios">Ver mis negocios</Link>
-               </Button>
-               <Button type="button" onClick={() => {
-                methods.reset();
-                setCurrentStepIndex(0)
-               }}>
-                  Registrar otro negocio
-              </Button>
             </CardFooter>
           )}
         </form>
@@ -311,7 +273,7 @@ function AuthWrapper() {
     );
   }
 
-  return <BusinessFormContent mode="create" />;
+  return <BusinessFormContent />;
 }
 
 export default function RegisterBusinessPage() {

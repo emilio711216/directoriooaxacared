@@ -1,9 +1,9 @@
 
 'use client';
 
-import React, 'useState', 'useEffect';
-import { useSearchParams, useRouter, useParams } from 'next/navigation';
-import { useForm, FormProvider, useWatch } from 'react-hook-form';
+import React, { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
@@ -14,6 +14,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { REQUIRES_PROFESSIONAL_INFO } from '@/lib/data/categorias-oax';
 import Stepper from '@/app/dashboard/registrar-negocio/_components/stepper';
@@ -30,17 +31,15 @@ import Step9 from '@/app/dashboard/registrar-negocio/_components/step-9';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc, Timestamp } from 'firebase/firestore';
-import Link from 'next/link';
+import { doc, updateDoc, getDoc, Timestamp } from 'firebase/firestore';
 
-// NOTE: These steps are duplicated from the create page. Ideally, they would be in a shared file.
 const staticSteps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
   { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description', 'phone', 'website', 'instagram', 'facebook', 'x', 'tiktok', 'whatsapp', 'telegram'] },
   { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
   { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
   { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
-  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
+  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['logoUrl', 'coverImageUrl', 'galleryImageUrls'] },
   { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
   { id: 'Paso 8', 'name': 'Revisión', component: Step8, fields: [] },
   { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
@@ -49,17 +48,17 @@ const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: 
 
 
 interface BusinessFormContentProps {
-    mode: 'create' | 'edit';
-    initialData?: BusinessFormData | null;
-    businessId?: string;
+    initialData: BusinessFormData | null;
+    businessId: string;
 }
 
-// This is the core form component, now generalized.
-const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initialData, businessId }) => {
+// This is the core form component, now generalized for editing.
+const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, businessId }) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
@@ -71,6 +70,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
 
   useEffect(() => {
     if (initialData) {
+        // Set termsAccepted to true for editing, as it's a pre-requisite for creation
         const dataWithAcceptedTerms = { ...initialData, termsAccepted: true };
         reset(dataWithAcceptedTerms);
     }
@@ -80,12 +80,10 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
   const showProfessionalStep = REQUIRES_PROFESSIONAL_INFO.includes(categoryId);
 
   const steps = React.useMemo(() => {
-    let allSteps = [
-        staticSteps[0], staticSteps[1], staticSteps[2],
-        // Conditionally insert professional step
-        ...(showProfessionalStep ? [professionalStep] : []),
-        ...staticSteps.slice(3) // The rest of the steps
-    ];
+    let allSteps = [...staticSteps];
+     if (showProfessionalStep) {
+      allSteps.splice(3, 0, professionalStep); // Insert professional step after category step
+    }
     return allSteps;
   }, [showProfessionalStep]);
   
@@ -111,16 +109,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
   
   const onSubmit = async (data: BusinessFormData) => {
     if (!user) {
-        // toast({ title: 'Error de Autenticación', description: 'Debes iniciar sesión para editar.', variant: 'destructive' });
-        return;
-    }
-     if (mode === 'create') {
-        // This logic should not be hit from the edit page, but as a safeguard.
-        // toast({ title: 'Error', description: 'Función de creación no disponible aquí.', variant: 'destructive' });
-        return;
-    }
-    if (!businessId) {
-        // toast({ title: 'Error', description: 'No se encontró el ID del negocio a editar.', variant: 'destructive' });
+        toast({ title: 'Error de Autenticación', description: 'Debes iniciar sesión para editar.', variant: 'destructive' });
         return;
     }
     
@@ -134,15 +123,15 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
 
         const businessRef = doc(db, 'businesses', businessId);
         await updateDoc(businessRef, businessData as any);
-        // toast({
-        //     title: '¡Negocio Actualizado!',
-        //     description: 'Los cambios han sido guardados correctamente.',
-        // });
+        toast({
+            title: '¡Negocio Actualizado!',
+            description: 'Los cambios han sido guardados correctamente.',
+        });
         router.push(`/dashboard/mis-negocios/${businessId}`);
 
     } catch (error) {
         console.error('Error updating business:', error);
-        // toast({ title: 'Error al Actualizar', description: 'Hubo un problema al guardar los cambios.', variant: 'destructive' });
+        toast({ title: 'Error al Actualizar', description: 'Hubo un problema al guardar los cambios.', variant: 'destructive' });
     } finally {
         setIsSubmitting(false);
     }
@@ -161,9 +150,8 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initial
 
   const isFinalizingStep = currentStepIndex === steps.length - 1;
 
-  const stepperDisplaySteps = staticSteps.slice(0, staticSteps.length - 2); // Omit revision and finalization
-  const visualStepId = steps[currentStepIndex]?.id;
-  const currentVisualStep = stepperDisplaySteps.findIndex(s => s.id === visualStepId);
+  const stepperDisplaySteps = staticSteps.slice(0, staticSteps.length - 1); // Omit revision and finalization
+  const currentVisualStep = staticSteps.findIndex(s => s.id === steps[currentStepIndex].id);
 
   return (
      <FormProvider {...methods}>
@@ -205,6 +193,7 @@ function EditBusinessPage() {
   const router = useRouter();
   const params = useParams();
   const businessId = params.id as string;
+  const { toast } = useToast();
   
   const [initialData, setInitialData] = useState<BusinessFormData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -229,7 +218,7 @@ function EditBusinessPage() {
                 const data = docSnap.data();
                 // Security check: ensure the current user owns this business
                 if (data.ownerId !== user.uid) {
-                   // toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este negocio.', variant: 'destructive' });
+                   toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este negocio.', variant: 'destructive' });
                    router.push('/dashboard/mis-negocios');
                    return;
                 }
@@ -243,12 +232,12 @@ function EditBusinessPage() {
 
                 setInitialData(data as BusinessFormData);
             } else {
-                 // toast({ title: 'Error', description: 'No se encontró el negocio.', variant: 'destructive' });
+                 toast({ title: 'Error', description: 'No se encontró el negocio.', variant: 'destructive' });
                  router.push('/dashboard/mis-negocios');
             }
         } catch (error) {
             console.error(error);
-            // toast({ title: 'Error', description: 'No se pudo cargar la información del negocio.', variant: 'destructive' });
+            toast({ title: 'Error', description: 'No se pudo cargar la información del negocio.', variant: 'destructive' });
             router.push('/dashboard/mis-negocios');
         } finally {
             setLoading(false);
@@ -257,7 +246,7 @@ function EditBusinessPage() {
 
     fetchBusinessData();
 
-  }, [user, authLoading, businessId, router]);
+  }, [user, authLoading, businessId, router, toast]);
 
   if (loading || authLoading || !initialData) {
     return (
@@ -268,7 +257,7 @@ function EditBusinessPage() {
     );
   }
 
-  return <BusinessFormContent mode="edit" initialData={initialData} businessId={businessId} />;
+  return <BusinessFormContent initialData={initialData} businessId={businessId} />;
 }
 
 export default EditBusinessPage;
