@@ -1,4 +1,6 @@
 
+'use client';
+
 import Link from 'next/link';
 import {
   Card,
@@ -18,10 +20,14 @@ import {
 import { PLANES, type PlanId } from '@/config/plans';
 import PlanesTable from './_components/planes-table';
 import { cn } from '@/lib/utils';
+import { useSearchParams } from 'next/navigation';
 
 const planIds = Object.keys(PLANES) as PlanId[];
 
 export default function PlanesPage() {
+  const searchParams = useSearchParams();
+  const businessId = searchParams.get('businessId');
+
   const faqItems = [
     {
       question: '¿Puedo cambiar de plan en cualquier momento?',
@@ -50,6 +56,13 @@ export default function PlanesPage() {
     }
   ];
 
+  const getPlanLink = (planId: PlanId) => {
+    if (businessId) {
+      return `/dashboard/mis-negocios/${businessId}/editar?plan=${planId}`;
+    }
+    return `/dashboard/registrar-negocio?plan=${planId}`;
+  };
+
   return (
     <div className="flex flex-col">
       <section className="bg-primary/90 text-primary-foreground">
@@ -67,7 +80,7 @@ export default function PlanesPage() {
         <h2 className="mb-12 text-center font-headline text-3xl font-bold text-foreground sm:text-4xl">
             Comparativa de Planes
         </h2>
-        <PlanesTable selectedPeriod="mensual" />
+        <PlanesTable selectedPeriod="mensual" businessId={businessId} />
       </section>
 
        <section className="bg-secondary/30 py-16">
@@ -114,7 +127,7 @@ export default function PlanesPage() {
                         'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque', 'codapo'].includes(plan.id) && !isPopular
                      })}
                     >
-                       <Link href={`/dashboard/registrar-negocio?plan=${plan.id}`}>
+                       <Link href={getPlanLink(plan.id)}>
                         {plan.btnText}
                       </Link>
                     </Button>

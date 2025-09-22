@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -31,6 +31,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { doc, updateDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { PLANES, PlanId } from '@/config/plans';
 
 const staticSteps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
@@ -49,7 +50,7 @@ const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
 
 
 interface BusinessFormContentProps {
-    initialData: BusinessFormData | null;
+    initialData: BusinessFormData; // Made non-nullable as we now ensure it's loaded
     businessId: string;
 }
 
@@ -60,22 +61,29 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
   const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
     mode: 'onTouched',
-    defaultValues: initialData || undefined
+    defaultValues: initialData,
   });
 
-  const { trigger, handleSubmit, reset } = methods;
+  const { trigger, handleSubmit, reset, setValue } = methods;
 
   useEffect(() => {
-    if (initialData) {
-        // Set termsAccepted to true for editing, as it's a pre-requisite for creation
-        const dataWithAcceptedTerms = { ...initialData, termsAccepted: true };
-        reset(dataWithAcceptedTerms);
+    // Set termsAccepted to true for editing, as it's a pre-requisite for creation
+    const planFromUrl = searchParams.get('plan') as PlanId;
+    const dataToReset = { ...initialData, termsAccepted: true };
+    if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
+        dataToReset.planId = planFromUrl;
+        toast({
+            title: `Plan ${PLANES[planFromUrl].nombre} seleccionado`,
+            description: "Completa la información adicional para tu nuevo plan.",
+        })
     }
-  }, [initialData, reset]);
+    reset(dataToReset);
+  }, [initialData, reset, searchParams, toast]);
 
   const categoryId = methods.watch('categoryId');
   const showProfessionalStep = REQUIRES_PROFESSIONAL_INFO.includes(categoryId);
@@ -212,7 +220,8 @@ function EditBusinessPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
-      router.push(`/acceso?redirect=${encodeURIComponent(`/dashboard/mis-negocios/${businessId}/editar`)}`);
+      const currentUrl = `/dashboard/mis-negocios/${businessId}/editar${window.location.search}`;
+      router.push(`/acceso?redirect=${encodeURIComponent(currentUrl)}`);
       return;
     }
     if (!businessId) {
@@ -255,6 +264,12 @@ function EditBusinessPage() {
                   whatsapp: data.whatsapp || '',
                   telegram: data.telegram || '',
                   galleryImageUrls: data.galleryImageUrls || [],
+                  professionalInfo: data.professionalInfo || {
+                    cedula: '',
+                    isPasante: false,
+                    institution: '',
+                    isOrganization: false,
+                  },
                 };
 
 
@@ -288,4 +303,16 @@ function EditBusinessPage() {
   return <BusinessFormContent initialData={initialData} businessId={businessId} />;
 }
 
-export default EditBusinessPage;
+function EditBusinessPageWrapper() {
+  return (
+    <React.Suspense fallback={
+        <div className="flex h-96 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    }>
+        <EditBusinessPage />
+    </React.Suspense>
+  )
+}
+
+export default EditBusinessPageWrapper;

@@ -65,10 +65,18 @@ function renderFeatureValue(value: any, isBoolean?: boolean) {
 
 interface PlanesTableProps {
   selectedPeriod: Periodicidad;
+  businessId?: string | null;
 }
 
-export default function PlanesTable({ selectedPeriod }: PlanesTableProps) {
+export default function PlanesTable({ selectedPeriod, businessId }: PlanesTableProps) {
   const isMobile = useIsMobile();
+
+  const getPlanLink = (planId: PlanId) => {
+    if (businessId) {
+      return `/dashboard/mis-negocios/${businessId}/editar?plan=${planId}`;
+    }
+    return `/dashboard/registrar-negocio?plan=${planId}`;
+  };
 
   if (isMobile) {
     return (
@@ -91,7 +99,7 @@ export default function PlanesTable({ selectedPeriod }: PlanesTableProps) {
                   ))}
                 </ul>
                  <Button asChild className="w-full mt-6" variant={isPopular ? 'default' : 'outline'}>
-                    <Link href={`/dashboard/registrar-negocio?plan=${planId}`}>
+                    <Link href={getPlanLink(planId)}>
                         {plan.btnText}
                     </Link>
                 </Button>
@@ -147,7 +155,7 @@ export default function PlanesTable({ selectedPeriod }: PlanesTableProps) {
                                 'bg-[var(--bg-color)] text-[var(--text-color)] hover:bg-[var(--bg-color)]/90 border-transparent': ['bronce', 'oro', 'trueque', 'codapo'].includes(plan.id) && !isPopular
                              })}
                             >
-                                <Link href={`/dashboard/registrar-negocio?plan=${planId}`}>
+                                <Link href={getPlanLink(planId)}>
                                     {plan.btnText}
                                 </Link>
                             </Button>

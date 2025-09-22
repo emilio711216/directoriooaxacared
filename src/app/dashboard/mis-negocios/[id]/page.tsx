@@ -113,7 +113,7 @@ export default function ManageBusinessPage() {
       { 
           label: 'Cambiar de Plan', 
           icon: ArrowUpCircle,
-          href: '/planes',
+          href: `/planes?businessId=${business.id}`,
           disabled: false,
           tooltip: 'Explora otros planes y mejora tu visibilidad.'
       },
