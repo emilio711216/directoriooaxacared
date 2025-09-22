@@ -18,13 +18,12 @@ export const businessRegistrationSchema = z.object({
   businessName: z.string().min(1, "El nombre del negocio es obligatorio."),
   description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
   
-  // Nuevos campos de contacto y redes
   phone: z.string().optional(),
   website: z.string().url("Debe ser una URL válida (ej. https://ejemplo.com)").optional().or(z.literal('')),
-  instagram: z.string().optional(),
-  facebook: z.string().optional(),
-  x: z.string().optional(),
-  tiktok: z.string().optional(),
+  instagram: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+  facebook: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+  x: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+  tiktok: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
   whatsapp: z.string().optional(),
   telegram: z.string().optional(),
 
@@ -39,6 +38,10 @@ export const businessRegistrationSchema = z.object({
   latitude: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
   longitude: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
 
+  logoUrl: z.string().url("La URL del logo no es válida.").optional().or(z.literal('')),
+  coverImageUrl: z.string().url("La URL de la imagen de portada no es válida.").optional().or(z.literal('')),
+  galleryImageUrls: z.array(z.object({ url: z.string().url("La URL de la imagen de galería no es válida.") })).optional(),
+
   hours: z.array(z.object({
     day: z.string(),
     isOpen: z.boolean(),
@@ -49,7 +52,6 @@ export const businessRegistrationSchema = z.object({
   services: z.array(z.string()).optional(),
   paymentMethods: z.array(z.string()).optional(),
 
-  // Campos para el plan Trueque
   truequeType: z.enum(['producto', 'servicio']).optional(),
   truequeDescription: z.string().optional(),
 
@@ -112,11 +114,9 @@ export const businessRegistrationSchema = z.object({
         }
     }
 
-    // Validación para información profesional
     if (REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
       const professionalInfo = data.professionalInfo;
 
-      // Si es una organización, no se requiere nada más.
       if (professionalInfo?.isOrganization) {
         return; 
       }

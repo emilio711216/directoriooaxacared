@@ -9,7 +9,9 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { PLANES } from '@/config/plans';
 import { regions, municipalities } from '@/lib/data';
 import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
-import { Globe, Phone, MessageSquare, Instagram, Facebook, Twitter, AppWindow } from 'lucide-react';
+import { Globe, Phone, MessageSquare, Instagram, Facebook, Twitter, AppWindow, Image as ImageIcon } from 'lucide-react';
+import Image from 'next/image';
+
 
 const XIcon = () => (
   <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
@@ -114,7 +116,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
 
           <Separator />
 
-          <ReviewSection title="Ubicación" stepIndex={3} onEdit={goToStep}>
+          <ReviewSection title="Ubicación" stepIndex={4} onEdit={goToStep}>
             <p><strong>Región:</strong> {regionLabel}</p>
             <p><strong>Municipio:</strong> {municipalityLabel}</p>
             <p><strong>Dirección:</strong> {formData.address || 'No especificada'}</p>
@@ -123,7 +125,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
           
           <Separator />
           
-          <ReviewSection title="Horarios" stepIndex={4} onEdit={goToStep}>
+          <ReviewSection title="Horarios" stepIndex={5} onEdit={goToStep}>
              {formData.hours?.map(h => (
                 <p key={h.day}><strong>{h.day}:</strong> {h.isOpen ? `${h.open || 'N/A'} - ${h.close || 'N/A'}` : 'Cerrado'}</p>
              ))}
@@ -131,7 +133,28 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
 
           <Separator />
 
-          <ReviewSection title="Servicios y Métodos de Pago" stepIndex={6} onEdit={goToStep}>
+           <ReviewSection title="Imágenes" stepIndex={6} onEdit={goToStep}>
+                <div className="space-y-4">
+                    <ReviewItem icon={<ImageIcon />} label="Logo" value={formData.logoUrl} />
+                    <ReviewItem icon={<ImageIcon />} label="Portada" value={formData.coverImageUrl} />
+                     <div>
+                        <p className="font-medium">Galería:</p>
+                        {formData.galleryImageUrls && formData.galleryImageUrls.length > 0 ? (
+                            <ul className="list-disc list-inside pl-4">
+                                {formData.galleryImageUrls.map((item, index) => (
+                                    <li key={index} className="truncate">{item.url}</li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p>No se añadieron imágenes a la galería.</p>
+                        )}
+                    </div>
+                </div>
+            </ReviewSection>
+
+          <Separator />
+
+          <ReviewSection title="Servicios y Métodos de Pago" stepIndex={7} onEdit={goToStep}>
              <p><strong>Servicios:</strong> {formData.services?.join(', ') || 'Ninguno'}</p>
              <p><strong>Métodos de Pago:</strong> {formData.paymentMethods?.join(', ') || 'Ninguno'}</p>
           </ReviewSection>

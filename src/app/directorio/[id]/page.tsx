@@ -9,13 +9,19 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import BusinessMap from './business-map';
 import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
 import StarRating from '@/components/star-rating';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel"
 
 const XIcon = () => (
   <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
@@ -64,6 +70,9 @@ async function getBusiness(id: string) {
         instagram: data.instagram || null,
         x: data.x || null,
         tiktok: data.tiktok || null,
+        logoUrl: data.logoUrl || null,
+        coverImageUrl: data.coverImageUrl || null,
+        galleryImageUrls: data.galleryImageUrls || [],
     };
   } else {
     return null;
@@ -77,8 +86,6 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     notFound();
   }
 
-  const heroImage = PlaceHolderImages.find((img) => img.id === 'business-1');
-  
   const socialLinks = [
     { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp" },
     { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram" },
@@ -86,40 +93,55 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram" },
     { value: business.x, href: business.x, icon: XIcon, label: "X" },
     { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok" },
-  ].filter(link => link.value);
+  ].filter(link => link.value && link.href);
 
   return (
     <div className="container mx-auto px-4 py-12">
       {/* Hero Section */}
       <section className="relative h-72 w-full rounded-lg overflow-hidden text-white mb-8">
-        {heroImage && (
+        {business.coverImageUrl ? (
           <Image
-            src={heroImage.imageUrl}
+            src={business.coverImageUrl}
             alt={business.name}
             fill
             className="object-cover"
-            data-ai-hint={heroImage.imageHint}
             priority
           />
+        ) : (
+            <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-accent/80 flex items-center justify-center">
+                 <Camera className="h-16 w-16 text-white/50" />
+            </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        <div className="relative z-10 flex h-full flex-col items-start justify-end p-8">
-            <Badge variant="secondary" className="mb-2 text-lg">
-                {business.category}
-            </Badge>
-            <h1 className="font-headline text-5xl font-bold tracking-tight">
-                {business.name}
-            </h1>
-            <div className="flex items-center gap-4 mt-2">
-                <StarRating rating={business.rating} />
-                <span className="text-sm text-white/90">
-                    ({business.reviewsCount} reseñas)
-                </span>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+        <div className="relative z-10 flex h-full flex-row items-end p-8 gap-6">
+            {business.logoUrl && (
+                <div className="relative h-32 w-32 rounded-md border-4 border-background shadow-lg overflow-hidden flex-shrink-0 -mb-10">
+                    <Image
+                        src={business.logoUrl}
+                        alt={`Logo de ${business.name}`}
+                        fill
+                        className="object-cover"
+                    />
+                </div>
+            )}
+            <div className="flex flex-col">
+                <Badge variant="secondary" className="mb-2 text-md self-start">
+                    {business.category}
+                </Badge>
+                <h1 className="font-headline text-5xl font-bold tracking-tight text-white shadow-black [text-shadow:0_2px_4px_var(--tw-shadow-color)]">
+                    {business.name}
+                </h1>
+                <div className="flex items-center gap-4 mt-2">
+                    <StarRating rating={business.rating} />
+                    <span className="text-sm text-white/90">
+                        ({business.reviewsCount} reseñas)
+                    </span>
+                </div>
             </div>
         </div>
       </section>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
         {/* Main Content */}
         <div className="md:col-span-2 space-y-8">
             <Card>
@@ -140,6 +162,39 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                     )}
                 </CardContent>
             </Card>
+
+            {business.galleryImageUrls && business.galleryImageUrls.length > 0 && (
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Camera className="text-primary" />
+                            <span>Galería</span>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Carousel
+                            opts={{
+                            align: "start",
+                            }}
+                            className="w-full"
+                        >
+                            <CarouselContent>
+                                {business.galleryImageUrls.map((img: {url: string}, index: number) => (
+                                <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
+                                    <div className="p-1">
+                                         <div className="relative aspect-video w-full rounded-md overflow-hidden">
+                                            <Image src={img.url} alt={`Galería ${business.name} ${index + 1}`} fill className="object-cover" />
+                                         </div>
+                                    </div>
+                                </CarouselItem>
+                                ))}
+                            </CarouselContent>
+                            <CarouselPrevious className="ml-12 hidden sm:flex" />
+                            <CarouselNext className="mr-12 hidden sm:flex" />
+                        </Carousel>
+                    </CardContent>
+                </Card>
+            )}
 
              <Card>
                 <CardHeader>

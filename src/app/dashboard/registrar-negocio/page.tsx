@@ -44,7 +44,7 @@ const staticSteps = [
   // Step 4 (professional info) is conditional
   { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
   { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
-  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
+  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['logoUrl', 'coverImageUrl', 'galleryImageUrls'] },
   { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
   { id: 'Paso 8', 'name': 'Revisión', component: Step8, fields: [] },
   { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
@@ -73,6 +73,9 @@ const defaultValues: BusinessFormData = {
   address: '',
   latitude: 17.0608,
   longitude: -96.7250,
+  logoUrl: '',
+  coverImageUrl: '',
+  galleryImageUrls: [],
   hours: [
     { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
     { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
