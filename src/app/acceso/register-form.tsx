@@ -21,8 +21,10 @@ import {
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
+  User,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -43,6 +45,30 @@ const formSchema = z
     path: ['confirmPassword'],
   });
 
+// Función para crear el perfil del usuario en Firestore si no existe
+const createUserProfileDocument = async (user: User, additionalData: { displayName?: string } = {}) => {
+  if (!user) return;
+  const userRef = doc(db, 'users', user.uid);
+  const snapshot = await getDoc(userRef);
+
+  if (!snapshot.exists()) {
+    const { email, photoURL } = user;
+    const displayName = additionalData.displayName || user.displayName;
+    try {
+      await setDoc(userRef, {
+        uid: user.uid,
+        email,
+        displayName,
+        photoURL,
+        roles: ['user'], // Rol inicial por defecto
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error("Error creating user document: ", error);
+    }
+  }
+};
+
 export default function RegisterForm() {
   const { toast } = useToast();
   const router = useRouter();
@@ -62,11 +88,12 @@ export default function RegisterForm() {
     },
   });
   
-  const handleSuccess = () => {
+  const handleSuccess = (user: User) => {
     toast({
       title: 'Registro Exitoso',
       description: '¡Tu cuenta ha sido creada con éxito!',
     });
+     // La creación del documento se hace en onSubmit o handleGoogleSignIn
     router.push(decodeURIComponent(redirectUrl));
   };
 
@@ -78,12 +105,15 @@ export default function RegisterForm() {
         values.email,
         values.password
       );
-      if (userCredential.user) {
-        await updateProfile(userCredential.user, {
-          displayName: values.name,
-        });
+      
+      const user = userCredential.user;
+      if (user) {
+        await updateProfile(user, { displayName: values.name });
+        await createUserProfileDocument(user, { displayName: values.name });
       }
-      handleSuccess();
+
+      handleSuccess(user);
+
     } catch (error: any) {
       console.error(error);
       toast({
@@ -103,8 +133,9 @@ export default function RegisterForm() {
     setGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      handleSuccess();
+      const userCredential = await signInWithPopup(auth, provider);
+      await createUserProfileDocument(userCredential.user);
+      handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
       toast({

@@ -20,8 +20,10 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  User,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -32,6 +34,30 @@ const formSchema = z.object({
     .string()
     .min(6, { message: 'La contraseña debe tener al menos 6 caracteres.' }),
 });
+
+// Función para crear el perfil del usuario en Firestore si no existe
+const createUserProfileDocument = async (user: User) => {
+  if (!user) return;
+  const userRef = doc(db, 'users', user.uid);
+  const snapshot = await getDoc(userRef);
+
+  if (!snapshot.exists()) {
+    const { email, displayName, photoURL } = user;
+    try {
+      await setDoc(userRef, {
+        uid: user.uid,
+        email,
+        displayName,
+        photoURL,
+        roles: ['user'], // Rol inicial por defecto
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error("Error creating user document: ", error);
+    }
+  }
+};
+
 
 export default function LoginForm() {
   const { toast } = useToast();
@@ -50,19 +76,22 @@ export default function LoginForm() {
     },
   });
 
-  const handleSuccess = () => {
+  const handleSuccess = (user: User) => {
     toast({
       title: 'Inicio de Sesión Exitoso',
       description: '¡Bienvenido de nuevo!',
     });
-    router.push(decodeURIComponent(redirectUrl));
+    // Se asegura de que el perfil exista, especialmente para inicios de sesión con Google
+    createUserProfileDocument(user).then(() => {
+        router.push(decodeURIComponent(redirectUrl));
+    });
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
-      handleSuccess();
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      handleSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);
       toast({
@@ -82,8 +111,8 @@ export default function LoginForm() {
     setGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      handleSuccess();
+      const userCredential = await signInWithPopup(auth, provider);
+      handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
       toast({
