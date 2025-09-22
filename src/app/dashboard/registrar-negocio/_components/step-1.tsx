@@ -91,6 +91,7 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
                            </div>
                           <ul className="space-y-2 text-sm text-muted-foreground">
                             <li>{plan.limites.maxGallery} fotos en galería</li>
+                            <li>{plan.limites.maxSubcategorias} subcategorías</li>
                             <li>{plan.limites.maxTags} etiquetas</li>
                             <li>{plan.limites.maxServicios} servicios/productos</li>
                             {plan.limites.destacado && (
