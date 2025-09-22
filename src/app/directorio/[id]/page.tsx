@@ -98,12 +98,12 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
   const allowDirectContact = plan.features.botonContactoDirecto;
 
   const socialLinks = [
-    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp", allowed: allowDirectContact },
-    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram", allowed: allowDirectContact },
-    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook", allowed: allowSocialMedia },
-    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram", allowed: allowSocialMedia },
-    { value: business.x, href: business.x, icon: XIcon, label: "X", allowed: allowSocialMedia },
-    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok", allowed: allowSocialMedia },
+    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp", allowed: allowDirectContact, color: "text-green-500 hover:text-green-600" },
+    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram", allowed: allowDirectContact, color: "text-sky-500 hover:text-sky-600" },
+    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook", allowed: allowSocialMedia, color: "text-blue-600 hover:text-blue-700" },
+    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram", allowed: allowSocialMedia, color: "text-pink-600 hover:text-pink-700" },
+    { value: business.x, href: business.x, icon: XIcon, label: "X", allowed: allowSocialMedia, color: "text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white" },
+    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok", allowed: allowSocialMedia, color: "text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white" },
   ].filter(link => link.value && link.href && link.allowed);
 
   const coverImage = business.coverImageUrl || defaultCoverImage;
@@ -261,21 +261,21 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                     
                     {allowDirectContact && business.phone && (
                         <div className="flex items-center gap-2 text-muted-foreground">
-                            <Phone size={16} />
+                            <Phone size={16} className="text-primary" />
                             <a href={`tel:${business.phone}`} className="hover:text-primary">{business.phone}</a>
                         </div>
                     )}
                     {business.website && (
                       <div className="flex items-center gap-2 text-muted-foreground">
-                        <Globe size={16} />
-                        <a href={business.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary truncate">{business.website}</a>
+                        <Globe size={16} className="text-sky-500" />
+                        <a href={business.website} target="_blank" rel="noopener noreferrer" className="hover:text-sky-600 truncate">{business.website}</a>
                      </div>
                     )}
                     
                     {socialLinks.length > 0 && (
                         <div className="space-y-2 pt-4 border-t">
                             {socialLinks.map(link => (
-                                <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-primary">
+                                <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 text-muted-foreground ${link.color}`}>
                                     <link.icon />
                                     <span>{link.label}</span>
                                 </a>
@@ -307,5 +307,3 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
-
-    
