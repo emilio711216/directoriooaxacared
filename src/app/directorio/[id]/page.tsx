@@ -22,6 +22,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel"
+import { PlanId } from '@/config/plans';
 
 const XIcon = () => (
   <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
@@ -75,6 +76,7 @@ async function getBusiness(id: string) {
         logoUrl: data.logoUrl || null,
         coverImageUrl: data.coverImageUrl || null,
         galleryImageUrls: data.galleryImageUrls || [],
+        planId: (data.planId as PlanId) || 'gratis',
     };
   } else {
     return null;
@@ -87,15 +89,22 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
   if (!business) {
     notFound();
   }
+  
+  const isPaidPlan = business.planId !== 'gratis';
 
   const socialLinks = [
-    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp" },
-    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram" },
-    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook" },
-    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram" },
-    { value: business.x, href: business.x, icon: XIcon, label: "X" },
-    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok" },
-  ].filter(link => link.value && link.href);
+    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp", paid: true },
+    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram", paid: true },
+    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook", paid: false },
+    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram", paid: false },
+    { value: business.x, href: business.x, icon: XIcon, label: "X", paid: false },
+    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok", paid: false },
+  ].filter(link => {
+      if (!link.value || !link.href) return false;
+      // Filter out paid links if plan is not paid
+      if (link.paid && !isPaidPlan) return false;
+      return true;
+  });
 
   const coverImage = business.coverImageUrl || defaultCoverImage;
 
@@ -256,7 +265,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                      </div>
                     <p className="text-muted-foreground">{business.address}</p>
                     
-                    {business.phone && (
+                    {isPaidPlan && business.phone && (
                         <div className="flex items-center gap-2 text-muted-foreground">
                             <Phone size={16} />
                             <a href={`tel:${business.phone}`} className="hover:text-primary">{business.phone}</a>
