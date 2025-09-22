@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "clean:9002": "kill-port 9002 || true",
-    "dev": "next dev --port 9002 --hostname 0.0.0.0",
+    "dev": "next dev",
     "restart:dev": "npm run clean:9002 && npm run dev",
     "build": "next build",
     "start": "cross-env PORT=3000 next start -p 3000",
