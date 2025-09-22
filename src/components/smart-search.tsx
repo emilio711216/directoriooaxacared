@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { smartSearchSuggestions } from '@/ai/flows/smart-search-suggestions';
+import { smartSearchSuggestions } from '@/ai/dev';
 
 export default function SmartSearch() {
   const [query, setQuery] = useState('');
