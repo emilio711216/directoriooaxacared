@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/carousel"
 import { PlanId } from '@/config/plans';
 import ReviewTagger from './review-tagger';
+import ViewTracker from './view-tracker';
 
 
 const XIcon = () => (
@@ -112,6 +113,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
 
   return (
     <div className="container mx-auto px-4 py-12">
+      <ViewTracker businessId={params.id} />
       {/* Hero Section */}
       <section className="relative h-72 w-full rounded-lg overflow-hidden text-white mb-8">
         <Image

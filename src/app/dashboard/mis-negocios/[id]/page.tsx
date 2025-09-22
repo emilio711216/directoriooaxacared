@@ -106,7 +106,6 @@ export default function ManageBusinessPage() {
 
   // Datos simulados para las estadísticas
   const simulatedStats = {
-    totalViews: (business.businessName.length * 37) % 1000 + 150,
     websiteClicks: Math.floor(((business.businessName.length * 13) % 100 + 10) / 2),
   };
 
@@ -184,17 +183,17 @@ export default function ManageBusinessPage() {
                 <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <BarChart />
-                    <span>Estadísticas (Próximamente)</span>
+                    <span>Estadísticas</span>
                 </CardTitle>
                 <CardDescription>
-                    Un resumen del rendimiento de tu ficha en el directorio. Estos son datos de ejemplo.
+                    Un resumen del rendimiento de tu ficha en el directorio.
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-center">
                         <div className="p-4 bg-secondary/50 rounded-lg">
                             <p className="text-sm text-muted-foreground">Visitas Totales</p>
-                            <p className="text-3xl font-bold">{simulatedStats.totalViews}</p>
+                            <p className="text-3xl font-bold">{business.viewCount || 0}</p>
                         </div>
                         <div className="p-4 bg-secondary/50 rounded-lg">
                             <p className="text-sm text-muted-foreground">Clics al Sitio Web</p>
@@ -211,7 +210,7 @@ export default function ManageBusinessPage() {
                 </CardContent>
                 <CardFooter>
                 <p className="text-xs text-muted-foreground">
-                    Nota: La funcionalidad completa de estadísticas está en desarrollo. Los datos mostrados son de demostración.
+                    Nota: Las estadísticas de clics y posición en búsqueda son simuladas. La funcionalidad completa está en desarrollo.
                 </p>
                 </CardFooter>
             </Card>
