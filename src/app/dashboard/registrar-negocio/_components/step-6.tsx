@@ -21,29 +21,26 @@ import { useState, useEffect } from 'react';
 import { PLANES, type PlanId } from '@/config/plans';
 import { cn } from '@/lib/utils';
 
-type ImageStatus = 'loading' | 'loaded' | 'error' | 'invalid_url' | 'not_direct_url';
+type ImageStatus = 'loading' | 'loaded' | 'error' | 'invalid_url' | 'not_direct_url' | 'empty';
 
 function ImagePreview({ url }: { url: string }) {
-    const [status, setStatus] = useState<ImageStatus>('loading');
-    const [imgSrc, setImgSrc] = useState(url);
+    const [status, setStatus] = useState<ImageStatus>('empty');
 
     useEffect(() => {
         if (!url || typeof url !== 'string' || !url.startsWith('http')) {
-            setStatus('invalid_url');
+            setStatus('empty');
             return;
         }
 
-        // Basic check for direct image links
         if (!/\.(jpg|jpeg|png|webp|gif|svg)$/i.test(url.split('?')[0])) {
             setStatus('not_direct_url');
             return;
         }
 
         setStatus('loading');
-        setImgSrc(url);
     }, [url]);
 
-    if (status === 'invalid_url') {
+    if (status === 'empty') {
         return (
             <div className="w-full h-32 flex flex-col items-center justify-center bg-muted rounded-md text-xs text-muted-foreground p-2 text-center">
                 <FileImage className="h-6 w-6 mb-2" />
@@ -75,14 +72,14 @@ function ImagePreview({ url }: { url: string }) {
                 </div>
             )}
              <Image 
-                key={imgSrc}
-                src={imgSrc} 
+                key={url}
+                src={url} 
                 alt="Vista previa de imagen" 
                 fill 
                 style={{ objectFit: 'cover' }} 
                 onError={() => setStatus('error')}
                 onLoad={() => setStatus('loaded')}
-                className={status === 'loaded' ? 'opacity-100' : 'opacity-0'}
+                className={cn('transition-opacity duration-300', status === 'loaded' ? 'opacity-100' : 'opacity-0')}
              />
         </div>
     )
@@ -108,7 +105,7 @@ function GalleryImageItem({ index, onRemove }: { index: number; onRemove: (index
                     </FormItem>
                 )}
             />
-            <ImagePreview url={imageUrl} />
+            <ImagePreview url={imageUrl || ''} />
         </div>
 
         <Button
@@ -136,8 +133,8 @@ export default function Step6() {
   const planId = useWatch({ control, name: 'planId' }) as PlanId | 'gratis';
   const plan = PLANES[planId];
   const maxGalleryImages = plan.limites.maxGallery;
-  const hasLogo = plan.features.maxImagenes > 0;
-  const hasCover = plan.features.maxImagenes > 1; // Asumimos que la portada es la 2da imagen
+  const hasLogo = plan.limites.maxGallery > 0;
+  const hasCover = plan.limites.maxGallery > 1; 
 
   const logoUrl = useWatch({ control, name: 'logoUrl' });
   const coverImageUrl = useWatch({ control, name: 'coverImageUrl' });
@@ -177,7 +174,7 @@ export default function Step6() {
                         </FormItem>
                         )}
                     />
-                     {hasLogo && <ImagePreview url={logoUrl} />}
+                     {hasLogo && <ImagePreview url={logoUrl || ''} />}
                 </div>
 
                 {/* Cover Image URL */}
@@ -195,7 +192,7 @@ export default function Step6() {
                         </FormItem>
                         )}
                     />
-                    {hasCover && <ImagePreview url={coverImageUrl} />}
+                    {hasCover && <ImagePreview url={coverImageUrl || ''} />}
                 </div>
             </div>
         </CardContent>
