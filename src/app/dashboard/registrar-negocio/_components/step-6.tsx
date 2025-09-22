@@ -13,81 +13,35 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, ImageOff } from 'lucide-react';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Image from 'next/image';
+import { useState } from 'react';
 
 function ImagePreview({ url }: { url: string }) {
-    if (!url || typeof url !== 'string' || (!url.startsWith('http') && !url.startsWith('data:'))) {
+    const [error, setError] = useState(false);
+
+    if (error || !url || typeof url !== 'string' || (!url.startsWith('http') && !url.startsWith('data:'))) {
         return (
-            <div className="w-full h-32 flex items-center justify-center bg-muted rounded-md text-xs text-muted-foreground">
-                URL no válida o vacía
+            <div className="w-full h-32 flex flex-col items-center justify-center bg-muted rounded-md text-xs text-muted-foreground p-2 text-center">
+                <ImageOff className="h-6 w-6 mb-2" />
+                {error ? "No se pudo cargar la imagen" : "URL no válida o vacía"}
             </div>
-        )
+        );
     }
     return (
         <div className="relative w-full h-32 rounded-md overflow-hidden border bg-muted">
              <Image 
+                key={url} // Forzar recarga de componente si la URL cambia
                 src={url} 
                 alt="Vista previa de imagen" 
                 fill 
                 style={{ objectFit: 'cover' }} 
-                onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.parentElement?.querySelector('.error-overlay')?.classList.remove('hidden');
-                }}
-                onLoad={(e) => {
-                    e.currentTarget.parentElement?.querySelector('.loading-overlay')?.classList.add('hidden');
-                }}
+                onError={() => setError(true)}
+                onLoad={() => setError(false)}
              />
-             <div className="loading-overlay absolute inset-0 flex items-center justify-center -z-10">
-                <span className="text-xs text-muted-foreground">Cargando...</span>
-             </div>
-             <div className="error-overlay hidden absolute inset-0 flex items-center justify-center bg-destructive/10 -z-10">
-                <span className="text-xs text-destructive text-center p-2">No se pudo cargar la imagen. Revisa la URL.</span>
-             </div>
         </div>
     )
-}
-
-function GalleryImageItem({ index, onRemove }: { index: number, onRemove: (index: number) => void }) {
-    const { control } = useFormContext<BusinessFormData>();
-    const imageUrl = useWatch({
-        control,
-        name: `galleryImageUrls.${index}.url`,
-    });
-
-    return (
-        <div className="flex items-start gap-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow items-start">
-                <FormField
-                    control={control}
-                    name={`galleryImageUrls.${index}.url`}
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel className="sr-only">URL de Imagen {index + 1}</FormLabel>
-                        <FormControl>
-                            <Input placeholder={`URL de la imagen ${index + 1}`} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                <ImagePreview url={imageUrl} />
-            </div>
-
-            <Button
-                type="button"
-                variant="destructive"
-                size="icon"
-                onClick={() => onRemove(index)}
-                className="mt-1"
-                aria-label={`Quitar imagen ${index + 1}`}
-            >
-                <Trash2 className="h-4 w-4" />
-            </Button>
-        </div>
-    );
 }
 
 export default function Step6() {
@@ -159,9 +113,40 @@ export default function Step6() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            {fields.map((field, index) => (
-                <GalleryImageItem key={field.id} index={index} onRemove={remove} />
-            ))}
+            {fields.map((field, index) => {
+                 const imageUrl = useWatch({ control, name: `galleryImageUrls.${index}.url`});
+                 return (
+                    <div key={field.id} className="flex items-start gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow items-start">
+                            <FormField
+                                control={control}
+                                name={`galleryImageUrls.${index}.url`}
+                                render={({ field: formField }) => (
+                                    <FormItem>
+                                    <FormLabel className="sr-only">URL de Imagen {index + 1}</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder={`URL de la imagen ${index + 1}`} {...formField} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <ImagePreview url={imageUrl} />
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            onClick={() => remove(index)}
+                            className="mt-1"
+                            aria-label={`Quitar imagen ${index + 1}`}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                )
+            })}
             <Button
                 type="button"
                 variant="outline"
