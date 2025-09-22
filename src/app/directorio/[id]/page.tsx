@@ -7,15 +7,14 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import Map from 'react-map-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import BusinessMap from './business-map';
 import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
+import StarRating from '@/components/star-rating';
 
 
 async function getBusiness(id: string) {
@@ -24,7 +23,10 @@ async function getBusiness(id: string) {
 
   if (docSnap.exists()) {
     const data = docSnap.data();
-    return { 
+    // Simulamos un rating para la UI
+    const mockRating = (data.businessName.length % 4) + 1.5;
+
+    return {
         id: docSnap.id,
         name: data.businessName || 'Nombre no disponible',
         description: data.description || '',
@@ -36,13 +38,13 @@ async function getBusiness(id: string) {
         hours: data.hours || [],
         services: data.services || [],
         paymentMethods: data.paymentMethods || [],
+        rating: mockRating, // Rating simulado
+        reviewsCount: Math.floor(mockRating * 13) // Reviews simuladas
     };
   } else {
     return null;
   }
 }
-
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
 export default async function BusinessDetailPage({ params }: { params: { id: string } }) {
   const business = await getBusiness(params.id);
@@ -75,6 +77,12 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
             <h1 className="font-headline text-5xl font-bold tracking-tight">
                 {business.name}
             </h1>
+            <div className="flex items-center gap-4 mt-2">
+                <StarRating rating={business.rating} />
+                <span className="text-sm text-white/90">
+                    ({business.reviewsCount} reseñas)
+                </span>
+            </div>
         </div>
       </section>
       
@@ -112,7 +120,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                         {business.hours?.map((h: any) => (
                             <li key={h.day} className="flex justify-between">
                                 <span>{h.day}</span>
-                                <span className="font-medium text-foreground">{h.isOpen ? `${h.open} - ${h.close}` : 'Cerrado'}</span>
+                                <span className="font-medium text-foreground">{h.isOpen ? `${h.open || 'N/A'} - ${h.close || 'N/A'}` : 'Cerrado'}</span>
                             </li>
                         ))}
                     </ul>
@@ -126,17 +134,21 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                         <span>Servicios y Amenidades</span>
                     </CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-2 gap-4">
+                <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                    <div>
                         <h4 className="font-semibold mb-2">Métodos de Pago</h4>
                         <ul className="space-y-1 text-muted-foreground list-disc list-inside">
-                           {business.paymentMethods.map((p: string) => <li key={p} className="capitalize">{p.replace(/_/g, ' ')}</li>)}
+                           {business.paymentMethods.length > 0 ? (
+                                business.paymentMethods.map((p: string) => <li key={p} className="capitalize">{p.replace(/_/g, ' ')}</li>)
+                           ) : <li>No especificado</li>}
                         </ul>
                    </div>
                     <div>
                         <h4 className="font-semibold mb-2">Servicios</h4>
                         <ul className="space-y-1 text-muted-foreground list-disc list-inside">
-                           {business.services.map((s: string) => <li key={s} className="capitalize">{s.replace(/-/g, ' ')}</li>)}
+                           {business.services.length > 0 ? (
+                            business.services.map((s: string) => <li key={s} className="capitalize">{s.replace(/-/g, ' ')}</li>)
+                           ) : <li>No especificado</li>}
                         </ul>
                    </div>
                 </CardContent>
@@ -154,18 +166,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                 </CardHeader>
                 <CardContent className="space-y-4">
                      <div className="h-64 w-full rounded-md overflow-hidden">
-                        <Map
-                            mapboxAccessToken={MAPBOX_TOKEN}
-                            initialViewState={{
-                                longitude: business.longitude,
-                                latitude: business.latitude,
-                                zoom: 15
-                            }}
-                            style={{width: '100%', height: '100%'}}
-                            mapStyle="mapbox://styles/mapbox/streets-v11"
-                        >
-                             <MapPin className="h-8 w-8 text-primary fill-primary/70" />
-                        </Map>
+                        <BusinessMap latitude={business.latitude} longitude={business.longitude} />
                      </div>
                     <p className="text-muted-foreground">{business.address}</p>
                      <div className="flex items-center gap-2 text-muted-foreground">

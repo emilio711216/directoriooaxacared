@@ -18,9 +18,15 @@ type BusinessCardProps = {
 
 export default function BusinessCard({ business }: BusinessCardProps) {
   const image = PlaceHolderImages.find((img) => img.id === business.image);
+  
+  // Si no hay id, no renderizar la tarjeta o enlazar a una página de error
+  if (!business.id) {
+    return null;
+  }
+
   return (
-    <Link href={`/directorio/${business.id}`} className="group block">
-      <Card className="overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:-translate-y-1">
+    <Link href={`/directorio/${business.id}`} className="group block h-full">
+      <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:-translate-y-1">
         <CardHeader className="p-0">
           <div className="relative h-48 w-full">
             {image ? (
@@ -38,17 +44,17 @@ export default function BusinessCard({ business }: BusinessCardProps) {
             )}
           </div>
         </CardHeader>
-        <CardContent className="p-4">
-          <Badge variant="secondary" className="mb-2">
+        <CardContent className="p-4 flex flex-col flex-grow">
+          <Badge variant="secondary" className="mb-2 self-start">
             {business.category}
           </Badge>
           <CardTitle className="mb-1 text-xl font-headline group-hover:text-primary">
             {business.name}
           </CardTitle>
-          <CardDescription className="mb-3 line-clamp-2">
+          <CardDescription className="mb-3 line-clamp-2 flex-grow">
             {business.description}
           </CardDescription>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mt-auto">
             <StarRating rating={business.rating} />
             <span className="text-sm text-muted-foreground">
               ({business.reviewsCount} reseñas)
