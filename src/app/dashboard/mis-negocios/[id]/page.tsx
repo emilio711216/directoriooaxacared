@@ -13,7 +13,17 @@ import {
   CardFooter,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Edit, ThumbsUp, BarChart, ExternalLink } from 'lucide-react';
+import {
+  Loader2,
+  Edit,
+  ThumbsUp,
+  BarChart,
+  ExternalLink,
+  ArrowUpCircle,
+  CalendarPlus,
+  Ticket,
+  Briefcase,
+} from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -21,6 +31,13 @@ import { getReviewTagCounts } from '@/ai/flows/manage-review-tags';
 import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
 import { Skeleton } from '@/components/ui/skeleton';
 import StatsChart from './stats-chart';
+import { PLANES } from '@/config/plans';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 export default function ManageBusinessPage() {
   const params = useParams();
@@ -84,11 +101,44 @@ export default function ManageBusinessPage() {
     return null;
   }
 
+  const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
+
   // Datos simulados para las estadísticas
   const simulatedStats = {
     totalViews: (business.businessName.length * 37) % 1000 + 150,
     websiteClicks: Math.floor(((business.businessName.length * 13) % 100 + 10) / 2),
   };
+
+  const actionButtons = [
+      { 
+          label: 'Cambiar de Plan', 
+          icon: ArrowUpCircle,
+          href: '/planes',
+          disabled: false,
+          tooltip: 'Explora otros planes y mejora tu visibilidad.'
+      },
+      { 
+          label: 'Publicar Evento', 
+          icon: CalendarPlus,
+          href: '#',
+          disabled: plan.features.maxEventos === 0,
+          tooltip: 'Publica eventos para atraer más clientes. Mejora tu plan para habilitar.'
+      },
+      { 
+          label: 'Crear Cupón', 
+          icon: Ticket,
+          href: '#',
+          disabled: plan.features.maxCupones === 0,
+          tooltip: 'Ofrece descuentos especiales. Mejora tu plan para habilitar.'
+      },
+      { 
+          label: 'Publicar Empleo', 
+          icon: Briefcase,
+          href: '#',
+          disabled: plan.features.maxVacantes === 0,
+          tooltip: 'Busca talento para tu equipo. Mejora tu plan para habilitar.'
+      },
+  ]
 
   return (
     <div className="grid gap-6">
@@ -120,82 +170,129 @@ export default function ManageBusinessPage() {
         </CardHeader>
       </Card>
       
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BarChart />
-            <span>Estadísticas (Próximamente)</span>
-          </CardTitle>
-           <CardDescription>
-            Un resumen del rendimiento de tu ficha en el directorio. Estos son datos de ejemplo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-center">
-                <div className="p-4 bg-secondary/50 rounded-lg">
-                    <p className="text-sm text-muted-foreground">Visitas Totales</p>
-                    <p className="text-3xl font-bold">{simulatedStats.totalViews}</p>
-                </div>
-                 <div className="p-4 bg-secondary/50 rounded-lg">
-                    <p className="text-sm text-muted-foreground">Clics al Sitio Web</p>
-                    <p className="text-3xl font-bold">{simulatedStats.websiteClicks}</p>
-                </div>
-                 <div className="p-4 bg-secondary/50 rounded-lg">
-                    <p className="text-sm text-muted-foreground">Posición en Búsqueda</p>
-                    <p className="text-3xl font-bold">#{(business.businessName.length % 10) + 1}</p>
-                </div>
-            </div>
-            <div className="h-72 w-full">
-                <StatsChart />
-            </div>
-        </CardContent>
-         <CardFooter>
-           <p className="text-xs text-muted-foreground">
-             Nota: La funcionalidad completa de estadísticas está en desarrollo. Los datos mostrados son de demostración.
-           </p>
-        </CardFooter>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ThumbsUp />
-            <span>Opiniones de la Comunidad</span>
-          </CardTitle>
-          <CardDescription>
-            Un resumen de lo que los usuarios opinan sobre tu negocio.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {loadingTags ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-2">
-                   <Skeleton className="h-8 w-8 rounded-full" />
-                   <Skeleton className="h-4 w-24" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {REVIEW_TAG_OPTIONS.map(tag => {
-                const count = tagCounts[tag.id] || 0;
-                if (count === 0) return null; // No mostrar si no hay votos
-                return (
-                  <div key={tag.id} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
-                    <span className="text-xl">{tag.icon}</span>
-                    <div className="flex flex-col">
-                        <span className="font-semibold">{tag.label}</span>
-                        <span className="text-sm text-muted-foreground">{count} {count === 1 ? 'voto' : 'votos'}</span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+             <Card>
+                <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <BarChart />
+                    <span>Estadísticas (Próximamente)</span>
+                </CardTitle>
+                <CardDescription>
+                    Un resumen del rendimiento de tu ficha en el directorio. Estos son datos de ejemplo.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 text-center">
+                        <div className="p-4 bg-secondary/50 rounded-lg">
+                            <p className="text-sm text-muted-foreground">Visitas Totales</p>
+                            <p className="text-3xl font-bold">{simulatedStats.totalViews}</p>
+                        </div>
+                        <div className="p-4 bg-secondary/50 rounded-lg">
+                            <p className="text-sm text-muted-foreground">Clics al Sitio Web</p>
+                            <p className="text-3xl font-bold">{simulatedStats.websiteClicks}</p>
+                        </div>
+                        <div className="p-4 bg-secondary/50 rounded-lg">
+                            <p className="text-sm text-muted-foreground">Posición en Búsqueda</p>
+                            <p className="text-3xl font-bold">#{(business.businessName.length % 10) + 1}</p>
+                        </div>
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    <div className="h-72 w-full">
+                        <StatsChart />
+                    </div>
+                </CardContent>
+                <CardFooter>
+                <p className="text-xs text-muted-foreground">
+                    Nota: La funcionalidad completa de estadísticas está en desarrollo. Los datos mostrados son de demostración.
+                </p>
+                </CardFooter>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <ThumbsUp />
+                    <span>Opiniones de la Comunidad</span>
+                </CardTitle>
+                <CardDescription>
+                    Un resumen de lo que los usuarios opinan sobre tu negocio.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                {loadingTags ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                        <Skeleton className="h-8 w-8 rounded-full" />
+                        <Skeleton className="h-4 w-24" />
+                        </div>
+                    ))}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {REVIEW_TAG_OPTIONS.map(tag => {
+                        const count = tagCounts[tag.id] || 0;
+                        if (count === 0) return null; // No mostrar si no hay votos
+                        return (
+                        <div key={tag.id} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
+                            <span className="text-xl">{tag.icon}</span>
+                            <div className="flex flex-col">
+                                <span className="font-semibold">{tag.label}</span>
+                                <span className="text-sm text-muted-foreground">{count} {count === 1 ? 'voto' : 'votos'}</span>
+                            </div>
+                        </div>
+                        )
+                    })}
+                    </div>
+                )}
+                </CardContent>
+            </Card>
+
+        </div>
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Acciones y Herramientas</CardTitle>
+                    <CardDescription>Potencia tu negocio con estas opciones.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <TooltipProvider>
+                         <div className="grid grid-cols-2 gap-4">
+                            {actionButtons.map(action => (
+                                <Tooltip key={action.label} delayDuration={100}>
+                                    <TooltipTrigger asChild>
+                                        <div className="w-full">
+                                            <Button
+                                                variant="outline"
+                                                className="w-full h-24 flex-col gap-2"
+                                                disabled={action.disabled}
+                                                asChild={!action.disabled}
+                                            >
+                                                {action.disabled ? (
+                                                    <span>
+                                                        <action.icon className="h-6 w-6 mb-1" />
+                                                        <span className="text-xs">{action.label}</span>
+                                                    </span>
+                                                ) : (
+                                                    <Link href={action.href}>
+                                                        <action.icon className="h-6 w-6 mb-1" />
+                                                        <span className="text-xs">{action.label}</span>
+                                                    </Link>
+                                                )}
+                                            </Button>
+                                        </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>{action.tooltip}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            ))}
+                        </div>
+                    </TooltipProvider>
+                </CardContent>
+            </Card>
+        </div>
+      </div>
     </div>
   );
 }
-
