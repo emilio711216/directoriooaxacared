@@ -13,21 +13,23 @@ import {
   CardFooter,
 } from '@/components/ui/card';
 import { Loader2, Edit } from 'lucide-react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-export default function ManageBusinessPage({ params }: { params: { id: string } }) {
+export default function ManageBusinessPage() {
+  const params = useParams();
+  const businessId = params.id as string;
   const [business, setBusiness] = useState<DocumentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!params.id) return;
+    if (!businessId) return;
 
     const fetchBusiness = async () => {
       try {
-        const docRef = doc(db, 'businesses', params.id);
+        const docRef = doc(db, 'businesses', businessId);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists()) {
@@ -44,7 +46,7 @@ export default function ManageBusinessPage({ params }: { params: { id: string } 
     };
 
     fetchBusiness();
-  }, [params.id]);
+  }, [businessId]);
 
   if (loading) {
     return (
