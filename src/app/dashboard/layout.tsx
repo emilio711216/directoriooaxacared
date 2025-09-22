@@ -46,7 +46,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
 
-export default function DashboardLayout({
+export function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -206,4 +206,8 @@ export default function DashboardLayout({
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+    return <DashboardLayout>{children}</DashboardLayout>;
 }
