@@ -43,13 +43,6 @@ import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
-// En una implementación futura, estas variables vendrían de la base de datos
-// basadas en los roles y permisos del usuario.
-const hasBusinessRole = false;
-const hasAgentRole = false;
-const hasMunicipalityRole = false;
-const hasAdminRole = false;
-
 
 export default function DashboardLayout({
   children,
@@ -63,6 +56,14 @@ export default function DashboardLayout({
     await signOut(auth);
     router.push('/');
   };
+
+  // Ahora los roles se leen dinámicamente del perfil del usuario
+  const roles = user?.roles || [];
+  const hasBusinessRole = roles.includes('business');
+  const hasAgentRole = roles.includes('agent');
+  const hasMunicipalityRole = roles.includes('municipality');
+  const hasAdminRole = roles.includes('admin');
+
 
   return (
     <SidebarProvider>
@@ -99,7 +100,7 @@ export default function DashboardLayout({
               </SidebarMenuButton>
             </SidebarMenuItem>
 
-            {/* Los siguientes elementos se mostrarán condicionalmente en el futuro */}
+            {/* Los siguientes elementos se mostrarán condicionalmente */}
             {hasBusinessRole && (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Panel de Negocio">

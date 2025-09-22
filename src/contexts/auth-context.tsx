@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -8,23 +9,52 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
+// Definimos un tipo para el usuario que incluye los roles
+export interface UserProfile extends User {
+  roles: string[];
+}
+
 type AuthContextType = {
-  user: User | null;
+  user: UserProfile | null;
   loading: boolean;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        // Usuario ha iniciado sesión, vamos a buscar su perfil en Firestore
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const userDoc = await getDoc(userRef);
+
+        if (userDoc.exists()) {
+          // El perfil existe, combinamos la info de Auth y Firestore
+          const userData = userDoc.data();
+          setUser({
+            ...firebaseUser,
+            roles: userData.roles || ['user'],
+          });
+        } else {
+          // Perfil no encontrado en Firestore, puede ser un usuario antiguo
+          // o un error. Le asignamos el rol básico.
+          setUser({
+            ...firebaseUser,
+            roles: ['user'],
+          });
+        }
+      } else {
+        // Usuario ha cerrado sesión
+        setUser(null);
+      }
       setLoading(false);
     });
 
