@@ -13,32 +13,52 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
-import { PlusCircle, Trash2, ImageOff } from 'lucide-react';
+import { PlusCircle, Trash2, ImageOff, Loader2 } from 'lucide-react';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 function ImagePreview({ url }: { url: string }) {
-    const [error, setError] = useState(false);
+    const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+    const [imgSrc, setImgSrc] = useState(url);
 
-    if (error || !url || typeof url !== 'string' || (!url.startsWith('http') && !url.startsWith('data:'))) {
+    useEffect(() => {
+        setStatus('loading');
+        setImgSrc(url);
+    }, [url]);
+
+    if (!url || typeof url !== 'string' || (!url.startsWith('http') && !url.startsWith('data:'))) {
         return (
             <div className="w-full h-32 flex flex-col items-center justify-center bg-muted rounded-md text-xs text-muted-foreground p-2 text-center">
                 <ImageOff className="h-6 w-6 mb-2" />
-                {error ? "No se pudo cargar la imagen" : "URL no válida o vacía"}
+                URL no válida o vacía
             </div>
         );
     }
+    
     return (
         <div className="relative w-full h-32 rounded-md overflow-hidden border bg-muted">
+            {status === 'loading' && (
+                 <div className="w-full h-full flex flex-col items-center justify-center text-xs text-muted-foreground">
+                    <Loader2 className="h-6 w-6 mb-2 animate-spin" />
+                    Cargando...
+                </div>
+            )}
+             {status === 'error' && (
+                 <div className="w-full h-full flex flex-col items-center justify-center text-xs text-destructive-foreground bg-destructive p-2 text-center">
+                    <ImageOff className="h-6 w-6 mb-2" />
+                    No se pudo cargar la imagen
+                </div>
+            )}
              <Image 
-                key={url} // Forzar recarga de componente si la URL cambia
-                src={url} 
+                key={imgSrc}
+                src={imgSrc} 
                 alt="Vista previa de imagen" 
                 fill 
                 style={{ objectFit: 'cover' }} 
-                onError={() => setError(true)}
-                onLoad={() => setError(false)}
+                onError={() => setStatus('error')}
+                onLoad={() => setStatus('loaded')}
+                className={status === 'loaded' ? 'opacity-100' : 'opacity-0'}
              />
         </div>
     )
@@ -72,7 +92,7 @@ function GalleryImageItem({ index, onRemove }: { index: number; onRemove: (index
             variant="destructive"
             size="icon"
             onClick={() => onRemove(index)}
-            className="mt-1"
+            className="mt-1 flex-shrink-0"
             aria-label={`Quitar imagen ${index + 1}`}
         >
             <Trash2 className="h-4 w-4" />
