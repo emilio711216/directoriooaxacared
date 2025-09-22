@@ -66,7 +66,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'basicas',
     },
     limites: {
-        maxSubcategorias: 3,
+        maxSubcategorias: 2,
         maxTags: 5,
         maxServicios: 5,
         maxGallery: 1,
@@ -99,7 +99,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'basicas',
     },
      limites: {
-        maxSubcategorias: 6,
+        maxSubcategorias: 3,
         maxTags: 10,
         maxServicios: 10,
         maxGallery: 3,
@@ -132,7 +132,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'mejoradas',
     },
      limites: {
-        maxSubcategorias: 10,
+        maxSubcategorias: 4,
         maxTags: 15,
         maxServicios: 15,
         maxGallery: 6,
@@ -165,7 +165,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'avanzadas',
     },
      limites: {
-        maxSubcategorias: 15,
+        maxSubcategorias: 5,
         maxTags: 20,
         maxServicios: 20,
         maxGallery: 10,
@@ -198,7 +198,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'basicas',
     },
      limites: {
-        maxSubcategorias: 6,
+        maxSubcategorias: 3,
         maxTags: 10,
         maxServicios: 10,
         maxGallery: 4,
@@ -231,7 +231,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
       estadisticas: 'avanzadas',
     },
     limites: {
-        maxSubcategorias: 15,
+        maxSubcategorias: 5,
         maxTags: 20,
         maxServicios: 20,
         maxGallery: 10,
@@ -249,12 +249,12 @@ export const PLANES: Record<PlanId, PlanDef> = {
 // mantenemos una versión simplificada de los límites.
 // A futuro, el formulario debería leer directamente de PlanFeatureDef.
 export const PLAN_LIMITS_LEGACY = {
-  gratis: { maxSubcategorias: 3, maxTags: 5, maxServicios: 5 },
-  bronce: { maxSubcategorias: 6, maxTags: 10, maxServicios: 10 },
-  plata: { maxSubcategorias: 10, maxTags: 15, maxServicios: 15 },
-  oro: { maxSubcategorias: 15, maxTags: 20, maxServicios: 20 },
-  trueque: { maxSubcategorias: 6, maxTags: 10, maxServicios: 10 },
-  codapo: { maxSubcategorias: 15, maxTags: 20, maxServicios: 20 },
+  gratis: { maxSubcategorias: 2, maxTags: 5, maxServicios: 5 },
+  bronce: { maxSubcategorias: 3, maxTags: 10, maxServicios: 10 },
+  plata: { maxSubcategorias: 4, maxTags: 15, maxServicios: 15 },
+  oro: { maxSubcategorias: 5, maxTags: 20, maxServicios: 20 },
+  trueque: { maxSubcategorias: 3, maxTags: 10, maxServicios: 10 },
+  codapo: { maxSubcategorias: 5, maxTags: 20, maxServicios: 20 },
 }
 
 export function calcularTotal(planId: PlanId, periodo: Periodicidad): number {

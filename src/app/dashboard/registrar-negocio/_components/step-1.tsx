@@ -93,10 +93,10 @@ export default function Step1({ goToStep }: { goToStep?: (step: number) => void 
                             <li>{plan.limites.maxGallery} fotos en galería</li>
                             <li>{plan.limites.maxTags} etiquetas</li>
                             <li>{plan.limites.maxServicios} servicios/productos</li>
-                            {plan.features.destacado && (
+                            {plan.limites.destacado && (
                               <li>Distintivo de destacado</li>
                             )}
-                             {plan.features.calendario && (
+                             {plan.limites.calendario && (
                               <li>Calendario de reservas</li>
                             )}
                           </ul>
