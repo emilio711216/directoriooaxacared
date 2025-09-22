@@ -1,9 +1,9 @@
-
 // Tipos
 export type Subcat = { nombre: string; slug: string };
 export type Categoria = {
   nombre: string;
   slug: string;
+  icon: string; // Nombre del icono de Lucide
   subcategorias: Subcat[];
   tags: string[]; // etiquetas sugeridas por categoría
 };
@@ -16,6 +16,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Artesanías',
     slug: 'artesanias',
+    icon: 'Palette',
     subcategorias: [
       { nombre: 'Alebrijes', slug: 'alebrijes' },
       { nombre: 'Barro negro', slug: 'barro-negro' },
@@ -38,6 +39,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Gastronomía',
     slug: 'gastronomia',
+    icon: 'UtensilsCrossed',
     subcategorias: [
       { nombre: 'Tlayudas', slug: 'tlayudas' },
       { nombre: 'Mole negro', slug: 'mole-negro' },
@@ -60,6 +62,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Mezcalerías',
     slug: 'mezcalerias',
+    icon: 'GlassWater',
     subcategorias: [
       { nombre: 'Mezcal joven', slug: 'mezcal-joven' },
       { nombre: 'Mezcal reposado', slug: 'mezcal-reposado' },
@@ -82,6 +85,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Tours',
     slug: 'tours',
+    icon: 'Map',
     subcategorias: [
       { nombre: 'City tour', slug: 'city-tour' },
       { nombre: 'Monte Albán', slug: 'monte-alban' },
@@ -104,6 +108,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Hospedaje',
     slug: 'hospedaje',
+    icon: 'BedDouble',
     subcategorias: [
       { nombre: 'Hotel', slug: 'hotel' },
       { nombre: 'Hostal', slug: 'hostal' },
@@ -126,6 +131,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Textiles',
     slug: 'textiles',
+    icon: 'WrapText',
     subcategorias: [
       { nombre: 'Telar de cintura', slug: 'telar-cintura' },
       { nombre: 'Telar de pedal', slug: 'telar-pedal' },
@@ -148,6 +154,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Cafeterías',
     slug: 'cafeterias',
+    icon: 'Coffee',
     subcategorias: [
       { nombre: 'Café de olla', slug: 'cafe-de-olla' },
       { nombre: 'Espresso bar', slug: 'espresso-bar' },
@@ -170,6 +177,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Arte y Galerías',
     slug: 'arte-galerias',
+    icon: 'Paintbrush',
     subcategorias: [
       { nombre: 'Arte contemporáneo', slug: 'arte-contemporaneo' },
       { nombre: 'Arte popular', slug: 'arte-popular' },
@@ -192,6 +200,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Mercados',
     slug: 'mercados',
+    icon: 'ShoppingBasket',
     subcategorias: [
       { nombre: 'Mercado tradicional', slug: 'mercado-tradicional' },
       { nombre: 'Tianguis', slug: 'tianguis' },
@@ -214,6 +223,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Salud y Bienestar',
     slug: 'salud-bienestar',
+    icon: 'HeartPulse',
     subcategorias: [
       { nombre: 'Clínicas', slug: 'clinicas' },
       { nombre: 'Consultorios', slug: 'consultorios' },
@@ -236,6 +246,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Eventos y Bodas',
     slug: 'eventos-bodas',
+    icon: 'CalendarDays',
     subcategorias: [
       { nombre: 'Salones', slug: 'salones' },
       { nombre: 'Jardines', slug: 'jardines' },
@@ -258,6 +269,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Transporte',
     slug: 'transporte',
+    icon: 'Car',
     subcategorias: [
       { nombre: 'Taxis', slug: 'taxis' },
       { nombre: 'Colectivos', slug: 'colectivos' },
@@ -280,6 +292,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Talleres',
     slug: 'talleres',
+    icon: 'BookOpen',
     subcategorias: [
       { nombre: 'Mecánico automotriz', slug: 'mecanico-automotriz' },
       { nombre: 'Eléctrico automotriz', slug: 'electrico-automotriz' },
@@ -302,6 +315,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Servicios',
     slug: 'servicios',
+    icon: 'Wrench',
     subcategorias: [
       { nombre: 'Contabilidad', slug: 'contabilidad' },
       { nombre: 'Asesoría legal', slug: 'asesoria-legal' },
@@ -324,6 +338,7 @@ export const CATEGORIAS_OAX: Categoria[] = [
   {
     nombre: 'Tiendas',
     slug: 'tiendas',
+    icon: 'Store',
     subcategorias: [
       { nombre: 'Abarrotes', slug: 'abarrotes' },
       { nombre: 'Misceláneas', slug: 'miscelaneas' },
