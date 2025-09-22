@@ -7,44 +7,19 @@
  * - addReviewTag: Adds or removes a review tag for a user on a specific business.
  */
 
-import { z } from 'genkit';
 import { db } from '@/lib/firebase';
 import {
   collection,
   getDocs,
   query,
-  where,
   doc,
   deleteDoc,
   setDoc,
   serverTimestamp,
   getDoc,
 } from 'firebase/firestore';
+import type { AddReviewTagInput, AddReviewTagOutput, ReviewTagCountInput, ReviewTagCountOutput } from '@/schemas/review-tags.schema';
 
-// Schemas
-export const ReviewTagCountInputSchema = z.object({
-  businessId: z.string(),
-});
-export type ReviewTagCountInput = z.infer<typeof ReviewTagCountInputSchema>;
-
-export const ReviewTagCountOutputSchema = z.record(z.number());
-export type ReviewTagCountOutput = z.infer<typeof ReviewTagCountOutputSchema>;
-
-export const AddReviewTagInputSchema = z.object({
-  businessId: z.string(),
-  tagId: z.string(),
-  userId: z.string(),
-});
-export type AddReviewTagInput = z.infer<typeof AddReviewTagInputSchema>;
-
-export const AddReviewTagOutputSchema = z.object({
-  success: z.boolean(),
-  action: z.enum(['added', 'removed']),
-});
-export type AddReviewTagOutput = z.infer<typeof AddReviewTagOutputSchema>;
-
-
-// Functions
 
 /**
  * Retrieves the count of each review tag for a business.
