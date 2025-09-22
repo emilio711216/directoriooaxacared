@@ -62,9 +62,9 @@ const createUserProfileDocument = async (user: User, additionalData: { displayNa
         photoURL: photoURL || null,
         roles: ['user'], // Rol inicial por defecto
         createdAt: serverTimestamp(),
-      });
-    } catch (error) {
-      console.error("Error creating user document: ", error);
+      }, { merge: true });
+    } catch (error: any) {
+      console.error("Error creating user document:", error.code, error.message);
       // Re-throw the error to be caught by the calling function
       throw error;
     }
@@ -115,7 +115,7 @@ export default function RegisterForm() {
       router.push(decodeURIComponent(redirectUrl));
 
     } catch (error: any) {
-      console.error("Registration error:", error);
+      console.error("Registration error:", error.code, error.message);
       let description = 'Ocurrió un error inesperado.';
       if (error.code) {
         switch (error.code) {
@@ -123,8 +123,10 @@ export default function RegisterForm() {
                 description = 'Este correo electrónico ya está en uso.';
                 break;
             case 'permission-denied':
-                description = 'No se pudo guardar tu perfil. Revisa las reglas de seguridad de Firestore.';
+                description = `Error de permisos. No se pudo crear tu perfil. Revisa las reglas de seguridad de Firestore. (${error.code})`;
                 break;
+            default:
+                description = `Ocurrió un error: ${error.message} (${error.code})`
         }
       }
       toast({
@@ -155,10 +157,16 @@ export default function RegisterForm() {
       router.push(decodeURIComponent(redirectUrl));
 
     } catch (error: any) {
-      console.error("Google Sign-in error:", error);
-      let description = 'No se pudo registrar con Google. Por favor, inténtalo de nuevo.';
-       if (error.code === 'permission-denied') {
-        description = 'No se pudo guardar tu perfil. Revisa las reglas de seguridad de Firestore.';
+      console.error("Google Sign-in error:", error.code, error.message);
+      let description = 'Ocurrió un error inesperado.';
+      if (error.code) {
+        switch (error.code) {
+             case 'permission-denied':
+                description = `Error de permisos. No se pudo crear tu perfil. Revisa las reglas de seguridad de Firestore. (${error.code})`;
+                break;
+            default:
+                 description = `No se pudo registrar con Google. ${error.message} (${error.code})`
+        }
       }
       toast({
         title: 'Error con Google',
