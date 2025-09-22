@@ -9,6 +9,23 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { PLANES } from '@/config/plans';
 import { regions, municipalities } from '@/lib/data';
 import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
+import { Globe, Phone, MessageSquare, Instagram, Facebook, Twitter, AppWindow } from 'lucide-react';
+
+const XIcon = () => (
+  <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
+    <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 7.184L18.901 1.153zm-1.653 19.57h2.608L6.892 2.593H4.032l13.216 18.13z"/>
+  </svg>
+)
+const TikTokIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
+        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-3.09.01-6.18.02-9.28.01-1.3-.02-2.6-.04-3.9-.01-.21.11-.42.31-.51.04-.02.08-.02.12-.02z"/>
+    </svg>
+)
+const WhatsappIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.497.099-.198.05-.371-.025-.52s-.67-.816-.917-1.103c-.247-.287-.494-.248-.67.025-.174.273-.767.917-.94 1.103-.173.186-.347.297-.52.297-.172 0-.346-.05-.494-.05-1.017.025-1.875.223-2.525.867-1.125 1.125-1.625 2.7-1.625 4.35 0 2.012 1.05 3.738 2.4 5.187 1.52 1.6 3.46 2.65 5.75 3.25.61.15 1.16.223 1.65.223.67 0 1.25-.125 1.65-.25.51-.15 1.48-.625 1.8-1.25s.625-1.25.7-1.5c.075-.25.075-.475.025-.625-.05-.15-.175-.25-.375-.4z"/>
+    </svg>
+)
 
 function ReviewSection({ title, stepIndex, onEdit, children }: { title: string, stepIndex: number, onEdit: (step: number) => void, children: React.ReactNode }) {
   return (
@@ -20,6 +37,17 @@ function ReviewSection({ title, stepIndex, onEdit, children }: { title: string, 
       <div className="mt-2 space-y-2 text-sm text-muted-foreground">{children}</div>
     </div>
   );
+}
+
+function ReviewItem({ icon, label, value }: { icon: React.ReactNode, label: string, value?: string | null }) {
+    if (!value) return null;
+    return (
+        <div className="flex items-center gap-2">
+            <div className="w-5">{icon}</div>
+            <span className="font-medium">{label}:</span>
+            <span>{value}</span>
+        </div>
+    )
 }
 
 export default function Step8({ goToStep }: { goToStep: (step: number) => void }) {
@@ -61,9 +89,19 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
 
           <Separator />
 
-          <ReviewSection title="Información Básica" stepIndex={1} onEdit={goToStep}>
+          <ReviewSection title="Información Básica y Contacto" stepIndex={1} onEdit={goToStep}>
             <p><strong>Nombre:</strong> {formData.businessName || 'No especificado'}</p>
             <p><strong>Descripción:</strong> {formData.description || 'No especificada'}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-4">
+                <ReviewItem icon={<Phone />} label="Teléfono" value={formData.phone} />
+                <ReviewItem icon={<Globe />} label="Sitio Web" value={formData.website} />
+                <ReviewItem icon={<WhatsappIcon />} label="WhatsApp" value={formData.whatsapp} />
+                <ReviewItem icon={<MessageSquare />} label="Telegram" value={formData.telegram} />
+                <ReviewItem icon={<Facebook />} label="Facebook" value={formData.facebook} />
+                <ReviewItem icon={<Instagram />} label="Instagram" value={formData.instagram} />
+                <ReviewItem icon={<XIcon />} label="X" value={formData.x} />
+                <ReviewItem icon={<TikTokIcon />} label="TikTok" value={formData.tiktok} />
+            </div>
           </ReviewSection>
 
           <Separator />

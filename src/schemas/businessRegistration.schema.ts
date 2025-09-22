@@ -8,7 +8,7 @@ const professionalInfoSchema = z.object({
   isPasante: z.boolean().default(false),
   institution: z.string().optional(),
   pasantiaYear: z.coerce.number().optional(),
-  isOrganization: z.boolean().default(false), // Nuevo campo
+  isOrganization: z.boolean().default(false),
 });
 
 export const businessRegistrationSchema = z.object({
@@ -18,6 +18,16 @@ export const businessRegistrationSchema = z.object({
   businessName: z.string().min(1, "El nombre del negocio es obligatorio."),
   description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
   
+  // Nuevos campos de contacto y redes
+  phone: z.string().optional(),
+  website: z.string().url("Debe ser una URL válida (ej. https://ejemplo.com)").optional().or(z.literal('')),
+  instagram: z.string().optional(),
+  facebook: z.string().optional(),
+  x: z.string().optional(),
+  tiktok: z.string().optional(),
+  whatsapp: z.string().optional(),
+  telegram: z.string().optional(),
+
   categoryId: z.string().min(1, "Debes seleccionar una categoría."),
   subcategories: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),

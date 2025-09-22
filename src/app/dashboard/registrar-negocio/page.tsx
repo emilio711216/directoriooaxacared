@@ -39,7 +39,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 const staticSteps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
-  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description'] },
+  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description', 'phone', 'website', 'instagram', 'facebook', 'x', 'tiktok', 'whatsapp', 'telegram'] },
   { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
   // Step 4 (professional info) is conditional
   { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
@@ -66,6 +66,14 @@ const RegisterBusinessFormContent = () => {
       planId: 'gratis',
       businessName: '',
       description: '',
+      phone: '',
+      website: '',
+      instagram: '',
+      facebook: '',
+      x: '',
+      tiktok: '',
+      whatsapp: '',
+      telegram: '',
       categoryId: '',
       subcategories: [],
       tags: [],

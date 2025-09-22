@@ -9,13 +9,29 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import BusinessMap from './business-map';
 import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
 import StarRating from '@/components/star-rating';
 
+const XIcon = () => (
+  <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
+    <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 7.184L18.901 1.153zm-1.653 19.57h2.608L6.892 2.593H4.032l13.216 18.13z"/>
+  </svg>
+)
+const TikTokIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
+        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-3.09.01-6.18.02-9.28.01-1.3-.02-2.6-.04-3.9-.01-.21.11-.42.31-.51.04-.02.08-.02.12-.02z"/>
+    </svg>
+)
+const WhatsappIcon = () => (
+    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.497.099-.198.05-.371-.025-.52s-.67-.816-.917-1.103c-.247-.287-.494-.248-.67.025-.174.273-.767.917-.94 1.103-.173.186-.347.297-.52.297-.172 0-.346-.05-.494-.05-1.017.025-1.875.223-2.525.867-1.125 1.125-1.625 2.7-1.625 4.35 0 2.012 1.05 3.738 2.4 5.187 1.52 1.6 3.46 2.65 5.75 3.25.61.15 1.16.223 1.65.223.67 0 1.25-.125 1.65-.25.51-.15 1.48-.625 1.8-1.25s.625-1.25.7-1.5c.075-.25.075-.475.025-.625-.05-.15-.175-.25-.375-.4z"/>
+    </svg>
+)
 
 async function getBusiness(id: string) {
   const docRef = doc(db, 'businesses', id);
@@ -39,7 +55,15 @@ async function getBusiness(id: string) {
         services: data.services || [],
         paymentMethods: data.paymentMethods || [],
         rating: mockRating, // Rating simulado
-        reviewsCount: Math.floor(mockRating * 13) // Reviews simuladas
+        reviewsCount: Math.floor(mockRating * 13), // Reviews simuladas
+        phone: data.phone || null,
+        website: data.website || null,
+        whatsapp: data.whatsapp || null,
+        telegram: data.telegram || null,
+        facebook: data.facebook || null,
+        instagram: data.instagram || null,
+        x: data.x || null,
+        tiktok: data.tiktok || null,
     };
   } else {
     return null;
@@ -54,6 +78,15 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
   }
 
   const heroImage = PlaceHolderImages.find((img) => img.id === 'business-1');
+  
+  const socialLinks = [
+    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp" },
+    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram" },
+    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook" },
+    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram" },
+    { value: business.x, href: business.x, icon: XIcon, label: "X" },
+    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok" },
+  ].filter(link => link.value);
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -169,14 +202,30 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                         <BusinessMap latitude={business.latitude} longitude={business.longitude} />
                      </div>
                     <p className="text-muted-foreground">{business.address}</p>
-                     <div className="flex items-center gap-2 text-muted-foreground">
-                        <Phone size={16} />
-                        <span>(951) 123-4567 (Simulado)</span>
-                     </div>
+                    
+                    {business.phone && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                            <Phone size={16} />
+                            <a href={`tel:${business.phone}`} className="hover:text-primary">{business.phone}</a>
+                        </div>
+                    )}
+                    {business.website && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Globe size={16} />
-                        <span>www.sitioweb.com (Simulado)</span>
+                        <a href={business.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary truncate">{business.website}</a>
                      </div>
+                    )}
+                    
+                    {socialLinks.length > 0 && (
+                        <div className="space-y-2 pt-2 border-t mt-4">
+                            {socialLinks.map(link => (
+                                <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-primary">
+                                    <link.icon />
+                                    <span>{link.label}</span>
+                                </a>
+                            ))}
+                        </div>
+                    )}
                 </CardContent>
            </Card>
         </div>
