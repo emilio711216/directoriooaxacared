@@ -14,6 +14,7 @@ import {
   Bell,
   LogOut,
   PlusCircle,
+  ExternalLink,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -185,6 +186,12 @@ export default function DashboardLayout({
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/" target="_blank">
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    <span>Ver Sitio Público</span>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem>Perfil</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
