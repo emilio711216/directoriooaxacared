@@ -53,6 +53,7 @@ const staticSteps = [
 
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
 const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
+const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
 
 const defaultValues: BusinessFormData = {
   planId: 'gratis',
@@ -75,7 +76,7 @@ const defaultValues: BusinessFormData = {
   latitude: 17.0608,
   longitude: -96.7250,
   logoUrl: '',
-  coverImageUrl: '',
+  coverImageUrl: defaultCoverImage,
   galleryImageUrls: [],
   hours: [
     { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
@@ -177,6 +178,11 @@ const BusinessFormContent = () => {
         // Assign default logo for 'gratis' plan if logoUrl is empty
         if (businessData.planId === 'gratis' && !businessData.logoUrl) {
             businessData.logoUrl = defaultGratisLogo;
+        }
+        
+        // Assign default cover if it's empty
+        if (!businessData.coverImageUrl) {
+            businessData.coverImageUrl = defaultCoverImage;
         }
 
         await addDoc(collection(db, 'businesses'), {

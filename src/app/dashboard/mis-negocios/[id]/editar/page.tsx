@@ -45,6 +45,7 @@ const staticSteps = [
 ];
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
 const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
+const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
 
 
 interface BusinessFormContentProps {
@@ -124,6 +125,11 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
         // Assign default logo for 'gratis' plan if logoUrl is empty or is the default one from a previous save
         if (businessData.planId === 'gratis' && (!businessData.logoUrl || businessData.logoUrl === defaultGratisLogo)) {
             businessData.logoUrl = defaultGratisLogo;
+        }
+        
+        // Assign default cover if it's empty
+        if (!businessData.coverImageUrl) {
+            businessData.coverImageUrl = defaultCoverImage;
         }
 
         const businessRef = doc(db, 'businesses', businessId);
@@ -239,7 +245,7 @@ function EditBusinessPage() {
                 const sanitizedData = {
                   ...data,
                   logoUrl: data.logoUrl || '',
-                  coverImageUrl: data.coverImageUrl || '',
+                  coverImageUrl: data.coverImageUrl || defaultCoverImage,
                   website: data.website || '',
                   instagram: data.instagram || '',
                   facebook: data.facebook || '',
