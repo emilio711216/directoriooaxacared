@@ -5,7 +5,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { smartSearchSuggestions } from '@/ai/dev';
+import type { SmartSearchSuggestionsOutput } from '@/ai/flows/smart-search-suggestions';
+
 
 export default function SmartSearch() {
   const [query, setQuery] = useState('');
@@ -22,7 +23,19 @@ export default function SmartSearch() {
     }
     setLoading(true);
     try {
-      const result = await smartSearchSuggestions({ query: searchQuery });
+      const response = await fetch('/api/smart-search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ query: searchQuery }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const result: SmartSearchSuggestionsOutput = await response.json();
       setSuggestions(result.suggestions || []);
     } catch (error) {
       console.error('Error fetching suggestions:', error);
