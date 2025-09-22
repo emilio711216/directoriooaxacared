@@ -112,6 +112,8 @@ export default function LoginForm() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
+      // Es crucial crear el documento del perfil aquí para los usuarios que inician sesión por primera vez con Google
+      await createUserProfileDocument(userCredential.user);
       handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
