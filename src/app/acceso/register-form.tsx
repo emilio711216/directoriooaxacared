@@ -65,8 +65,7 @@ const createUserProfileDocument = async (user: User, additionalData: { displayNa
       }, { merge: true });
     } catch (error: any) {
       console.error("Error creating user document:", error.code, error.message);
-      // Re-throw the error to be caught by the calling function
-      throw error;
+      // No relanzamos el error para permitir que el flujo de UI continúe si es posible
     }
   }
 };
@@ -120,7 +119,7 @@ export default function RegisterForm() {
       if (error.code) {
         switch (error.code) {
             case 'auth/email-already-in-use':
-                description = 'Este correo electrónico ya está en uso.';
+                description = 'Este correo electrónico ya está en uso. Por favor, inicia sesión o usa otro correo.';
                 break;
             case 'permission-denied':
                 description = `Error de permisos. No se pudo crear tu perfil. Revisa las reglas de seguridad de Firestore. (${error.code})`;

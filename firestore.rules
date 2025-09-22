@@ -1,0 +1,19 @@
+ rules_version = '2';
+ service cloud.firestore {
+   match /databases/{database}/documents {
+-    // (tus otras reglas)
++    // Perfil de usuario
++    match /users/{uid} {
++      // El propio usuario puede leer su documento
++      allow read: if request.auth != null && request.auth.uid == uid;
++
++      // Crear solo su propio doc y con uid correcto
++      allow create: if request.auth != null
++        && request.auth.uid == uid
++        && request.resource.data.uid == uid;
++
++      // Actualizar su propio doc
++      allow update: if request.auth != null && request.auth.uid == uid;
++    }
+   }
+ }
