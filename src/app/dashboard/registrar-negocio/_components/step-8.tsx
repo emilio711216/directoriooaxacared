@@ -80,6 +80,7 @@ export default function Step8({ goToStep }: { goToStep: (step: number) => void }
             <p><strong>Región:</strong> {regionLabel}</p>
             <p><strong>Municipio:</strong> {municipalityLabel}</p>
             <p><strong>Dirección:</strong> {formData.address || 'No especificada'}</p>
+            <p><strong>Coordenadas:</strong> Lat: {formData.latitude?.toFixed(4) || 'N/A'}, Lon: {formData.longitude?.toFixed(4) || 'N/A'}</p>
           </ReviewSection>
           
           <Separator />

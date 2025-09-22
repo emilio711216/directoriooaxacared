@@ -38,7 +38,7 @@ const staticSteps = [
   { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description'] },
   { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
   // Step 4 (professional info) is conditional
-  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address'] },
+  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
   { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
   { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: [] },
   { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
@@ -66,6 +66,8 @@ const RegisterBusinessFormContent = () => {
       region: '',
       municipality: '',
       address: '',
+      latitude: 17.0608,
+      longitude: -96.7250,
       hours: [
         { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
         { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },

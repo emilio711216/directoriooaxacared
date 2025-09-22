@@ -25,6 +25,9 @@ export const businessRegistrationSchema = z.object({
   municipality: z.string().min(1, "Debes seleccionar un municipio."),
   address: z.string().min(1, "La dirección es obligatoria."),
   
+  latitude: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
+  longitude: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
+
   hours: z.array(z.object({
     day: z.string(),
     isOpen: z.boolean(),

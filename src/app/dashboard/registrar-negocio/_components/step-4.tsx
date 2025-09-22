@@ -20,14 +20,34 @@ import {
 import { Input } from '@/components/ui/input';
 import { regions, municipalities } from '@/lib/data';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
+import Map, { Marker } from 'react-map-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
+import { MapPin } from 'lucide-react';
+import { useCallback, useState } from 'react';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
 export default function Step4({ goToStep }: { goToStep?: (step: number) => void }) {
-  const { control } = useFormContext<BusinessFormData>();
+  const { control, setValue, getValues } = useFormContext<BusinessFormData>();
   const selectedRegion = useWatch({ control, name: 'region' });
+  const [marker, setMarker] = useState({
+    latitude: getValues('latitude') || 17.0608,
+    longitude: getValues('longitude') || -96.725,
+  });
 
   const availableMunicipalities = selectedRegion
     ? municipalities.filter((m) => m.regionId === selectedRegion)
     : [];
+
+  const handleMapClick = useCallback((event: any) => {
+    const { lng, lat } = event.lngLat;
+    setMarker({
+        longitude: lng,
+        latitude: lat,
+    });
+    setValue('longitude', lng, { shouldValidate: true });
+    setValue('latitude', lat, { shouldValidate: true });
+  }, [setValue]);
 
   return (
     <div className="space-y-6">
@@ -110,6 +130,53 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
           </FormItem>
         )}
       />
+        
+      <div>
+        <FormLabel>Ubica tu negocio en el mapa</FormLabel>
+        <FormDescription className="mb-2">
+            Haz clic en el mapa para colocar un pin en la ubicación exacta de tu negocio.
+        </FormDescription>
+        <div className="h-96 w-full rounded-md overflow-hidden relative">
+            <Map
+                mapboxAccessToken={MAPBOX_TOKEN}
+                initialViewState={{
+                    longitude: marker.longitude,
+                    latitude: marker.latitude,
+                    zoom: 13
+                }}
+                mapStyle="mapbox://styles/mapbox/streets-v11"
+                onClick={handleMapClick}
+                style={{width: '100%', height: '100%'}}
+            >
+                <Marker longitude={marker.longitude} latitude={marker.latitude} anchor="bottom" >
+                    <MapPin className="h-8 w-8 text-primary fill-primary/70" />
+                </Marker>
+            </Map>
+        </div>
+        <div className="grid grid-cols-2 gap-4 mt-2">
+             <FormField
+                control={control}
+                name="latitude"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Latitud</FormLabel>
+                        <FormControl><Input {...field} readOnly /></FormControl>
+                    </FormItem>
+                )}
+             />
+             <FormField
+                control={control}
+                name="longitude"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Longitud</FormLabel>
+                        <FormControl><Input {...field} readOnly /></FormControl>
+                    </FormItem>
+                )}
+             />
+        </div>
+         <FormMessage>{getValues('latitude') === 0 && 'Debes seleccionar una ubicación en el mapa.'}</FormMessage>
+      </div>
     </div>
   );
 }
