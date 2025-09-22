@@ -150,8 +150,8 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
 
   const isFinalizingStep = currentStepIndex === steps.length - 1;
 
-  const stepperDisplaySteps = staticSteps.slice(0, staticSteps.length - 1); // Omit revision and finalization
-  const currentVisualStep = staticSteps.findIndex(s => s.id === steps[currentStepIndex].id);
+  const stepperDisplaySteps = steps.slice(0, steps.length - 1); // Omit finalization
+  const currentVisualStep = steps.findIndex(s => s.id === steps[currentStepIndex].id);
 
   return (
      <FormProvider {...methods}>

@@ -14,7 +14,7 @@ export default function Stepper({ steps, currentStep, goToStep }: StepperProps) 
   return (
     <nav aria-label="Progreso del formulario">
       <ol className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {steps.slice(0, -1).map((step, index) => { // Omitir el paso de confirmación
+        {steps.map((step, index) => {
           const isCompleted = index < currentStep;
           const isCurrent = index === currentStep;
           
