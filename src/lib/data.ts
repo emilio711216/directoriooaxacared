@@ -1,5 +1,6 @@
 
 import { CATEGORIAS_OAX, type Categoria } from './data/categorias-oax';
+import type { PlanId } from '@/config/plans';
 
 // Re-export Categoria type from the new file
 export type { Categoria };
@@ -511,7 +512,7 @@ export const municipalities: Municipality[] = [
   { id: 'santa_maria_guelace', name: 'Santa María Guelacé', regionId: 'valles_centrales' },
   { id: 'santiago_apostol', name: 'Santiago Apóstol', regionId: 'valles_centrales' },
   { id: 'santiago_matatlan', name: 'Santiago Matatlán', regionId: 'valles_centrales' },
-  { id: 'santiago_mina', name: 'Santiago Minas', regionId: 'valles_centrales' },
+  { id: "santiago_mina", name: "Santiago Minas", regionId: "valles_centrales" },
   { id: 'santiago_suchilquitongo', name: 'Santiago Suchilquitongo', regionId: 'valles_centrales' },
   { id: 'santiago_tenango', name: 'Santiago Tenango', regionId: 'valles_centrales' },
   { id: 'santo_domingo_albarradas', name: 'Santo Domingo Albarradas', regionId: 'valles_centrales' },
@@ -547,8 +548,11 @@ export type Business = {
   reviewsCount: number;
   regionId: string;
   municipalityId: string;
+  planId: PlanId;
+  isFeatured: boolean;
 };
 
 export const businesses: Business[] = [];
+
 
 

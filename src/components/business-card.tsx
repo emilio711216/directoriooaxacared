@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import StarRating from './star-rating';
 import type { Business } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { cn } from '@/lib/utils';
+import { Star } from 'lucide-react';
 
 type BusinessCardProps = {
   business: Business;
@@ -19,14 +21,22 @@ type BusinessCardProps = {
 export default function BusinessCard({ business }: BusinessCardProps) {
   const image = PlaceHolderImages.find((img) => img.id === business.image);
   
-  // Si no hay id, no renderizar la tarjeta o enlazar a una página de error
   if (!business.id) {
     return null;
   }
 
   return (
     <Link href={`/directorio/${business.id}`} className="group block h-full">
-      <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:-translate-y-1">
+      <Card className={cn(
+        "flex flex-col h-full overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:-translate-y-1 relative",
+        business.isFeatured && "border-primary ring-2 ring-primary/50"
+        )}>
+        {business.isFeatured && (
+           <div className="absolute top-2 -right-11 z-10 transform rotate-45 bg-primary px-10 py-1 text-xs font-bold text-primary-foreground shadow-lg flex items-center gap-1">
+              <Star className="h-3 w-3" />
+              <span>DESTACADO</span>
+           </div>
+        )}
         <CardHeader className="p-0">
           <div className="relative h-48 w-full">
             {image ? (

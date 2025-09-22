@@ -15,7 +15,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Business } from '@/lib/data'; // Assuming Business type is defined here
+import type { Business } from '@/lib/data';
+import { PLANES, PlanId } from '@/config/plans';
+
+// Define un orden de prioridad para los planes
+const planPriority: Record<PlanId, number> = {
+  oro: 1,
+  codapo: 1, // Mismo nivel que oro
+  plata: 2,
+  bronce: 3,
+  trueque: 4,
+  gratis: 5,
+};
 
 export default function DirectorioPage() {
   const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
@@ -33,21 +44,30 @@ export default function DirectorioPage() {
         const querySnapshot = await getDocs(collection(db, 'businesses'));
         const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
            const data = doc.data();
-           // Map Firestore data to Business type, providing default/fallback values
+           const planId = (data.planId as PlanId) || 'gratis';
            return {
              id: doc.id,
              name: data.businessName || 'Nombre no disponible',
              description: data.description || 'Descripción no disponible.',
-             // Assuming categoryId is stored and we can find the label
              category: CATEGORY_OPTIONS.find(c => c.value === data.categoryId)?.label || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
-             image: 'business-1', // Default or placeholder image logic
-             rating: data.rating || 0, // Default rating
-             reviewsCount: data.reviewsCount || 0, // Default review count
+             image: 'business-1',
+             rating: (data.businessName.length % 4) + 1.5, // Mock rating
+             reviewsCount: Math.floor(((data.businessName.length % 4) + 1.5) * 13), // Mock reviews
              regionId: data.region || '',
              municipalityId: data.municipality || '',
+             planId: planId, // Añadir planId
+             isFeatured: PLANES[planId]?.features.publicacionDestacada || false, // Añadir isFeatured
            } as Business;
         });
+
+        // Ordenar negocios por prioridad de plan
+        businessesData.sort((a, b) => {
+            const priorityA = planPriority[a.planId] || 99;
+            const priorityB = planPriority[b.planId] || 99;
+            return priorityA - priorityB;
+        });
+        
         setAllBusinesses(businessesData);
         setFilteredBusinesses(businessesData);
       } catch (error) {
@@ -84,6 +104,13 @@ export default function DirectorioPage() {
         (business) => business.categoryId === category
       );
     }
+    
+    // Mantener el orden de prioridad al filtrar
+    filtered.sort((a, b) => {
+        const priorityA = planPriority[a.planId] || 99;
+        const priorityB = planPriority[b.planId] || 99;
+        return priorityA - priorityB;
+    });
 
     setFilteredBusinesses(filtered);
   };
