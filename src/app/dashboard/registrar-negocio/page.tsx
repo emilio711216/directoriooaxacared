@@ -52,6 +52,7 @@ const staticSteps = [
 ];
 
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
+const defaultGratisLogo = 'https://i.imgur.com/2s42ma5.png';
 
 const defaultValues: BusinessFormData = {
   planId: 'gratis',
@@ -150,7 +151,7 @@ const BusinessFormContent = () => {
 
   const prevStep = () => {
     if (currentStepIndex > 0) {
-      setCurrentStepIndex(step => step - 1);
+      setCurrentStepIndex(step => step + 1);
     }
   };
   
@@ -171,6 +172,11 @@ const BusinessFormContent = () => {
         // Filter out professionalInfo if not needed
         if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
             delete (businessData as Partial<BusinessFormData>).professionalInfo;
+        }
+
+        // Assign default logo for 'gratis' plan if logoUrl is empty
+        if (businessData.planId === 'gratis' && !businessData.logoUrl) {
+            businessData.logoUrl = defaultGratisLogo;
         }
 
         await addDoc(collection(db, 'businesses'), {

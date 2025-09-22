@@ -11,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
   CardFooter,
-  CardDescription,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -45,6 +44,7 @@ const staticSteps = [
   { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
 ];
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
+const defaultGratisLogo = 'https://i.imgur.com/2s42ma5.png';
 
 
 interface BusinessFormContentProps {
@@ -66,7 +66,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
     defaultValues: initialData || undefined
   });
 
-  const { trigger, handleSubmit, control, reset } = methods;
+  const { trigger, handleSubmit, reset } = methods;
 
   useEffect(() => {
     if (initialData) {
@@ -119,6 +119,11 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
         const businessData: Partial<BusinessFormData> = { ...data };
         if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
             delete businessData.professionalInfo;
+        }
+
+        // Assign default logo for 'gratis' plan if logoUrl is empty or is the default one from a previous save
+        if (businessData.planId === 'gratis' && (!businessData.logoUrl || businessData.logoUrl === defaultGratisLogo)) {
+            businessData.logoUrl = defaultGratisLogo;
         }
 
         const businessRef = doc(db, 'businesses', businessId);
