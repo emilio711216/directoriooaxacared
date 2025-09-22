@@ -15,6 +15,7 @@ import {
   LogOut,
   PlusCircle,
   ExternalLink,
+  BookMarked,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -89,6 +90,14 @@ export default function DashboardLayout({
                 <Link href="/dashboard/registrar-negocio">
                   <PlusCircle />
                   <span>Registrar Negocio</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Mis Negocios">
+                <Link href="/dashboard/mis-negocios">
+                  <BookMarked />
+                  <span>Mis Negocios</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
