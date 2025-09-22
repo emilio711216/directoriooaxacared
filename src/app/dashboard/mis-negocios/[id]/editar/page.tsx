@@ -44,7 +44,7 @@ const staticSteps = [
   { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
 ];
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
-const defaultGratisLogo = 'https://i.imgur.com/2s42ma5.png';
+const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
 
 
 interface BusinessFormContentProps {

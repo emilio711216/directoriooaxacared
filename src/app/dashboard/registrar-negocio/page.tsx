@@ -52,7 +52,7 @@ const staticSteps = [
 ];
 
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
-const defaultGratisLogo = 'https://i.imgur.com/2s42ma5.png';
+const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
 
 const defaultValues: BusinessFormData = {
   planId: 'gratis',
@@ -151,7 +151,7 @@ const BusinessFormContent = () => {
 
   const prevStep = () => {
     if (currentStepIndex > 0) {
-      setCurrentStepIndex(step => step + 1);
+      setCurrentStepIndex(step => step - 1);
     }
   };
   
