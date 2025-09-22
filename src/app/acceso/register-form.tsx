@@ -88,7 +88,7 @@ export default function RegisterForm() {
     },
   });
   
-  const handleSuccess = async (user: User) => {
+  const handleSuccess = (user: User) => {
     toast({
       title: 'Registro Exitoso',
       description: '¡Tu cuenta ha sido creada con éxito!',
@@ -106,13 +106,12 @@ export default function RegisterForm() {
       );
       
       const user = userCredential.user;
-      if (user) {
-        await updateProfile(user, { displayName: values.name });
-        // Es crucial crear el documento ANTES de la redirección
-        await createUserProfileDocument(user, { displayName: values.name });
-      }
+      
+      await updateProfile(user, { displayName: values.name });
+      // Es crucial crear el documento ANTES de la redirección
+      await createUserProfileDocument(user, { displayName: values.name });
 
-      await handleSuccess(user);
+      handleSuccess(user);
 
     } catch (error: any) {
       console.error(error);
@@ -136,7 +135,7 @@ export default function RegisterForm() {
       const userCredential = await signInWithPopup(auth, provider);
       // Es crucial crear el documento ANTES de la redirección
       await createUserProfileDocument(userCredential.user);
-      await handleSuccess(userCredential.user);
+      handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
       toast({

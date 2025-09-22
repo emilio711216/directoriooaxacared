@@ -76,9 +76,7 @@ export default function LoginForm() {
     },
   });
 
-  const handleSuccess = async (user: User) => {
-    // Se asegura de que el perfil exista ANTES de redirigir
-    await createUserProfileDocument(user);
+  const handleSuccess = (user: User) => {
     toast({
       title: 'Inicio de Sesión Exitoso',
       description: '¡Bienvenido de nuevo!',
@@ -90,7 +88,9 @@ export default function LoginForm() {
     setLoading(true);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-      await handleSuccess(userCredential.user);
+      // Se asegura de que el perfil exista ANTES de redirigir
+      await createUserProfileDocument(userCredential.user);
+      handleSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);
       toast({
@@ -111,7 +111,9 @@ export default function LoginForm() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
-      await handleSuccess(userCredential.user);
+      // Se asegura de que el perfil exista ANTES de redirigir
+      await createUserProfileDocument(userCredential.user);
+      handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
       toast({
