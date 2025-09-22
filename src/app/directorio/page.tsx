@@ -57,8 +57,8 @@ export default function DirectorioPage() {
              reviewsCount: Math.floor(((data.businessName.length % 4) + 1.5) * 13), // Mock reviews
              regionId: data.region || '',
              municipalityId: data.municipality || '',
-             planId: planId, // Añadir planId
-             isFeatured: PLANES[planId]?.features.publicacionDestacada || false, // Añadir isFeatured
+             planId: planId,
+             isFeatured: PLANES[planId]?.features.publicacionDestacada || false,
              latitude: data.latitude || 0,
              longitude: data.longitude || 0,
            } as Business;
@@ -230,4 +230,3 @@ export default function DirectorioPage() {
     </div>
   );
 }
-
