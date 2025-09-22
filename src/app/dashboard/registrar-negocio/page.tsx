@@ -2,8 +2,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useForm, FormProvider, useWatch } from 'react-hook-form';
+import { useSearchParams, useRouter, useParams } from 'next/navigation';
+import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Card,
@@ -34,7 +34,7 @@ import { PLANES } from '@/config/plans';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, updateDoc, getDoc } from 'firebase/firestore';
 
 
 const staticSteps = [
@@ -53,68 +53,88 @@ const staticSteps = [
 
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
 
-const RegisterBusinessFormContent = () => {
+const defaultValues: BusinessFormData = {
+  planId: 'gratis',
+  businessName: '',
+  description: '',
+  phone: '',
+  website: '',
+  instagram: '',
+  facebook: '',
+  x: '',
+  tiktok: '',
+  whatsapp: '',
+  telegram: '',
+  categoryId: '',
+  subcategories: [],
+  tags: [],
+  region: '',
+  municipality: '',
+  address: '',
+  latitude: 17.0608,
+  longitude: -96.7250,
+  hours: [
+    { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Jueves', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Viernes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Sábado', isOpen: false, open: '', close: '' },
+    { day: 'Domingo', isOpen: false, open: '', close: '' },
+  ],
+  services: [],
+  paymentMethods: [],
+  professionalInfo: {
+    cedula: '',
+    isPasante: false,
+    institution: '',
+    pasantiaYear: undefined,
+    isOrganization: false,
+  },
+  termsAccepted: false,
+};
+
+
+interface BusinessFormContentProps {
+    mode: 'create' | 'edit';
+    initialData?: BusinessFormData;
+    businessId?: string;
+}
+
+
+const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ mode, initialData, businessId }) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const router = useRouter();
   
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
     mode: 'onTouched',
-    defaultValues: {
-      planId: 'gratis',
-      businessName: '',
-      description: '',
-      phone: '',
-      website: '',
-      instagram: '',
-      facebook: '',
-      x: '',
-      tiktok: '',
-      whatsapp: '',
-      telegram: '',
-      categoryId: '',
-      subcategories: [],
-      tags: [],
-      region: '',
-      municipality: '',
-      address: '',
-      latitude: 17.0608,
-      longitude: -96.7250,
-      hours: [
-        { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
-        { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
-        { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
-        { day: 'Jueves', isOpen: true, open: '09:00', close: '18:00' },
-        { day: 'Viernes', isOpen: true, open: '09:00', close: '18:00' },
-        { day: 'Sábado', isOpen: false, open: '', close: '' },
-        { day: 'Domingo', isOpen: false, open: '', close: '' },
-      ],
-      services: [],
-      paymentMethods: [],
-      professionalInfo: {
-        cedula: '',
-        isPasante: false,
-        institution: '',
-        pasantiaYear: undefined,
-      },
-      termsAccepted: false,
-    },
+    defaultValues: initialData || defaultValues,
   });
 
-  const { trigger, handleSubmit, control } = methods;
+  const { trigger, handleSubmit, control, reset } = methods;
 
-  // Set initial plan from URL params
+  // Set initial plan from URL params in create mode
   const searchParams = useSearchParams();
   useEffect(() => {
-    const planFromUrl = searchParams.get('plan') as PlanId;
-    if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
-      methods.setValue('planId', planFromUrl);
+    if (mode === 'create') {
+        const planFromUrl = searchParams.get('plan') as PlanId;
+        if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
+            methods.setValue('planId', planFromUrl);
+        }
     }
-  }, [searchParams, methods]);
+  }, [searchParams, methods, mode]);
 
-  const categoryId = useWatch({ control, name: 'categoryId' });
+  useEffect(() => {
+    if (initialData) {
+        reset(initialData);
+    }
+  }, [initialData, reset]);
+
+  const categoryId = methods.watch('categoryId');
   const showProfessionalStep = REQUIRES_PROFESSIONAL_INFO.includes(categoryId);
 
   const steps = React.useMemo(() => {
@@ -163,18 +183,28 @@ const RegisterBusinessFormContent = () => {
             delete (businessData as Partial<BusinessFormData>).professionalInfo;
         }
 
-        await addDoc(collection(db, 'businesses'), {
-            ...businessData,
-            ownerId: user.uid,
-            createdAt: serverTimestamp(),
-            status: 'pending_review', // O 'active' para planes gratis
-        });
-        
-        toast({
-            title: '¡Negocio Registrado!',
-            description: 'Tus datos han sido guardados y están pendientes de revisión.',
-        });
-        nextStep(); // Advance to confirmation step
+        if (mode === 'edit' && businessId) {
+            const businessRef = doc(db, 'businesses', businessId);
+            await updateDoc(businessRef, businessData);
+            toast({
+                title: '¡Negocio Actualizado!',
+                description: 'Los cambios han sido guardados correctamente.',
+            });
+            router.push(`/dashboard/mis-negocios/${businessId}`);
+
+        } else {
+            await addDoc(collection(db, 'businesses'), {
+                ...businessData,
+                ownerId: user.uid,
+                createdAt: serverTimestamp(),
+                status: 'pending_review',
+            });
+            toast({
+                title: '¡Negocio Registrado!',
+                description: 'Tus datos han sido guardados y están pendientes de revisión.',
+            });
+            nextStep(); // Advance to confirmation step
+        }
 
     } catch (error) {
         console.error('Error saving business:', error);
@@ -198,16 +228,14 @@ const RegisterBusinessFormContent = () => {
   const isFinalizingStep = currentStepIndex === steps.length - 2;
   const isConfirmationStep = currentStepIndex === steps.length - 1;
 
-  // The stepper UI should not show the conditional step to avoid confusion
   const stepperDisplaySteps = staticSteps.slice(0, staticSteps.length - 1);
-  // Find current "visual" step for the stepper
   const currentVisualStep = staticSteps.findIndex(s => s.id === steps[currentStepIndex].id);
 
   return (
      <FormProvider {...methods}>
       <Card className="w-full max-w-4xl mx-auto">
         <CardHeader>
-          <CardTitle>Registra tu Negocio</CardTitle>
+          <CardTitle>{mode === 'create' ? 'Registra tu Negocio' : 'Editar Negocio'}</CardTitle>
           {!isConfirmationStep ? (
             <div className="mt-4">
                <Stepper steps={stepperDisplaySteps} currentStep={currentVisualStep >= 0 ? currentVisualStep : currentStepIndex} goToStep={handleGoToStep} />
@@ -229,7 +257,7 @@ const RegisterBusinessFormContent = () => {
               {isFinalizingStep ? (
                  <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Finalizar y Confirmar
+                    {mode === 'create' ? 'Finalizar y Confirmar' : 'Guardar Cambios'}
                  </Button>
               ) : (
                  <Button type="button" onClick={nextStep}>
@@ -240,7 +268,10 @@ const RegisterBusinessFormContent = () => {
           )}
 
            {isConfirmationStep && (
-            <CardFooter className="flex justify-end">
+            <CardFooter className="flex justify-end gap-2">
+               <Button type="button" asChild variant="outline">
+                  <Link href="/dashboard/mis-negocios">Ver mis negocios</Link>
+               </Button>
                <Button type="button" onClick={() => {
                 methods.reset();
                 setCurrentStepIndex(0)
@@ -277,7 +308,7 @@ function AuthWrapper() {
     );
   }
 
-  return <RegisterBusinessFormContent />;
+  return <BusinessFormContent mode="create" />;
 }
 
 export default function RegisterBusinessPage() {

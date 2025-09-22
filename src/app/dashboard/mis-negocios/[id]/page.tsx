@@ -10,9 +10,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Edit } from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function ManageBusinessPage({ params }: { params: { id: string } }) {
   const [business, setBusiness] = useState<DocumentData | null>(null);
@@ -73,6 +76,14 @@ export default function ManageBusinessPage({ params }: { params: { id: string } 
         <CardContent>
           <p>Próximamente: Opciones para cambiar de plan y más.</p>
         </CardContent>
+         <CardFooter>
+          <Button asChild>
+            <Link href={`/dashboard/mis-negocios/${business.id}/editar`}>
+              <Edit className="mr-2 h-4 w-4" />
+              Editar Información
+            </Link>
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   );
