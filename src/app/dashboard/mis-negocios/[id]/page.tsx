@@ -23,6 +23,7 @@ import {
   CalendarPlus,
   Ticket,
   Briefcase,
+  CalendarDays,
 } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -116,6 +117,13 @@ export default function ManageBusinessPage() {
           href: '/planes',
           disabled: false,
           tooltip: 'Explora otros planes y mejora tu visibilidad.'
+      },
+      { 
+          label: 'Calendario', 
+          icon: CalendarDays,
+          href: '#',
+          disabled: !plan.features.calendario,
+          tooltip: 'Gestiona tus citas y eventos. Mejora tu plan para habilitar.'
       },
       { 
           label: 'Publicar Evento', 
