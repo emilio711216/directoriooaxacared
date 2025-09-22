@@ -48,7 +48,7 @@ const createUserProfileDocument = async (user: User) => {
         uid: user.uid,
         email,
         displayName,
-        photoURL,
+        photoURL: photoURL || null,
         roles: ['user'], // Rol inicial por defecto
         createdAt: serverTimestamp(),
       });
@@ -76,22 +76,21 @@ export default function LoginForm() {
     },
   });
 
-  const handleSuccess = (user: User) => {
+  const handleSuccess = async (user: User) => {
+    // Se asegura de que el perfil exista ANTES de redirigir
+    await createUserProfileDocument(user);
     toast({
       title: 'Inicio de Sesión Exitoso',
       description: '¡Bienvenido de nuevo!',
     });
-    // Se asegura de que el perfil exista, especialmente para inicios de sesión con Google
-    createUserProfileDocument(user).then(() => {
-        router.push(decodeURIComponent(redirectUrl));
-    });
+    router.push(decodeURIComponent(redirectUrl));
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-      handleSuccess(userCredential.user);
+      await handleSuccess(userCredential.user);
     } catch (error: any) {
       console.error(error);
       toast({
@@ -112,9 +111,7 @@ export default function LoginForm() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
-      // Es crucial crear el documento del perfil aquí para los usuarios que inician sesión por primera vez con Google
-      await createUserProfileDocument(userCredential.user);
-      handleSuccess(userCredential.user);
+      await handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
       toast({

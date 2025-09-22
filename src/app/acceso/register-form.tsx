@@ -59,7 +59,7 @@ const createUserProfileDocument = async (user: User, additionalData: { displayNa
         uid: user.uid,
         email,
         displayName,
-        photoURL,
+        photoURL: photoURL || null,
         roles: ['user'], // Rol inicial por defecto
         createdAt: serverTimestamp(),
       });
@@ -88,12 +88,11 @@ export default function RegisterForm() {
     },
   });
   
-  const handleSuccess = (user: User) => {
+  const handleSuccess = async (user: User) => {
     toast({
       title: 'Registro Exitoso',
       description: '¡Tu cuenta ha sido creada con éxito!',
     });
-     // La creación del documento se hace en onSubmit o handleGoogleSignIn
     router.push(decodeURIComponent(redirectUrl));
   };
 
@@ -109,10 +108,11 @@ export default function RegisterForm() {
       const user = userCredential.user;
       if (user) {
         await updateProfile(user, { displayName: values.name });
+        // Es crucial crear el documento ANTES de la redirección
         await createUserProfileDocument(user, { displayName: values.name });
       }
 
-      handleSuccess(user);
+      await handleSuccess(user);
 
     } catch (error: any) {
       console.error(error);
@@ -134,8 +134,9 @@ export default function RegisterForm() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
+      // Es crucial crear el documento ANTES de la redirección
       await createUserProfileDocument(userCredential.user);
-      handleSuccess(userCredential.user);
+      await handleSuccess(userCredential.user);
     } catch (error) {
       console.error(error);
       toast({
