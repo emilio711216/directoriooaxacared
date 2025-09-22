@@ -153,7 +153,10 @@ export default function ManageBusinessPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Panel de Control: {business.businessName}</CardTitle>
+              <div className="flex items-center gap-4">
+                <CardTitle>Panel de Control: {business.businessName}</CardTitle>
+                <Badge variant="secondary" className="text-sm">{plan.nombre}</Badge>
+              </div>
               <CardDescription>
                 Aquí podrás editar la información, cambiar de plan y ver las
                 estadísticas de tu negocio.
