@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,7 +23,7 @@ import {
   signInWithPopup,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -45,6 +46,9 @@ const formSchema = z
 export default function RegisterForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get('redirect') || '/dashboard';
+
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -57,6 +61,14 @@ export default function RegisterForm() {
       confirmPassword: '',
     },
   });
+  
+  const handleSuccess = () => {
+    toast({
+      title: 'Registro Exitoso',
+      description: '¡Tu cuenta ha sido creada con éxito!',
+    });
+    router.push(redirectUrl);
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
@@ -71,11 +83,7 @@ export default function RegisterForm() {
           displayName: values.name,
         });
       }
-      toast({
-        title: 'Registro Exitoso',
-        description: '¡Tu cuenta ha sido creada con éxito!',
-      });
-      router.push('/dashboard');
+      handleSuccess();
     } catch (error: any) {
       console.error(error);
       toast({
@@ -96,11 +104,7 @@ export default function RegisterForm() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      toast({
-        title: 'Registro con Google Exitoso',
-        description: '¡Bienvenido!',
-      });
-      router.push('/dashboard');
+      handleSuccess();
     } catch (error) {
       console.error(error);
       toast({

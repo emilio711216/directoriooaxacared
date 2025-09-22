@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,7 +22,7 @@ import {
   signInWithPopup,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -35,6 +36,9 @@ const formSchema = z.object({
 export default function LoginForm() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectUrl = searchParams.get('redirect') || '/dashboard';
+
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -46,15 +50,19 @@ export default function LoginForm() {
     },
   });
 
+  const handleSuccess = () => {
+    toast({
+      title: 'Inicio de Sesión Exitoso',
+      description: '¡Bienvenido de nuevo!',
+    });
+    router.push(redirectUrl);
+  };
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
-      toast({
-        title: 'Inicio de Sesión Exitoso',
-        description: '¡Bienvenido de nuevo!',
-      });
-      router.push('/dashboard');
+      handleSuccess();
     } catch (error: any) {
       console.error(error);
       toast({
@@ -75,11 +83,7 @@ export default function LoginForm() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      toast({
-        title: 'Inicio de Sesión con Google Exitoso',
-        description: '¡Bienvenido!',
-      });
-      router.push('/dashboard');
+      handleSuccess();
     } catch (error) {
       console.error(error);
       toast({

@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useForm, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -31,7 +31,9 @@ import Step9 from './_components/step-9';
 import Step10 from './_components/step-10';
 import type { PlanId } from '@/config/plans';
 import { PLANES } from '@/config/plans';
-import React from 'react';
+import { useAuth } from '@/contexts/auth-context';
+import { Loader2 } from 'lucide-react';
+
 
 const staticSteps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
@@ -93,7 +95,7 @@ const RegisterBusinessFormContent = () => {
 
   // Set initial plan from URL params
   const searchParams = useSearchParams();
-  React.useEffect(() => {
+  useEffect(() => {
     const planFromUrl = searchParams.get('plan') as PlanId;
     if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
       methods.setValue('planId', planFromUrl);
@@ -210,10 +212,38 @@ const RegisterBusinessFormContent = () => {
 }
 
 
+function AuthWrapper() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      const plan = searchParams.get('plan');
+      const redirectUrl = plan ? `/acceso?plan=${plan}&redirect=/dashboard/registrar-negocio` : `/acceso?redirect=/dashboard/registrar-negocio`;
+      router.push(redirectUrl);
+    }
+  }, [user, loading, router, searchParams]);
+
+  if (loading || !user) {
+    return (
+      <div className="flex h-96 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return <RegisterBusinessFormContent />;
+}
+
 export default function RegisterBusinessPage() {
   return (
-    <React.Suspense fallback={<div>Cargando...</div>}>
-      <RegisterBusinessFormContent />
+    <React.Suspense fallback={
+        <div className="flex h-96 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    }>
+      <AuthWrapper />
     </React.Suspense>
   )
 }
