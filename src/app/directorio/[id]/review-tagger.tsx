@@ -66,6 +66,7 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
         title: 'Inicia Sesión',
         description: 'Debes iniciar sesión para dejar tu opinión.',
         variant: 'destructive',
+        action: <Button asChild><Link href="/acceso">Iniciar Sesión</Link></Button>
       });
       return;
     }
@@ -111,9 +112,9 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
 
   if (loading) {
     return (
-      <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-8 w-32" />
+          <Skeleton key={i} className="h-10 w-32 rounded-full" />
         ))}
       </div>
     );
@@ -121,10 +122,10 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
 
   if (!user) {
     return (
-      <div className="text-center p-4 border-2 border-dashed rounded-lg">
+      <div className="text-center p-4 border-2 border-dashed rounded-lg bg-secondary/30">
         <p className="text-muted-foreground">
           ¿Te gustó este lugar?{' '}
-          <Link href="/acceso" className="font-bold text-primary hover:underline">
+          <Link href={`/acceso?redirect=/directorio/${businessId}`} className="font-bold text-primary hover:underline">
             Inicia sesión
           </Link>{' '}
           para dejar tu opinión.
@@ -141,19 +142,19 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
         return (
           <Button
             key={tag.id}
-            variant={isSelected ? 'secondary' : 'outline'}
+            variant={isSelected ? 'default' : 'outline'}
             size="sm"
             onClick={() => handleTagClick(tag)}
             disabled={isPending}
             className={cn(
-                "h-auto transition-all",
-                isSelected && "ring-2 ring-primary"
+                "h-auto rounded-full transition-all px-4 py-2",
+                isSelected && "ring-2 ring-primary/80 shadow-lg"
             )}
           >
             <span className="mr-2 text-lg">{tag.icon}</span>
             <span className="font-semibold">{tag.label}</span>
             {count > 0 && (
-              <Badge variant={isSelected ? "default" : "secondary"} className="ml-2">
+              <Badge variant={isSelected ? "secondary" : "default"} className="ml-2 rounded-full">
                 {count}
               </Badge>
             )}

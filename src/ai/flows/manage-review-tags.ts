@@ -18,6 +18,7 @@ import {
   deleteDoc,
   setDoc,
   serverTimestamp,
+  getDoc,
 } from 'firebase/firestore';
 
 // Schemas
