@@ -68,7 +68,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
     limites: {
         maxSubcategorias: 2,
         maxTags: 2,
-        maxServicios: 5,
+        maxServicios: 2,
         maxGallery: 1,
         calendario: false,
         destacado: false,
@@ -101,7 +101,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
      limites: {
         maxSubcategorias: 3,
         maxTags: 3,
-        maxServicios: 10,
+        maxServicios: 3,
         maxGallery: 3,
         calendario: false,
         destacado: false,
@@ -134,7 +134,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
      limites: {
         maxSubcategorias: 4,
         maxTags: 4,
-        maxServicios: 15,
+        maxServicios: 4,
         maxGallery: 6,
         calendario: true,
         destacado: true,
@@ -167,7 +167,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
      limites: {
         maxSubcategorias: 5,
         maxTags: 5,
-        maxServicios: 20,
+        maxServicios: 5,
         maxGallery: 10,
         calendario: true,
         destacado: true,
@@ -200,7 +200,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
      limites: {
         maxSubcategorias: 3,
         maxTags: 3,
-        maxServicios: 10,
+        maxServicios: 3,
         maxGallery: 4,
         calendario: false,
         destacado: false,
@@ -233,7 +233,7 @@ export const PLANES: Record<PlanId, PlanDef> = {
     limites: {
         maxSubcategorias: 5,
         maxTags: 5,
-        maxServicios: 20,
+        maxServicios: 5,
         maxGallery: 10,
         calendario: true,
         destacado: true,
