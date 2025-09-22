@@ -19,7 +19,7 @@ type BusinessCardProps = {
 export default function BusinessCard({ business }: BusinessCardProps) {
   const image = PlaceHolderImages.find((img) => img.id === business.image);
   return (
-    <Link href="#" className="group block">
+    <Link href={`/directorio/${business.id}`} className="group block">
       <Card className="overflow-hidden transition-all duration-300 group-hover:shadow-xl group-hover:-translate-y-1">
         <CardHeader className="p-0">
           <div className="relative h-48 w-full">

@@ -103,7 +103,7 @@ export default function DirectorioPage() {
   const availableMunicipalities =
     selectedRegion && selectedRegion !== 'all'
       ? municipalities.filter((m) => m.regionId === selectedRegion)
-      : municipalities;
+      : [];
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -132,7 +132,7 @@ export default function DirectorioPage() {
         <Select
           value={selectedMunicipality}
           onValueChange={handleMunicipalityChange}
-          disabled={selectedRegion === 'all'}
+          disabled={!availableMunicipalities.length}
         >
           <SelectTrigger>
             <SelectValue placeholder="Todos los municipios" />
