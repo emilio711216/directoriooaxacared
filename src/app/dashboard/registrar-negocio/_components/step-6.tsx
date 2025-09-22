@@ -44,6 +44,44 @@ function ImagePreview({ url }: { url: string }) {
     )
 }
 
+function GalleryImageItem({ index, onRemove }: { index: number; onRemove: (index: number) => void }) {
+  const { control } = useFormContext<BusinessFormData>();
+  const imageUrl = useWatch({ control, name: `galleryImageUrls.${index}.url` });
+
+  return (
+    <div className="flex items-start gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow items-start">
+            <FormField
+                control={control}
+                name={`galleryImageUrls.${index}.url`}
+                render={({ field: formField }) => (
+                    <FormItem>
+                    <FormLabel className="sr-only">URL de Imagen {index + 1}</FormLabel>
+                    <FormControl>
+                        <Input placeholder={`URL de la imagen ${index + 1}`} {...formField} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <ImagePreview url={imageUrl} />
+        </div>
+
+        <Button
+            type="button"
+            variant="destructive"
+            size="icon"
+            onClick={() => onRemove(index)}
+            className="mt-1"
+            aria-label={`Quitar imagen ${index + 1}`}
+        >
+            <Trash2 className="h-4 w-4" />
+        </Button>
+    </div>
+  );
+}
+
+
 export default function Step6() {
   const { control } = useFormContext<BusinessFormData>();
   const { fields, append, remove } = useFieldArray({
@@ -113,40 +151,9 @@ export default function Step6() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            {fields.map((field, index) => {
-                 const imageUrl = useWatch({ control, name: `galleryImageUrls.${index}.url`});
-                 return (
-                    <div key={field.id} className="flex items-start gap-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow items-start">
-                            <FormField
-                                control={control}
-                                name={`galleryImageUrls.${index}.url`}
-                                render={({ field: formField }) => (
-                                    <FormItem>
-                                    <FormLabel className="sr-only">URL de Imagen {index + 1}</FormLabel>
-                                    <FormControl>
-                                        <Input placeholder={`URL de la imagen ${index + 1}`} {...formField} />
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <ImagePreview url={imageUrl} />
-                        </div>
-
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            size="icon"
-                            onClick={() => remove(index)}
-                            className="mt-1"
-                            aria-label={`Quitar imagen ${index + 1}`}
-                        >
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </div>
-                )
-            })}
+            {fields.map((field, index) => (
+              <GalleryImageItem key={field.id} index={index} onRemove={remove} />
+            ))}
             <Button
                 type="button"
                 variant="outline"
