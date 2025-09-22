@@ -15,19 +15,6 @@ export type Municipality = {
   regionId: string;
 };
 
-export type Business = {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  categoryId: string;
-  image: string;
-  rating: number;
-  reviewsCount: number;
-  regionId: string;
-  municipalityId: string;
-};
-
 export const regions: Region[] = [
   { id: 'canada', name: 'Cañada' },
   { id: 'costa', name: 'Costa' },
@@ -87,6 +74,7 @@ export const municipalities: Municipality[] = [
   { "id": "valerio_trujano", "name": "Valerio Trujano", "regionId": "canada" },
   // Costa
   { "id": "candelaria_loxicha", "name": "Candelaria Loxicha", "regionId": "costa" },
+  { "id": "constancia_del_rosario", "name": "Constancia del Rosario", "regionId": "costa" },
   { "id": "heroica_ciudad_de_jamiltepec", "name": "Heroica Ciudad de Jamiltepec", "regionId": "costa" },
   { "id": "mesones_hidalgo", "name": "Mesones Hidalgo", "regionId": "costa" },
   { "id": "pinotepa_de_don_luis", "name": "Pinotepa de Don Luis", "regionId": "costa" },
@@ -357,10 +345,58 @@ export const municipalities: Municipality[] = [
   { "id": "tuxtepec", "name": "Tuxtepec", "regionId": "papaloapan" },
   { "id": "valle_nacional", "name": "Valle Nacional", "regionId": "papaloapan" },
   // Sierra Norte
-  { id: 'ixtepeji', name: 'Santa Catarina Ixtepeji', regionId: 'sierra_norte' },
-  { id: 'ixtlan', name: 'Ixtlán de Juárez', regionId: 'sierra_norte' },
-  { id: 'villa_alta', name: 'Villa Talea de Castro', regionId: 'sierra_norte' },
-  { id: 'zacatepec', name: 'Mixistlán de la Reforma', regionId: 'sierra_norte' },
+  { "id": "abjones", "name": "Abejones", "regionId": "sierra_norte" },
+  { "id": "asuncion_cacalotepec", "name": "Asunción Cacalotepec", "regionId": "sierra_norte" },
+  { "id": "capulalpam_de_mendez", "name": "Capulálpam de Méndez", "regionId": "sierra_norte" },
+  { "id": "guelatao_de_juarez", "name": "Guelatao de Juárez", "regionId": "sierra_norte" },
+  { "id": "ixtlan_de_juarez", "name": "Ixtlán de Juárez", "regionId": "sierra_norte" },
+  { "id": "mixistlan_de_la_reforma", "name": "Mixistlán de la Reforma", "regionId": "sierra_norte" },
+  { "id": "natividad", "name": "Natividad", "regionId": "sierra_norte" },
+  { "id": "nuevo_zoquiapam", "name": "Nuevo Zquiápam", "regionId": "sierra_norte" },
+  { "id": "san_andres_solaga", "name": "San Andrés Solaga", "regionId": "sierra_norte" },
+  { "id": "san_andres_yaa", "name": "San Andrés Yaá", "regionId": "sierra_norte" },
+  { "id": "san_baltazar_yatzachi_el_bajo", "name": "San Baltazar Yatzachi el Bajo", "regionId": "sierra_norte" },
+  { "id": "san_bartolome_zoogocho", "name": "San Bartolomé Zoogocho", "regionId": "sierra_norte" },
+  { "id": "san_cristobal_lachirioag", "name": "San Cristóbal Lachirioag", "regionId": "sierra_norte" },
+  { "id": "san_francisco_cajonos", "name": "San Francisco Cajonos", "regionId": "sierra_norte" },
+  { "id": "san_ildefonso_villa_alta", "name": "San Ildefonso Villa Alta", "regionId": "sierra_norte" },
+  { "id": "san_juan_atepec", "name": "San Juan Atepec", "regionId": "sierra_norte" },
+  { "id": "san_juan_chicomezuchil", "name": "San Juan Chicomezúchil", "regionId": "sierra_norte" },
+  { "id": "san_juan_evangelista_analco", "name": "San Juan Evangelista Analco", "regionId": "sierra_norte" },
+  { "id": "san_juan_juquila_vijanos", "name": "San Juan Juquila Vijanos", "regionId": "sierra_norte" },
+  { "id": "san_juan_petlapa", "name": "San Juan Petlapa", "regionId": "sierra_norte" },
+  { "id": "san_juan_quiotepec", "name": "San Juan Quiotepec", "regionId": "sierra_norte" },
+  { "id": "san_juan_tabaa", "name": "San Juan Tabaá", "regionId": "sierra_norte" },
+  { "id": "san_juan_yaee", "name": "San Juan Yaeé", "regionId": "sierra_norte" },
+  { "id": "san_juan_yatzona", "name": "San Juan Yatzona", "regionId": "sierra_norte" },
+  { "id": "san_mateo_cajonos", "name": "San Mateo Cajonos", "regionId": "sierra_norte" },
+  { "id": "san_melchor_betaza", "name": "San Melchor Betaza", "regionId": "sierra_norte" },
+  { "id": "san_miguel_aloapam", "name": "San Miguel Aloápam", "regionId": "sierra_norte" },
+  { "id": "san_miguel_amatlan", "name": "San Miguel Amatlán", "regionId": "sierra_norte" },
+  { "id": "san_miguel_del_rio", "name": "San Miguel del Río", "regionId": "sierra_norte" },
+  { "id": "san_miguel_quetzaltepec", "name": "San Miguel Quetzaltepec", "regionId": "sierra_norte" },
+  { "id": "san_miguel_yotao", "name": "San Miguel Yotao", "regionId": "sierra_norte" },
+  { "id": "san_pablo_macuiltianguis", "name": "San Pablo Macuiltianguis", "regionId": "sierra_norte" },
+  { "id": "san_pablo_yaganiza", "name": "San Pablo Yaganiza", "regionId": "sierra_norte" },
+  { "id": "san_pedro_cajonos", "name": "San Pedro Cajonos", "regionId": "sierra_norte" },
+  { "id": "san_pedro_yaneri", "name": "San Pedro Yaneri", "regionId": "sierra_norte" },
+  { "id": "san_pedro_yolox", "name": "San Pedro Yólox", "regionId": "sierra_norte" },
+  { "id": "santa_ana_yareni", "name": "Santa Ana Yareni", "regionId": "sierra_norte" },
+  { "id": "santa_catarina_lachatao", "name": "Santa Catarina Lachatao", "regionId": "sierra_norte" },
+  { "id": "santa_maria_jaltianguis", "name": "Santa María Jaltianguis", "regionId": "sierra_norte" },
+  { "id": "santa_maria_temaxcalapa", "name": "Santa María Temaxcalapa", "regionId": "sierra_norte" },
+  { "id": "santa_maria_tepantzol", "name": "Santa María Tepantzol", "regionId": "sierra_norte" },
+  { "id": "santa_maria_yalina", "name": "Santa María Yalina", "regionId": "sierra_norte" },
+  { "id": "santiago_atitlan", "name": "Santiago Atitlán", "regionId": "sierra_norte" },
+  { "id": "santiago_comaltepec", "name": "Santiago Comaltepec", "regionId": "sierra_norte" },
+  { "id": "santiago_lalopa", "name": "Santiago Lalopa", "regionId": "sierra_norte" },
+  { "id": "santiago_laxopa", "name": "Santiago Laxopa", "regionId": "sierra_norte" },
+  { "id": "santiago_xacacutepec", "name": "Santiago Xiacuí", "regionId": "sierra_norte" },
+  { "id": "santiago_zacatepec", "name": "Santiago Zacatepec", "regionId": "sierra_norte" },
+  { "id": "santo_domingo_roayaga", "name": "Santo Domingo Roayaga", "regionId": "sierra_norte" },
+  { "id": "santo_domingo_xagacia", "name": "Santo Domingo Xagacía", "regionId": "sierra_norte" },
+  { "id": "tanetze_de_zaragoza", "name": "Tanetze de Zaragoza", "regionId": "sierra_norte" },
+  { "id": "villa_talea_de_castro", "name": "Villa Talea de Castro", "regionId": "sierra_norte" },
   // Sierra Sur
   { id: 'miahuatlan', name: 'Miahuatlán de Porfirio Díaz', regionId: 'sierra_sur' },
   { id: 'sola_de_vega', name: 'Villa Sola de Vega', regionId: 'sierra_sur' },
