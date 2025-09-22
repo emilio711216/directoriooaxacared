@@ -15,9 +15,18 @@ import { Textarea } from '@/components/ui/textarea';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 
 export default function Step2({ goToStep }: { goToStep?: (step: number) => void }) {
-  const { control } = useFormContext<BusinessFormData>();
+  const { control, setValue } = useFormContext<BusinessFormData>();
   const descriptionValue = useWatch({ control, name: 'description' });
   const descriptionLength = descriptionValue?.length || 0;
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    field: 'businessName' | 'description'
+  ) => {
+    const lowercasedValue = e.target.value.toLowerCase();
+    setValue(field, lowercasedValue, { shouldValidate: true, shouldDirty: true });
+  };
+
 
   return (
     <div className="space-y-6">
@@ -28,7 +37,7 @@ export default function Step2({ goToStep }: { goToStep?: (step: number) => void 
           <FormItem>
             <FormLabel>Nombre del Negocio</FormLabel>
             <FormControl>
-              <Input placeholder="Ej. Restaurante 'El Sabor de Oaxaca'" {...field} />
+              <Input placeholder="Ej. Restaurante 'El Sabor de Oaxaca'" {...field} onChange={(e) => handleInputChange(e, 'businessName')} />
             </FormControl>
             <FormDescription>
               El nombre con el que tus clientes te conocen.
@@ -49,6 +58,7 @@ export default function Step2({ goToStep }: { goToStep?: (step: number) => void 
                 placeholder="Describe en pocas palabras qué hace a tu negocio especial. Habla de tus productos, tu ambiente o tu historia."
                 className="min-h-[120px]"
                 {...field}
+                 onChange={(e) => handleInputChange(e, 'description')}
               />
             </FormControl>
             <div className="flex justify-between text-xs text-muted-foreground">
