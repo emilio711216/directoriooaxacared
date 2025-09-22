@@ -27,6 +27,16 @@ const serviceOptions = [
   { id: 'domicilio', label: 'Servicio a Domicilio' },
   { id: 'pet-friendly', label: 'Pet-Friendly' },
   { id: 'accesible', label: 'Accesible para silla de ruedas' },
+  { id: 'reservaciones', label: 'Acepta reservaciones' },
+  { id: 'para-llevar', label: 'Servicio para llevar' },
+  { id: 'terraza', label: 'Terraza / Área al aire libre' },
+  { id: 'aire-acondicionado', label: 'Aire acondicionado' },
+  { id: 'opciones-veganas', label: 'Opciones veganas' },
+  { id: 'opciones-sin-gluten', label: 'Opciones sin gluten' },
+  { id: 'musica-en-vivo', label: 'Música en vivo' },
+  { id: 'area-infantil', label: 'Área infantil' },
+  { id: 'facturacion', label: 'Facturación disponible' },
+  { id: 'banos-publicos', label: 'Baños públicos' },
 ];
 
 function CheckboxGroup({
