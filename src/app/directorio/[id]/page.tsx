@@ -39,6 +39,8 @@ const WhatsappIcon = () => (
     </svg>
 )
 
+const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
+
 async function getBusiness(id: string) {
   const docRef = doc(db, 'businesses', id);
   const docSnap = await getDoc(docRef);
@@ -95,23 +97,19 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok" },
   ].filter(link => link.value && link.href);
 
+  const coverImage = business.coverImageUrl || defaultCoverImage;
+
   return (
     <div className="container mx-auto px-4 py-12">
       {/* Hero Section */}
       <section className="relative h-72 w-full rounded-lg overflow-hidden text-white mb-8">
-        {business.coverImageUrl ? (
-          <Image
-            src={business.coverImageUrl}
+        <Image
+            src={coverImage}
             alt={business.name}
             fill
             className="object-cover"
             priority
           />
-        ) : (
-            <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-accent/80 flex items-center justify-center">
-                 <Camera className="h-16 w-16 text-white/50" />
-            </div>
-        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
         <div className="relative z-10 flex h-full flex-row items-end p-8 gap-6">
             {business.logoUrl && (
@@ -288,3 +286,5 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
+
+    
