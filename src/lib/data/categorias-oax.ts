@@ -1,3 +1,4 @@
+
 // Tipos
 export type Subcat = { nombre: string; slug: string };
 export type Categoria = {
@@ -12,356 +13,222 @@ export type Categoria = {
 export const toSlug = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-export const CATEGORIAS_OAX: Categoria[] = [
-  {
-    nombre: 'Artesanías',
-    slug: 'artesanias',
-    icon: 'Palette',
-    subcategorias: [
-      { nombre: 'Alebrijes', slug: 'alebrijes' },
-      { nombre: 'Barro negro', slug: 'barro-negro' },
-      { nombre: 'Barro rojo', slug: 'barro-rojo' },
-      { nombre: 'Madera tallada', slug: 'madera-tallada' },
-      { nombre: 'Palma y carrizo', slug: 'palma-carrizo' },
-      { nombre: 'Talabartería', slug: 'talabarteria' },
-      { nombre: 'Joyería artesanal', slug: 'joyeria-artesanal' },
-      { nombre: 'Filigrana', slug: 'filigrana' },
-      { nombre: 'Cuchillería', slug: 'cuchilleria' },
-      { nombre: 'Máscaras', slug: 'mascaras' },
-      { nombre: 'Papel y cartonería', slug: 'papel-cartoneria' },
-      { nombre: 'Tapetes de lana', slug: 'tapetes-lana' },
-      { nombre: 'Velas artesanales', slug: 'velas-artesanales' },
-      { nombre: 'Calado / hueso', slug: 'calado-hueso' },
-      { nombre: 'Herramientas tradicionales', slug: 'herramientas-tradicionales' },
-    ],
-    tags: ['hecho a mano','oficio','tradición','barro','alebrijes','carrizo','palma','tallado','mercado artesanal','taller'],
-  },
-  {
-    nombre: 'Gastronomía',
-    slug: 'gastronomia',
-    icon: 'UtensilsCrossed',
-    subcategorias: [
-      { nombre: 'Tlayudas', slug: 'tlayudas' },
-      { nombre: 'Mole negro', slug: 'mole-negro' },
-      { nombre: 'Mole coloradito', slug: 'mole-coloradito' },
-      { nombre: 'Caldo de piedra', slug: 'caldo-de-piedra' },
-      { nombre: 'Tamales oaxaqueños', slug: 'tamales-oaxaquenos' },
-      { nombre: 'Memelas', slug: 'memelas' },
-      { nombre: 'Chiles de agua', slug: 'chiles-de-agua' },
-      { nombre: 'Chorizo oaxaqueño', slug: 'chorizo-oaxaqueno' },
-      { nombre: 'Quesillo', slug: 'quesillo' },
-      { nombre: 'Tejate', slug: 'tejate' },
-      { nombre: 'Chocolate de agua', slug: 'chocolate-de-agua' },
-      { nombre: 'Nieve de garrafa', slug: 'nieve-de-garrafa' },
-      { nombre: 'Barbacoa istmeña', slug: 'barbacoa-istmena' },
-      { nombre: 'Estofado', slug: 'estofado' },
-      { nombre: 'Mariscos locales', slug: 'mariscos-locales' },
-    ],
-    tags: ['cocina oaxaqueña','comida típica','antojitos','tradicional','mercado','sazón','hecho en casa','chilhuacle','nixtamal','fogón'],
-  },
-  {
-    nombre: 'Mezcalerías',
-    slug: 'mezcalerias',
-    icon: 'GlassWater',
-    subcategorias: [
-      { nombre: 'Mezcal joven', slug: 'mezcal-joven' },
-      { nombre: 'Mezcal reposado', slug: 'mezcal-reposado' },
-      { nombre: 'Mezcal añejo', slug: 'mezcal-anejo' },
-      { nombre: 'Mezcal pechuga', slug: 'mezcal-pechuga' },
-      { nombre: 'Espadín', slug: 'espadin' },
-      { nombre: 'Tobalá', slug: 'tobala' },
-      { nombre: 'Cuishe', slug: 'cuishe' },
-      { nombre: 'Madrecuixe', slug: 'madrecuixe' },
-      { nombre: 'Tepeztate', slug: 'tepeztate' },
-      { nombre: 'Ensamble', slug: 'ensamble' },
-      { nombre: 'Cata guiada', slug: 'cata-guiada' },
-      { nombre: 'Coctelería con mezcal', slug: 'cocteleria-mezcal' },
-      { nombre: 'Venta a granel', slug: 'venta-a-granel' },
-      { nombre: 'Visita a palenque', slug: 'visita-palenque' },
-      { nombre: 'Taller de destilación', slug: 'taller-destilacion' },
-    ],
-    tags: ['agave','degustación','maestro mezcalero','denominación de origen','palenque','artesanal','ahumado','botanas','sal de gusano','copa'],
-  },
-  {
-    nombre: 'Tours',
-    slug: 'tours',
-    icon: 'Map',
-    subcategorias: [
-      { nombre: 'City tour', slug: 'city-tour' },
-      { nombre: 'Monte Albán', slug: 'monte-alban' },
-      { nombre: 'Mitla', slug: 'mitla' },
-      { nombre: 'Hierve el Agua', slug: 'hierve-el-agua' },
-      { nombre: 'Ruta del Mezcal', slug: 'ruta-del-mezcal' },
-      { nombre: 'Sierra Norte', slug: 'sierra-norte' },
-      { nombre: 'Costa Oaxaqueña', slug: 'costa-oaxaquena' },
-      { nombre: 'Mercados tradicionales', slug: 'mercados-tradicionales' },
-      { nombre: 'Ruta de artesanías', slug: 'ruta-artesanias' },
-      { nombre: 'Tour gastronómico', slug: 'tour-gastronomico' },
-      { nombre: 'Tour nocturno', slug: 'tour-nocturno' },
-      { nombre: 'Tour fotográfico', slug: 'tour-fotografico' },
-      { nombre: 'Turismo comunitario', slug: 'turismo-comunitario' },
-      { nombre: 'Avistamiento de aves', slug: 'avistamiento-aves' },
-      { nombre: 'Cascadas y cuevas', slug: 'cascadas-cuevas' },
-    ],
-    tags: ['guía certificado','transporte incluido','experiencia local','seguro','grupo pequeno','privado','ecoturismo','comunitario','patrimonio','itinerario'],
-  },
-  {
-    nombre: 'Hospedaje',
-    slug: 'hospedaje',
-    icon: 'BedDouble',
-    subcategorias: [
-      { nombre: 'Hotel', slug: 'hotel' },
-      { nombre: 'Hostal', slug: 'hostal' },
-      { nombre: 'Cabañas', slug: 'cabanas' },
-      { nombre: 'Casa de huéspedes', slug: 'casa-huespedes' },
-      { nombre: 'Departamentos', slug: 'departamentos' },
-      { nombre: 'Glamping', slug: 'glamping' },
-      { nombre: 'Eco-lodge', slug: 'eco-lodge' },
-      { nombre: 'Posada', slug: 'posada' },
-      { nombre: 'Boutique', slug: 'boutique' },
-      { nombre: 'Camping', slug: 'camping' },
-      { nombre: 'Trailer park', slug: 'trailer-park' },
-      { nombre: 'Villas', slug: 'villas' },
-      { nombre: 'Hacienda', slug: 'hacienda' },
-      { nombre: 'Hotel spa', slug: 'hotel-spa' },
-      { nombre: 'Business hotel', slug: 'business-hotel' },
-    ],
-    tags: ['pet-friendly','wifi','estacionamiento','desayuno','recepción 24h','centro','vista','piscina','clima','accesible'],
-  },
-  {
-    nombre: 'Textiles',
-    slug: 'textiles',
-    icon: 'WrapText',
-    subcategorias: [
-      { nombre: 'Telar de cintura', slug: 'telar-cintura' },
-      { nombre: 'Telar de pedal', slug: 'telar-pedal' },
-      { nombre: 'Bordado istmeño', slug: 'bordado-istmeno' },
-      { nombre: 'Huipiles', slug: 'huipiles' },
-      { nombre: 'Rebozos', slug: 'rebozos' },
-      { nombre: 'Tintes naturales', slug: 'tintes-naturales' },
-      { nombre: 'Algodón nativo', slug: 'algodon-nativo' },
-      { nombre: 'Coyuchi', slug: 'coyuchi' },
-      { nombre: 'Deshilado', slug: 'deshilado' },
-      { nombre: 'Sarapes', slug: 'sarapes' },
-      { nombre: 'Gabanes', slug: 'gabanes' },
-      { nombre: 'Tejidos de lana', slug: 'tejidos-lana' },
-      { nombre: 'Aplicaciones y brocados', slug: 'aplicaciones-brocados' },
-      { nombre: 'Traje tradicional', slug: 'traje-tradicional' },
-      { nombre: 'Accesorios textiles', slug: 'accesorios-textiles' },
-    ],
-    tags: ['telar','algodón','lana','bordado','istmo','huipil','rebozo','tejido','tintes','natural'],
-  },
-  {
-    nombre: 'Cafeterías',
-    slug: 'cafeterias',
-    icon: 'Coffee',
-    subcategorias: [
-      { nombre: 'Café de olla', slug: 'cafe-de-olla' },
-      { nombre: 'Espresso bar', slug: 'espresso-bar' },
-      { nombre: 'Pan artesanal', slug: 'pan-artesanal' },
-      { nombre: 'Repostería', slug: 'reposteria' },
-      { nombre: 'Latte art', slug: 'latte-art' },
-      { nombre: 'Cold brew', slug: 'cold-brew' },
-      { nombre: 'Métodos (V60, Chemex)', slug: 'metodos-filtrado' },
-      { nombre: 'Café orgánico', slug: 'cafe-organico' },
-      { nombre: 'Brunch', slug: 'brunch' },
-      { nombre: 'Opción vegana', slug: 'opcion-vegana' },
-      { nombre: 'Postres oaxaqueños', slug: 'postres-oaxaquenos' },
-      { nombre: 'Chocolate caliente', slug: 'chocolate-caliente' },
-      { nombre: 'Cowork / WiFi', slug: 'cowork-wifi' },
-      { nombre: 'Pet-friendly', slug: 'pet-friendly' },
-      { nombre: 'Terraza', slug: 'terraza' },
-    ],
-    tags: ['café de especialidad','tostado','barista','grano','métodos','brunch','postres','wifi','ambiente','centro'],
-  },
-  {
-    nombre: 'Arte y Galerías',
-    slug: 'arte-galerias',
-    icon: 'Paintbrush',
-    subcategorias: [
-      { nombre: 'Arte contemporáneo', slug: 'arte-contemporaneo' },
-      { nombre: 'Arte popular', slug: 'arte-popular' },
-      { nombre: 'Gráfica', slug: 'grafica' },
-      { nombre: 'Grabado', slug: 'grabado' },
-      { nombre: 'Litografía', slug: 'litografia' },
-      { nombre: 'Fotografía', slug: 'fotografia' },
-      { nombre: 'Escultura', slug: 'escultura' },
-      { nombre: 'Pintura', slug: 'pintura' },
-      { nombre: 'Muralismo', slug: 'muralismo' },
-      { nombre: 'Residencias', slug: 'residencias' },
-      { nombre: 'Talleres', slug: 'talleres-arte' },
-      { nombre: 'Ventas', slug: 'ventas-arte' },
-      { nombre: 'Subastas', slug: 'subastas' },
-      { nombre: 'Visitas guiadas', slug: 'visitas-guiadas' },
-      { nombre: 'Marcos y enmarcado', slug: 'marcos-enmarcado' },
-    ],
-    tags: ['exposición','artista','obra','galería','cultura','gráfica','grabado','tour','curaduría','catálogo'],
-  },
-  {
-    nombre: 'Mercados',
-    slug: 'mercados',
-    icon: 'ShoppingBasket',
-    subcategorias: [
-      { nombre: 'Mercado tradicional', slug: 'mercado-tradicional' },
-      { nombre: 'Tianguis', slug: 'tianguis' },
-      { nombre: 'Mercado orgánico', slug: 'mercado-organico' },
-      { nombre: 'Productores locales', slug: 'productores-locales' },
-      { nombre: 'Mariscos', slug: 'mariscos' },
-      { nombre: 'Flores', slug: 'flores' },
-      { nombre: 'Artesanías', slug: 'artesanias-mercado' },
-      { nombre: 'Segunda mano', slug: 'segunda-mano' },
-      { nombre: 'Bazar', slug: 'bazar' },
-      { nombre: 'Gourmet', slug: 'gourmet' },
-      { nombre: 'Nocturno', slug: 'nocturno' },
-      { nombre: 'Campesino', slug: 'campesino' },
-      { nombre: 'Navideño', slug: 'navideno' },
-      { nombre: 'Semana Santa', slug: 'semana-santa' },
-      { nombre: 'Artes de temporada', slug: 'artes-temporada' },
-    ],
-    tags: ['plaza','comercio local','fresco','kilómetro cero','tradición','barrio','temporada','regateo','puestos','itinerante'],
-  },
-  {
-    nombre: 'Salud y Bienestar',
-    slug: 'salud-bienestar',
-    icon: 'HeartPulse',
-    subcategorias: [
-      { nombre: 'Clínicas', slug: 'clinicas' },
-      { nombre: 'Consultorios', slug: 'consultorios' },
-      { nombre: 'Odontología', slug: 'odontologia' },
-      { nombre: 'Medicina alternativa', slug: 'medicina-alternativa' },
-      { nombre: 'Fisioterapia', slug: 'fisioterapia' },
-      { nombre: 'Masajes', slug: 'masajes' },
-      { nombre: 'Spa', slug: 'spa' },
-      { nombre: 'Temazcal', slug: 'temazcal' },
-      { nombre: 'Yoga', slug: 'yoga' },
-      { nombre: 'Pilates', slug: 'pilates' },
-      { nombre: 'Nutrición', slug: 'nutricion' },
-      { nombre: 'Psicología', slug: 'psicologia' },
-      { nombre: 'Óptica', slug: 'optica' },
-      { nombre: 'Laboratorio', slug: 'laboratorio' },
-      { nombre: 'Farmacia', slug: 'farmacia' },
-    ],
-    tags: ['bienestar','terapia','holístico','consulta','prevención','relajación','herbolaria','respiración','salud mental','equilibrio'],
-  },
-  {
-    nombre: 'Eventos y Bodas',
-    slug: 'eventos-bodas',
-    icon: 'CalendarDays',
-    subcategorias: [
-      { nombre: 'Salones', slug: 'salones' },
-      { nombre: 'Jardines', slug: 'jardines' },
-      { nombre: 'Wedding planner', slug: 'wedding-planner' },
-      { nombre: 'Renta de mobiliario', slug: 'renta-mobiliario' },
-      { nombre: 'Banquetes', slug: 'banquetes' },
-      { nombre: 'Fotografía', slug: 'fotografia-eventos' },
-      { nombre: 'Video', slug: 'video-eventos' },
-      { nombre: 'Sonido e iluminación', slug: 'sonido-iluminacion' },
-      { nombre: 'DJs', slug: 'djs' },
-      { nombre: 'Floristería', slug: 'floristeria' },
-      { nombre: 'Renta de autos', slug: 'renta-autos-evento' },
-      { nombre: 'Invitaciones', slug: 'invitaciones' },
-      { nombre: 'Maquillaje y peinado', slug: 'maquillaje-peinado' },
-      { nombre: 'Decoración artesanal', slug: 'decoracion-artesanal' },
-      { nombre: 'Recuerdos y detalles', slug: 'recuerdos-detalles' },
-    ],
-    tags: ['boda','evento social','banquete','coordinación','proveedores','logística','fiesta','ceremonia','recepción','propuesta'],
-  },
-  {
-    nombre: 'Transporte',
-    slug: 'transporte',
-    icon: 'Car',
-    subcategorias: [
-      { nombre: 'Taxis', slug: 'taxis' },
-      { nombre: 'Colectivos', slug: 'colectivos' },
-      { nombre: 'Renta de autos', slug: 'renta-autos' },
-      { nombre: 'Chofer privado', slug: 'chofer-privado' },
-      { nombre: 'Tours en van', slug: 'tours-van' },
-      { nombre: 'Autobuses', slug: 'autobuses' },
-      { nombre: 'Carga y fletes', slug: 'carga-fletes' },
-      { nombre: 'Mudanzas', slug: 'mudanzas' },
-      { nombre: 'Mensajería y paquetería', slug: 'mensajeria-paqueteria' },
-      { nombre: 'Bicicletas', slug: 'bicicletas' },
-      { nombre: 'Motos', slug: 'motos' },
-      { nombre: 'Mototaxis', slug: 'mototaxis' },
-      { nombre: 'Grúas', slug: 'gruas' },
-      { nombre: 'Renta de camionetas', slug: 'renta-camionetas' },
-      { nombre: 'Náutico / lanchas', slug: 'nautico-lanchas' },
-    ],
-    tags: ['traslado','servicio 24/7','aeropuerto','seguro','turístico','ruta','tarifas','paquete','encomiendas','flete'],
-  },
-  {
-    nombre: 'Talleres',
-    slug: 'talleres',
-    icon: 'BookOpen',
-    subcategorias: [
-      { nombre: 'Mecánico automotriz', slug: 'mecanico-automotriz' },
-      { nombre: 'Eléctrico automotriz', slug: 'electrico-automotriz' },
-      { nombre: 'Hojalatería y pintura', slug: 'hojalateria-pintura' },
-      { nombre: 'Carpintería', slug: 'carpinteria' },
-      { nombre: 'Herrería', slug: 'herreria' },
-      { nombre: 'Bordado', slug: 'bordado' },
-      { nombre: 'Cerámica', slug: 'ceramica' },
-      { nombre: 'Cocina oaxaqueña', slug: 'cocina-oaxaquena' },
-      { nombre: 'Fotografía', slug: 'fotografia-taller' },
-      { nombre: 'Música', slug: 'musica' },
-      { nombre: 'Danza', slug: 'danza' },
-      { nombre: 'Idiomas', slug: 'idiomas' },
-      { nombre: 'Computación', slug: 'computacion' },
-      { nombre: 'Reparación de celulares', slug: 'reparacion-celulares' },
-      { nombre: 'Serigrafía', slug: 'serigrafia' },
-    ],
-    tags: ['aprendizaje','curso','certificado','práctico','material incluido','grupo','nivel básico','nivel avanzado','presencial','intensivo'],
-  },
-  {
-    nombre: 'Servicios',
-    slug: 'servicios',
-    icon: 'Wrench',
-    subcategorias: [
-      { nombre: 'Contabilidad', slug: 'contabilidad' },
-      { nombre: 'Asesoría legal', slug: 'asesoria-legal' },
-      { nombre: 'Arquitectura', slug: 'arquitectura' },
-      { nombre: 'Construcción', slug: 'construccion' },
-      { nombre: 'Plomería', slug: 'plomeria' },
-      { nombre: 'Electricidad', slug: 'electricidad' },
-      { nombre: 'Jardinería', slug: 'jardineria' },
-      { nombre: 'Limpieza', slug: 'limpieza' },
-      { nombre: 'Seguridad privada', slug: 'seguridad-privada' },
-      { nombre: 'Marketing digital', slug: 'marketing-digital' },
-      { nombre: 'Diseño gráfico', slug: 'diseno-grafico' },
-      { nombre: 'Impresión y plotter', slug: 'impresion-plotter' },
-      { nombre: 'Reparaciones del hogar', slug: 'reparaciones-hogar' },
-      { nombre: 'Soporte informático', slug: 'soporte-informatico' },
-      { nombre: 'Domótica / IoT', slug: 'domotica-iot' },
-    ],
-    tags: ['servicio a domicilio','cotización','garantía','contrato','proyecto','mantenimiento','urgencias','24/7','profesional','empresa'],
-  },
-  {
-    nombre: 'Tiendas',
-    slug: 'tiendas',
-    icon: 'Store',
-    subcategorias: [
-      { nombre: 'Abarrotes', slug: 'abarrotes' },
-      { nombre: 'Misceláneas', slug: 'miscelaneas' },
-      { nombre: 'Supermercados', slug: 'supermercados' },
-      { nombre: 'Artesanías', slug: 'artesanias-tienda' },
-      { nombre: 'Ropa tradicional', slug: 'ropa-tradicional' },
-      { nombre: 'Calzado', slug: 'calzado' },
-      { nombre: 'Ferretería', slug: 'ferreteria' },
-      { nombre: 'Papelería', slug: 'papeleria' },
-      { nombre: 'Electrónica', slug: 'electronica' },
-      { nombre: 'Muebles', slug: 'muebles' },
-      { nombre: 'Decoración', slug: 'decoracion' },
-      { nombre: 'Deportes', slug: 'deportes' },
-      { nombre: 'Mascotas', slug: 'mascotas' },
-      { nombre: 'Panadería', slug: 'panaderia' },
-      { nombre: 'Vinos y licores', slug: 'vinos-licores' },
-    ],
-    tags: ['venta minorista','ofertas','envío','pickup','tarjeta','catálogo','mayoreo','menudeo','garantía','promoción'],
-  },
+const NEW_CATEGORIAS_DATA = [
+    {
+      "id": "gastronomia-oaxaquena",
+      "nombre": "Gastronomía Oaxaqueña",
+      "subcategorias": [
+        "Tlayudas", "Mole", "Tamales", "Memelas", "Chapulines", "Quesillo",
+        "Chocolate artesanal", "Café de especialidad", "Pan de yema",
+        "Tortillas y totopos", "Salsas y adobos", "Atole y tejate",
+        "Cocina tradicional", "Restaurantes familiares", "Cocina gourmet",
+        "Catering y banquetes", "Comida rápida local", "Jugos y antojitos",
+        "Helados y nieves"
+      ]
+    },
+    {
+      "id": "salud-integral",
+      "nombre": "Salud Integral",
+      "subcategorias": [
+        "Medicina general", "Odontología", "Ortodoncia", "Ginecología",
+        "Pediatría", "Medicina interna", "Cardiología", "Dermatología",
+        "Traumatología", "Oftalmología", "Otorrinolaringología",
+        "Psiquiatría", "Psicología", "Nutrición", "Medicina alternativa",
+        "Acupuntura", "Rehabilitación física", "Farmacias", "Laboratorios clínicos",
+        "Clínicas privadas", "Hospitales", "Veterinaria", "Enfermería a domicilio",
+        "Terapia ocupacional", "Fisioterapia", "Podología", "Radiología",
+        "Análisis clínicos", "Urgencias médicas", "Homeopatía"
+      ]
+    },
+    {
+      "id": "turismo",
+      "nombre": "Turismo",
+      "subcategorias": [
+        "Agencias de viajes", "Guías turísticos", "Hoteles", "Cabañas",
+        "Hostales", "Casas de huéspedes", "Campamentos", "Tours culturales",
+        "Tours de naturaleza", "Ecoturismo", "Turismo comunitario",
+        "Transporte turístico", "Restaurantes turísticos", "Parques y balnearios",
+        "Zonas arqueológicas", "Museos", "Playas", "Lagunas y presas",
+        "Montañas y senderos", "Ferias y festivales", "Miradores y paisajes",
+        "Renta de autos", "Renta de bicicletas", "Experiencias gastronómicas"
+      ]
+    },
+    {
+      "id": "artesania-productos",
+      "nombre": "Artesanía y Productos Locales",
+      "subcategorias": [
+        "Barro negro", "Alebrijes", "Textiles de telar", "Bordados",
+        "Joyería artesanal", "Velas tradicionales", "Mezcal", "Miel",
+        "Grana cochinilla", "Sombreros y palma", "Madera tallada",
+        "Instrumentos musicales", "Canastos", "Rebozos", "Cerámica",
+        "Juguetes artesanales", "Productos orgánicos", "Productos de palma"
+      ]
+    },
+    {
+      "id": "servicios-profesionales",
+      "nombre": "Servicios Profesionales",
+      "subcategorias": [
+        "Abogados", "Contadores", "Notarías", "Consultores", "Arquitectos",
+        "Ingenieros", "Diseñadores gráficos", "Fotógrafos", "Desarrollo web",
+        "Marketing digital", "Asesorías empresariales", "Traducción", "Coaching",
+        "Psicopedagogía", "Gestores de trámites"
+      ]
+    },
+    {
+      "id": "hogar-reparaciones",
+      "nombre": "Hogar y Reparaciones",
+      "subcategorias": [
+        "Plomería", "Electricidad", "Carpintería", "Aluminio y herrería",
+        "Reparación de electrodomésticos", "Reparación de celulares", "Cerrajería",
+        "Pintura", "Jardinería", "Limpieza", "Mantenimiento residencial",
+        "Vidriería", "Construcción ligera", "Decoración", "Instalación de aires acondicionados"
+      ]
+    },
+    {
+      "id": "comercio",
+      "nombre": "Comercio",
+      "subcategorias": [
+        "Abarrotes", "Misceláneas", "Tiendas de ropa", "Zapaterías", "Ferreterías",
+        "Farmacias", "Papelerías", "Mercados", "Supermercados", "Tianguis",
+        "Joyerías", "Tiendas de electrónicos", "Tiendas de muebles",
+        "Tiendas naturistas", "Distribuidores mayoristas"
+      ]
+    },
+    {
+      "id": "educacion",
+      "nombre": "Educación",
+      "subcategorias": [
+        "Preescolar", "Primaria", "Secundaria", "Preparatoria", "Universidad",
+        "Escuelas técnicas", "Cursos de idiomas", "Cursos de computación",
+        "Clases de música", "Clases de danza", "Clases de arte",
+        "Clases de deportes", "Asesorías académicas", "Bibliotecas", "Educación en línea"
+      ]
+    },
+    {
+      "id": "deportes",
+      "nombre": "Deportes",
+      "subcategorias": [
+        "Fútbol", "Béisbol", "Softbol", "Voleibol", "Básquetbol", "Natación",
+        "Atletismo", "Gimnasios", "Artes marciales", "Boxeo", "Yoga", "Pilates",
+        "Ciclismo", "Deportes extremos", "Arbitraje y entrenadores"
+      ]
+    },
+    {
+      "id": "transporte",
+      "nombre": "Transporte",
+      "subcategorias": [
+        "Taxis", "Mototaxis", "Colectivos", "Autobuses", "Renta de autos",
+        "Transporte turístico", "Transporte escolar", "Transporte de carga",
+        "Mudanzas", "Mensajería", "Paquetería", "Transporte marítimo",
+        "Transporte aéreo", "Estacionamientos", "Mecánicos"
+      ]
+    },
+    {
+      "id": "mascotas",
+      "nombre": "Mascotas",
+      "subcategorias": [
+        "Veterinarios", "Clínicas veterinarias", "Farmacia veterinaria",
+        "Estética canina", "Hospedaje de mascotas", "Adiestramiento", "Guarderías",
+        "Rescate animal", "Adopciones", "Accesorios para mascotas", "Alimento para mascotas",
+        "Peces y acuarios", "Aves", "Gatos", "Perros"
+      ]
+    },
+    {
+      "id": "empleos-oficios",
+      "nombre": "Empleos y Oficios",
+      "subcategorias": [
+        "Albañilería", "Cocina", "Costura", "Carpintería", "Plomería",
+        "Electricidad", "Limpieza", "Jardinería", "Chóferes", "Seguridad",
+        "Meseros", "Panaderos", "Mecánicos", "Freelancers", "Servicios generales"
+      ]
+    },
+    {
+      "id": "tecnologia-comunicacion",
+      "nombre": "Tecnología y Comunicación",
+      "subcategorias": [
+        "Tiendas de celulares", "Reparación de celulares", "Cibercafés",
+        "Proveedores de internet", "Telefonía", "Televisión por cable",
+        "Medios digitales", "Tiendas de cómputo", "Redes y seguridad"
+      ]
+    },
+    {
+      "id": "construccion-inmuebles",
+      "nombre": "Construcción e Inmuebles",
+      "subcategorias": [
+        "Venta de terrenos", "Venta de casas", "Renta de casas",
+        "Renta de departamentos", "Inmobiliarias", "Arquitectura",
+        "Materiales de construcción", "Maquinaria de construcción",
+        "Diseño de interiores", "Topografía", "Ingeniería civil",
+        "Urbanismo", "Contratistas", "Obra pública", "Remodelaciones"
+      ]
+    },
+    {
+      "id": "belleza-estilo-vida",
+      "nombre": "Belleza y Estilo de Vida",
+      "subcategorias": [
+        "Estéticas", "Barberías", "Spas", "Tiendas de moda", "Salones de uñas",
+        "Maquillistas", "Perfumerías", "Tiendas de cosméticos", "Ropa y accesorios",
+        "Centros de bronceado", "Masajes", "Clínicas de belleza", "Peluquerías",
+        "Tatuajes", "Piercings"
+      ]
+    },
+    {
+      "id": "eventos-entretenimiento",
+      "nombre": "Eventos y Entretenimiento",
+      "subcategorias": [
+        "Organización de bodas", "XV años", "Fiestas infantiles", "Salones de eventos",
+        "Banquetes", "Sonido e iluminación", "DJ", "Grupos musicales", "Decoradores",
+        "Renta de mobiliario", "Ferias y festivales", "Circos y espectáculos",
+        "Cine", "Teatro", "Actividades culturales"
+      ]
+    },
+    {
+      "id": "publicidad-medios",
+      "nombre": "Publicidad y Medios",
+      "subcategorias": [
+        "Radio", "Televisión", "Prensa", "Medios digitales",
+        "Publicidad en redes sociales", "Publicidad impresa", "Lonas y banners",
+        "Volantes y flyers", "Productoras audiovisuales", "Agencias de publicidad",
+        "Fotografía publicitaria", "Video publicitario", "Marketing digital",
+        "SEO y SEM", "Relaciones públicas"
+      ]
+    }
 ];
 
+const ICONS_MAP: { [key: string]: string } = {
+    'gastronomia-oaxaquena': 'UtensilsCrossed',
+    'salud-integral': 'HeartPulse',
+    'turismo': 'Map',
+    'artesania-productos': 'Palette',
+    'servicios-profesionales': 'Briefcase',
+    'hogar-reparaciones': 'Wrench',
+    'comercio': 'Store',
+    'educacion': 'BookOpen',
+    'deportes': 'Bike', // Reemplazado por un ícono más genérico
+    'transporte': 'Car',
+    'mascotas': 'Dog', // Reemplazado por un ícono más genérico
+    'empleos-oficios': 'Users',
+    'tecnologia-comunicacion': 'Laptop',
+    'construccion-inmuebles': 'Building',
+    'belleza-estilo-vida': 'Scissors',
+    'eventos-entretenimiento': 'CalendarDays',
+    'publicidad-medios': 'Megaphone'
+};
+
+
+export const CATEGORIAS_OAX: Categoria[] = NEW_CATEGORIAS_DATA.map(cat => ({
+    nombre: cat.nombre,
+    slug: cat.id,
+    icon: ICONS_MAP[cat.id] || 'Store', // Icono por defecto si no se encuentra
+    subcategorias: cat.subcategorias.map(sub => ({
+        nombre: sub,
+        slug: toSlug(sub)
+    })),
+    tags: [] // Se deja vacío ya que la nueva estructura no lo provee
+}));
+
 // Lista de categorías que requieren cédula profesional
-export const REQUIRES_PROFESSIONAL_INFO = ['salud-bienestar', 'servicios'];
+export const REQUIRES_PROFESSIONAL_INFO = ['salud-integral', 'servicios-profesionales', 'construccion-inmuebles'];
 
 // Helpers para UI
 export const CATEGORY_OPTIONS = CATEGORIAS_OAX.map(c => ({ label: c.nombre, value: c.slug }));
@@ -382,3 +249,5 @@ export const getSubcategoryOptions = (catSlug: string) => {
 
 export const getSuggestedTagsByCategory = (catSlug: string) =>
   CATEGORIAS_OAX.find(c => c.slug === catSlug)?.tags ?? [];
+
+    
