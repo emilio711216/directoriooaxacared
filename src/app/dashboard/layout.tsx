@@ -16,6 +16,7 @@ import {
   PlusCircle,
   ExternalLink,
   BookMarked,
+  Loader2,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -209,5 +210,13 @@ export function DashboardLayout({
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-    return <DashboardLayout>{children}</DashboardLayout>;
+    return (
+        <React.Suspense fallback={
+            <div className="flex h-screen w-full items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        }>
+            <DashboardLayout>{children}</DashboardLayout>
+        </React.Suspense>
+    );
 }
