@@ -55,7 +55,7 @@ export default function LoginForm() {
       title: 'Inicio de Sesión Exitoso',
       description: '¡Bienvenido de nuevo!',
     });
-    router.push(redirectUrl);
+    router.push(decodeURIComponent(redirectUrl));
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {

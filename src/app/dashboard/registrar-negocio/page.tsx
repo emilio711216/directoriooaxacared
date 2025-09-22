@@ -33,6 +33,8 @@ import type { PlanId } from '@/config/plans';
 import { PLANES } from '@/config/plans';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 
 const staticSteps = [
@@ -53,7 +55,9 @@ const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: 
 
 const RegisterBusinessFormContent = () => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
   
   const methods = useForm<BusinessFormData>({
     resolver: zodResolver(businessRegistrationSchema),
@@ -132,17 +136,48 @@ const RegisterBusinessFormContent = () => {
     }
   };
   
-  const onSubmit = (data: BusinessFormData) => {
-    // Filter out professionalInfo if not needed
-    if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
-      delete (data as Partial<BusinessFormData>).professionalInfo;
+  const onSubmit = async (data: BusinessFormData) => {
+    if (!user) {
+        toast({
+            title: 'Error de Autenticación',
+            description: 'Debes iniciar sesión para registrar un negocio.',
+            variant: 'destructive',
+        });
+        return;
     }
-    console.log('Form data submitted:', data);
-    toast({
-        title: '¡Negocio Registrado! (Simulación)',
-        description: 'En un caso real, tus datos se habrían enviado para revisión.',
-    });
-    nextStep(); // Advance to confirmation step
+    
+    setIsSubmitting(true);
+
+    try {
+        const businessData = { ...data };
+        // Filter out professionalInfo if not needed
+        if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
+            delete (businessData as Partial<BusinessFormData>).professionalInfo;
+        }
+
+        await addDoc(collection(db, 'businesses'), {
+            ...businessData,
+            ownerId: user.uid,
+            createdAt: serverTimestamp(),
+            status: 'pending_review', // O 'active' para planes gratis
+        });
+        
+        toast({
+            title: '¡Negocio Registrado!',
+            description: 'Tus datos han sido guardados y están pendientes de revisión.',
+        });
+        nextStep(); // Advance to confirmation step
+
+    } catch (error) {
+        console.error('Error saving business:', error);
+        toast({
+            title: 'Error al Guardar',
+            description: 'Hubo un problema al guardar tu negocio. Por favor, inténtalo de nuevo.',
+            variant: 'destructive',
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   const handleGoToStep = (stepIndex: number) => {
@@ -184,7 +219,8 @@ const RegisterBusinessFormContent = () => {
                 Anterior
               </Button>
               {isFinalizingStep ? (
-                 <Button type="submit">
+                 <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Finalizar y Confirmar
                  </Button>
               ) : (
@@ -220,8 +256,8 @@ function AuthWrapper() {
   useEffect(() => {
     if (!loading && !user) {
       const plan = searchParams.get('plan');
-      const redirectUrl = plan ? `/acceso?plan=${plan}&redirect=/dashboard/registrar-negocio` : `/acceso?redirect=/dashboard/registrar-negocio`;
-      router.push(redirectUrl);
+      const redirectPath = plan ? `/dashboard/registrar-negocio?plan=${plan}` : '/dashboard/registrar-negocio';
+      router.push(`/acceso?redirect=${encodeURIComponent(redirectPath)}`);
     }
   }, [user, loading, router, searchParams]);
 

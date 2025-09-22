@@ -67,7 +67,7 @@ export default function RegisterForm() {
       title: 'Registro Exitoso',
       description: '¡Tu cuenta ha sido creada con éxito!',
     });
-    router.push(redirectUrl);
+    router.push(decodeURIComponent(redirectUrl));
   };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
