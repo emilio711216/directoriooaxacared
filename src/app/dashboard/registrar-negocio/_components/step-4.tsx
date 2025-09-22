@@ -20,31 +20,65 @@ import {
 import { Input } from '@/components/ui/input';
 import { regions, municipalities } from '@/lib/data';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
-import Map, { Marker } from 'react-map-gl';
+import Map, { Marker, useControl } from 'react-map-gl';
+import MapboxGeocoder, { type GeocoderOptions } from '@mapbox/mapbox-gl-geocoder';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 import { MapPin } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+import type { ControlPosition } from 'react-map-gl';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+
+// Componente para el Geocoder
+function GeocoderControl(props: Omit<GeocoderOptions, 'accessToken' | 'mapboxgl' | 'marker'> & {
+  mapboxAccessToken: string;
+  position: ControlPosition;
+  onResult: (e: any) => void;
+}) {
+  const geocoder = useControl<MapboxGeocoder>(
+    () => {
+      const ctrl = new MapboxGeocoder({
+        ...props,
+        marker: false,
+        accessToken: props.mapboxAccessToken,
+      });
+      ctrl.on('result', props.onResult);
+      return ctrl;
+    },
+    {
+      position: props.position,
+    }
+  );
+
+  return null;
+}
 
 export default function Step4({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control, setValue, getValues } = useFormContext<BusinessFormData>();
   const selectedRegion = useWatch({ control, name: 'region' });
-  const [marker, setMarker] = useState({
-    latitude: getValues('latitude') || 17.0608,
-    longitude: getValues('longitude') || -96.725,
-  });
+  const coords = useWatch({ control, name: ['latitude', 'longitude'] });
+  const [latitude, longitude] = coords;
 
   const availableMunicipalities = selectedRegion
     ? municipalities.filter((m) => m.regionId === selectedRegion)
     : [];
 
+  const handleResult = useCallback(
+    (e: any) => {
+      const { result } = e;
+      const location = result?.geometry?.coordinates;
+      if (location) {
+        setValue('longitude', location[0], { shouldValidate: true });
+        setValue('latitude', location[1], { shouldValidate: true });
+        setValue('address', result.place_name, { shouldValidate: true });
+      }
+    },
+    [setValue]
+  );
+  
   const handleMapClick = useCallback((event: any) => {
     const { lng, lat } = event.lngLat;
-    setMarker({
-        longitude: lng,
-        latitude: lat,
-    });
     setValue('longitude', lng, { shouldValidate: true });
     setValue('latitude', lat, { shouldValidate: true });
   }, [setValue]);
@@ -71,9 +105,6 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
                 ))}
               </SelectContent>
             </Select>
-            <FormDescription>
-              Las 8 regiones geográficas y culturales de Oaxaca.
-            </FormDescription>
             <FormMessage />
           </FormItem>
         )}
@@ -103,79 +134,70 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
                 ))}
               </SelectContent>
             </Select>
-            <FormDescription>
-              El municipio donde se encuentra tu negocio.
-            </FormDescription>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={control}
-        name="address"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Dirección</FormLabel>
-            <FormControl>
-              <Input
-                placeholder="Calle, número, colonia y código postal"
-                {...field}
-              />
-            </FormControl>
-            <FormDescription>
-              Proporciona la dirección completa para que los clientes te encuentren fácilmente.
-            </FormDescription>
             <FormMessage />
           </FormItem>
         )}
       />
         
       <div>
-        <FormLabel>Ubica tu negocio en el mapa</FormLabel>
+        <FormLabel>Ubicación del Negocio</FormLabel>
         <FormDescription className="mb-2">
-            Haz clic en el mapa para colocar un pin en la ubicación exacta de tu negocio.
+            Busca tu dirección o coloca un pin en el mapa. La dirección de texto se actualizará automáticamente.
         </FormDescription>
-        <div className="h-96 w-full rounded-md overflow-hidden relative">
+        <div className="h-[450px] w-full rounded-md overflow-hidden relative">
             <Map
                 mapboxAccessToken={MAPBOX_TOKEN}
+                key={`${latitude}-${longitude}`}
                 initialViewState={{
-                    longitude: marker.longitude,
-                    latitude: marker.latitude,
+                    longitude: longitude || -96.725,
+                    latitude: latitude || 17.0608,
                     zoom: 13
                 }}
                 mapStyle="mapbox://styles/mapbox/streets-v11"
                 onClick={handleMapClick}
                 style={{width: '100%', height: '100%'}}
             >
-                <Marker longitude={marker.longitude} latitude={marker.latitude} anchor="bottom" >
-                    <MapPin className="h-8 w-8 text-primary fill-primary/70" />
-                </Marker>
+                <GeocoderControl
+                  mapboxAccessToken={MAPBOX_TOKEN!}
+                  position="top-left"
+                  onResult={handleResult}
+                  placeholder="Busca tu dirección aquí"
+                  countries="MX"
+                  bbox={[-98.56, 15.65, -95.16, 18.65]} // Bounding box para Oaxaca
+                />
+                
+                {latitude && longitude && (
+                    <Marker longitude={longitude} latitude={latitude} anchor="bottom" draggable onDragEnd={(e) => {
+                         const { lng, lat } = e.lngLat;
+                         setValue('longitude', lng);
+                         setValue('latitude', lat);
+                    }}>
+                        <MapPin className="h-8 w-8 text-primary fill-primary/70" />
+                    </Marker>
+                )}
             </Map>
         </div>
-        <div className="grid grid-cols-2 gap-4 mt-2">
-             <FormField
-                control={control}
-                name="latitude"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Latitud</FormLabel>
-                        <FormControl><Input {...field} readOnly /></FormControl>
-                    </FormItem>
-                )}
-             />
-             <FormField
-                control={control}
-                name="longitude"
-                render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Longitud</FormLabel>
-                        <FormControl><Input {...field} readOnly /></FormControl>
-                    </FormItem>
-                )}
-             />
-        </div>
-         <FormMessage>{getValues('latitude') === 0 && 'Debes seleccionar una ubicación en el mapa.'}</FormMessage>
+
+        <FormField
+            control={control}
+            name="address"
+            render={({ field }) => (
+            <FormItem className="mt-4">
+                <FormLabel>Dirección de Texto</FormLabel>
+                <FormControl>
+                <Input
+                    placeholder="La dirección completa aparecerá aquí..."
+                    {...field}
+                />
+                </FormControl>
+                <FormDescription>
+                    Esta es la dirección que se mostrará en tu perfil de negocio.
+                </FormDescription>
+                <FormMessage />
+            </FormItem>
+            )}
+      />
+        <FormMessage>{getValues('latitude') === 0 && 'Debes seleccionar una ubicación en el mapa.'}</FormMessage>
       </div>
     </div>
   );
