@@ -235,7 +235,24 @@ function EditBusinessPage() {
                     }
                 });
 
-                setInitialData(data as BusinessFormData);
+                // Ensure all fields have a default value to prevent uncontrolled -> controlled error
+                const sanitizedData = {
+                  ...data,
+                  logoUrl: data.logoUrl || '',
+                  coverImageUrl: data.coverImageUrl || '',
+                  website: data.website || '',
+                  instagram: data.instagram || '',
+                  facebook: data.facebook || '',
+                  x: data.x || '',
+                  tiktok: data.tiktok || '',
+                  phone: data.phone || '',
+                  whatsapp: data.whatsapp || '',
+                  telegram: data.telegram || '',
+                  galleryImageUrls: data.galleryImageUrls || [],
+                };
+
+
+                setInitialData(sanitizedData as BusinessFormData);
             } else {
                  toast({ title: 'Error', description: 'No se encontró el negocio.', variant: 'destructive' });
                  router.push('/dashboard/mis-negocios');
