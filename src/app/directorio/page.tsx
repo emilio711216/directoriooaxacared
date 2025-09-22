@@ -1,7 +1,10 @@
+
 'use client';
 
-import { useState } from 'react';
-import { businesses, regions, municipalities } from '@/lib/data';
+import { useState, useEffect } from 'react';
+import { collection, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { regions, municipalities } from '@/lib/data';
 import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
 import BusinessCard from '@/components/business-card';
 import {
@@ -11,12 +14,51 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { Business } from '@/lib/data'; // Assuming Business type is defined here
 
 export default function DirectorioPage() {
-  const [filteredBusinesses, setFilteredBusinesses] = useState(businesses);
+  const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
+  const [filteredBusinesses, setFilteredBusinesses] = useState<Business[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [selectedRegion, setSelectedRegion] = useState('all');
   const [selectedMunicipality, setSelectedMunicipality] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
+
+  useEffect(() => {
+    const fetchBusinesses = async () => {
+      setLoading(true);
+      try {
+        const querySnapshot = await getDocs(collection(db, 'businesses'));
+        const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
+           const data = doc.data();
+           // Map Firestore data to Business type, providing default/fallback values
+           return {
+             id: doc.id,
+             name: data.businessName || 'Nombre no disponible',
+             description: data.description || 'Descripción no disponible.',
+             // Assuming categoryId is stored and we can find the label
+             category: CATEGORY_OPTIONS.find(c => c.value === data.categoryId)?.label || data.categoryId || 'Sin categoría',
+             categoryId: data.categoryId || '',
+             image: 'business-1', // Default or placeholder image logic
+             rating: data.rating || 0, // Default rating
+             reviewsCount: data.reviewsCount || 0, // Default review count
+             regionId: data.region || '',
+             municipalityId: data.municipality || '',
+           } as Business;
+        });
+        setAllBusinesses(businessesData);
+        setFilteredBusinesses(businessesData);
+      } catch (error) {
+        console.error("Error fetching businesses: ", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBusinesses();
+  }, []);
 
   const handleFilterChange = (
     region: string,
@@ -27,7 +69,7 @@ export default function DirectorioPage() {
     setSelectedMunicipality(municipality);
     setSelectedCategory(category);
 
-    let filtered = businesses;
+    let filtered = allBusinesses;
 
     if (region && region !== 'all') {
       filtered = filtered.filter((business) => business.regionId === region);
@@ -123,16 +165,28 @@ export default function DirectorioPage() {
         </Select>
       </div>
 
-      {filteredBusinesses.length > 0 ? (
+      {loading ? (
+         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, index) => (
+                <div key={index} className="space-y-4">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-4 w-1/4" />
+                    <Skeleton className="h-6 w-3/4" />
+                    <Skeleton className="h-4 w-full" />
+                     <Skeleton className="h-4 w-full" />
+                </div>
+            ))}
+         </div>
+      ) : filteredBusinesses.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredBusinesses.map((business) => (
             <BusinessCard key={business.id} business={business} />
           ))}
         </div>
       ) : (
-        <div className="text-center text-muted-foreground">
-          No se encontraron negocios que coincidan con los filtros
-          seleccionados.
+        <div className="py-20 text-center text-muted-foreground">
+          <h3 className="text-xl font-semibold">No se encontraron negocios</h3>
+          <p>No hay negocios que coincidan con los filtros seleccionados, o aún no se han registrado negocios.</p>
         </div>
       )}
     </div>
