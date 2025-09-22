@@ -1,6 +1,14 @@
 
 import { z } from 'zod';
 import { PLANES, type PlanId } from '@/config/plans';
+import { REQUIRES_PROFESSIONAL_INFO } from '@/lib/data/categorias-oax';
+
+const professionalInfoSchema = z.object({
+  cedula: z.string().regex(/^\d{7,10}$/, "La cédula debe tener entre 7 y 10 dígitos.").optional().or(z.literal('')),
+  isPasante: z.boolean().default(false),
+  institution: z.string().optional(),
+  pasantiaYear: z.coerce.number().optional(),
+});
 
 export const businessRegistrationSchema = z.object({
   planId: z.custom<PlanId>(val => Object.keys(PLANES).includes(val as string), {
@@ -30,12 +38,13 @@ export const businessRegistrationSchema = z.object({
   // Campos para el plan Trueque
   truequeType: z.enum(['producto', 'servicio']).optional(),
   truequeDescription: z.string().optional(),
+
+  professionalInfo: professionalInfoSchema.optional(),
   
   termsAccepted: z.boolean().refine(val => val === true, {
     message: 'Debes aceptar los términos y condiciones para continuar.',
   }),
 }).superRefine((data, ctx) => {
-    // Validation for plan limits
     const plan = PLANES[data.planId];
     if (!plan) return;
 
@@ -72,7 +81,6 @@ export const businessRegistrationSchema = z.object({
         });
     }
 
-    // Validación específica para el plan Trueque
     if (data.planId === 'trueque') {
         if (!data.truequeType) {
             ctx.addIssue({
@@ -88,6 +96,37 @@ export const businessRegistrationSchema = z.object({
                 message: 'La descripción del intercambio debe tener al menos 10 caracteres.',
             });
         }
+    }
+
+    // Validación para información profesional
+    if (REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
+      const professionalInfo = data.professionalInfo;
+      if (!professionalInfo) return;
+
+      if (professionalInfo.isPasante) {
+        if (!professionalInfo.institution || professionalInfo.institution.trim().length < 5) {
+          ctx.addIssue({
+            path: ['professionalInfo', 'institution'],
+            message: 'La institución educativa es obligatoria para pasantes.',
+            code: z.ZodIssueCode.custom
+          });
+        }
+        if (!professionalInfo.pasantiaYear) {
+           ctx.addIssue({
+            path: ['professionalInfo', 'pasantiaYear'],
+            message: 'El año de inicio de pasantía es obligatorio.',
+            code: z.ZodIssueCode.custom
+          });
+        }
+      } else {
+        if (!professionalInfo.cedula) {
+          ctx.addIssue({
+            path: ['professionalInfo', 'cedula'],
+            message: 'La cédula profesional es obligatoria para esta categoría, o marca la opción "Soy pasante".',
+            code: z.ZodIssueCode.custom
+          });
+        }
+      }
     }
 });
 

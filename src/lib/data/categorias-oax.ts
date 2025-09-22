@@ -1,3 +1,4 @@
+
 // Tipos
 export type Subcat = { nombre: string; slug: string };
 export type Categoria = {
@@ -343,6 +344,9 @@ export const CATEGORIAS_OAX: Categoria[] = [
     tags: ['venta minorista','ofertas','envío','pickup','tarjeta','catálogo','mayoreo','menudeo','garantía','promoción'],
   },
 ];
+
+// Lista de categorías que requieren cédula profesional
+export const REQUIRES_PROFESSIONAL_INFO = ['salud-bienestar', 'servicios'];
 
 // Helpers para UI
 export const CATEGORY_OPTIONS = CATEGORIAS_OAX.map(c => ({ label: c.nombre, value: c.slug }));
