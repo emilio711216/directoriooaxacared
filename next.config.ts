@@ -1,7 +1,11 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
+  experimental: {
+    allowedDevOrigins: ["https://*.cluster-57i2ylwve5fskth4xb2kui2ow2.cloudworkstations.dev"],
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
