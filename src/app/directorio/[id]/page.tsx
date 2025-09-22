@@ -1,4 +1,3 @@
-
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notFound } from 'next/navigation';
@@ -9,7 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
@@ -23,6 +22,8 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel"
 import { PlanId } from '@/config/plans';
+import ReviewTagger from './review-tagger';
+
 
 const XIcon = () => (
   <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
@@ -170,6 +171,18 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                 </CardContent>
             </Card>
 
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <ThumbsUp className="text-primary" />
+                        <span>Opiniones de la Comunidad</span>
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <ReviewTagger businessId={business.id} />
+                </CardContent>
+            </Card>
+
             {business.galleryImageUrls && business.galleryImageUrls.length > 0 && (
                  <Card>
                     <CardHeader>
@@ -295,5 +308,3 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
-
-    
