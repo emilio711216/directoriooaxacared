@@ -134,16 +134,22 @@ export default function CreateEventPage() {
       endDateTime.setHours(endHours, endMinutes, 0, 0);
 
       const eventData = {
-        ...restOfData,
+        eventName: data.eventName,
+        description: data.description,
+        location: data.location,
         startDate: startDateTime,
         endDate: endDateTime,
+        imageUrl: data.imageUrl,
+        cost: data.isFree ? 0 : data.cost,
+        isFree: data.isFree,
+        contactPhone: data.contactPhone,
+        contactEmail: data.contactEmail,
+        requiresReservation: data.requiresReservation,
+        reservationInfo: data.reservationInfo,
+        isUnlimitedCapacity: data.isUnlimitedCapacity,
+        capacity: data.isUnlimitedCapacity ? null : data.capacity,
         createdAt: serverTimestamp(),
       };
-      
-      // If capacity is unlimited, don't save the capacity field
-      if (eventData.isUnlimitedCapacity) {
-        (eventData as Partial<typeof eventData>).capacity = undefined;
-      }
 
       await addDoc(collection(db, 'businesses', businessId, 'events'), eventData);
 
@@ -521,3 +527,5 @@ export default function CreateEventPage() {
     </Card>
   );
 }
+
+    
