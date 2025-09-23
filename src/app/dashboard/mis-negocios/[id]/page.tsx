@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -129,7 +128,7 @@ export default function ManageBusinessPage() {
       { 
           label: 'Publicar Evento', 
           icon: CalendarPlus,
-          href: '#',
+          href: `/dashboard/mis-negocios/${business.id}/eventos/crear`,
           disabled: plan.features.maxEventos === 0,
           tooltip: plan.features.maxEventos === 0 
             ? 'Publica eventos para atraer más clientes. Mejora tu plan para habilitar.'
@@ -140,7 +139,7 @@ export default function ManageBusinessPage() {
           icon: Ticket,
           href: '#',
           disabled: plan.features.maxCupones === 0,
-          tooltip: plan.features.maxCupones === 0
+          tooltip: plan.features.maxCupones === 0 
             ? 'Ofrece descuentos especiales. Mejora tu plan para habilitar.'
             : 'Crea un nuevo cupón de descuento.'
       },
@@ -314,5 +313,3 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
-
-    

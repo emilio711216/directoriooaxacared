@@ -1,0 +1,321 @@
+
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+    CardFooter,
+} from '@/components/ui/card';
+import { Calendar } from '@/components/ui/calendar';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
+import { CalendarIcon, Loader2 } from 'lucide-react';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { useToast } from '@/hooks/use-toast';
+import { eventSchema, type EventFormData } from '@/schemas/event.schema';
+import { useParams, useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/auth-context';
+import { useState, useEffect } from 'react';
+import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import Link from 'next/link';
+
+export default function CreateEventPage() {
+  const { user, loading: authLoading } = useAuth();
+  const params = useParams();
+  const router = useRouter();
+  const { toast } = useToast();
+  const businessId = params.id as string;
+
+  const [businessName, setBusinessName] = useState('');
+  const [loading, setLoading] = useState(false);
+  
+  const form = useForm<EventFormData>({
+    resolver: zodResolver(eventSchema),
+    defaultValues: {
+      eventName: '',
+      description: '',
+      startDate: new Date(),
+      endDate: new Date(),
+      imageUrl: '',
+      cost: 0,
+      isFree: false,
+    },
+  });
+  
+  const isFree = form.watch('isFree');
+
+  useEffect(() => {
+    if (isFree) {
+      form.setValue('cost', 0);
+    }
+  }, [isFree, form]);
+
+
+  useEffect(() => {
+    if (!businessId) return;
+
+    const fetchBusinessName = async () => {
+        const docRef = doc(db, 'businesses', businessId);
+        const docSnap = await getDoc(docRef);
+        if(docSnap.exists()){
+            setBusinessName(docSnap.data().businessName);
+        }
+    }
+    fetchBusinessName();
+  }, [businessId]);
+
+  async function onSubmit(data: EventFormData) {
+    if (!user) {
+      toast({ title: 'Error', description: 'Debes iniciar sesión para crear un evento.', variant: 'destructive' });
+      return;
+    }
+    if (!businessId) {
+       toast({ title: 'Error', description: 'ID de negocio no encontrado.', variant: 'destructive' });
+       return;
+    }
+
+    setLoading(true);
+    try {
+      await addDoc(collection(db, 'businesses', businessId, 'events'), {
+        ...data,
+        ownerId: user.uid,
+        businessId: businessId,
+        createdAt: serverTimestamp(),
+      });
+
+      toast({
+        title: '¡Evento Creado!',
+        description: 'Tu evento ha sido publicado exitosamente.',
+      });
+      router.push(`/dashboard/mis-negocios/${businessId}`);
+    } catch (error) {
+      console.error('Error creating event:', error);
+      toast({
+        title: 'Error',
+        description: 'Hubo un problema al crear tu evento. Inténtalo de nuevo.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (authLoading) {
+      return (
+        <div className="flex h-64 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      )
+  }
+
+  return (
+    <Card className="w-full max-w-2xl mx-auto">
+        <CardHeader>
+            <CardTitle>Crear Nuevo Evento</CardTitle>
+            <CardDescription>
+                Publica un evento para tu negocio: {businessName || <span className="italic">cargando...</span>}
+            </CardDescription>
+        </CardHeader>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)}>
+                <CardContent className="space-y-6">
+                    <FormField
+                        control={form.control}
+                        name="eventName"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Nombre del Evento</FormLabel>
+                            <FormControl>
+                                <Input placeholder="Ej. Noche de Jazz y Mezcal" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Descripción del Evento</FormLabel>
+                            <FormControl>
+                                <Textarea
+                                placeholder="Describe de qué trata tu evento, qué lo hace especial, etc."
+                                className="min-h-[100px]"
+                                {...field}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <FormField
+                            control={form.control}
+                            name="startDate"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                <FormLabel>Fecha de Inicio</FormLabel>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                    <FormControl>
+                                        <Button
+                                        variant={'outline'}
+                                        className={cn(
+                                            'w-full pl-3 text-left font-normal',
+                                            !field.value && 'text-muted-foreground'
+                                        )}
+                                        >
+                                        {field.value ? (
+                                            format(field.value, 'PPP', { locale: es })
+                                        ) : (
+                                            <span>Elige una fecha</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                        </Button>
+                                    </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="single"
+                                        selected={field.value}
+                                        onSelect={field.onChange}
+                                        disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
+                                        initialFocus
+                                    />
+                                    </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                         <FormField
+                            control={form.control}
+                            name="endDate"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                <FormLabel>Fecha de Finalización</FormLabel>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                    <FormControl>
+                                        <Button
+                                        variant={'outline'}
+                                        className={cn(
+                                            'w-full pl-3 text-left font-normal',
+                                            !field.value && 'text-muted-foreground'
+                                        )}
+                                        >
+                                        {field.value ? (
+                                            format(field.value, 'PPP', { locale: es })
+                                        ) : (
+                                            <span>Elige una fecha</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                        </Button>
+                                    </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="single"
+                                        selected={field.value}
+                                        onSelect={field.onChange}
+                                        disabled={(date) => date < (form.getValues('startDate') || new Date())}
+                                        initialFocus
+                                    />
+                                    </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                     <FormField
+                        control={form.control}
+                        name="imageUrl"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Imagen del Evento (Opcional)</FormLabel>
+                            <FormControl>
+                                <Input type="url" placeholder="https://ejemplo.com/imagen.jpg" {...field} />
+                            </FormControl>
+                            <FormDescription>Pega la URL de una imagen para tu evento.</FormDescription>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    <div className="flex items-end gap-4">
+                        <FormField
+                            control={form.control}
+                            name="cost"
+                            render={({ field }) => (
+                                <FormItem className="flex-grow">
+                                <FormLabel>Costo de Entrada</FormLabel>
+                                <FormControl>
+                                    <Input type="number" placeholder="0.00" {...field} disabled={isFree} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="isFree"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-2 pb-2">
+                                    <FormControl>
+                                        <Checkbox
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                        id="isFree"
+                                        />
+                                    </FormControl>
+                                    <FormLabel htmlFor="isFree" className="leading-none whitespace-nowrap">
+                                        Es Gratuito
+                                    </FormLabel>
+                                </FormItem>
+                            )}
+                         />
+                    </div>
+                </CardContent>
+                <CardFooter className="flex justify-end gap-4">
+                    <Button type="button" variant="outline" asChild>
+                        <Link href={`/dashboard/mis-negocios/${businessId}`}>Cancelar</Link>
+                    </Button>
+                    <Button type="submit" disabled={loading}>
+                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {loading ? 'Publicando...' : 'Publicar Evento'}
+                    </Button>
+                </CardFooter>
+            </form>
+        </Form>
+    </Card>
+  );
+}
