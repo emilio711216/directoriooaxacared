@@ -1,55 +1,89 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // --- USERS ---
-    // Anyone can create a user profile (on sign up), but only the user themselves can update or delete their own profile.
-    match /users/{userId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == userId;
+
+    // --- Funciones Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // --- BUSINESSES ---
-    // Businesses are public to read, but only the owner can create, update or delete them.
-    match /businesses/{businessId} {
-      allow read: if true;
-      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      allow update: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      allow delete: if false; // Soft-delete by changing status is preferred
+    // El usuario autenticado es el mismo que el del documento
+    function isSelf(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
 
-      // --- REVIEW TAGS ---
-      // Anyone authenticated can add a vote, but can only edit/delete their own.
+    // El usuario autenticado es el dueño del recurso
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    // --- Colección de Usuarios ---
+    match /users/{userId} {
+      // Cualquiera puede leer el perfil de un usuario.
+      allow read: if true;
+
+      // Un usuario solo puede crear su propio perfil, asegurando que el uid interno coincida.
+      allow create: if isSelf(userId) && request.resource.data.uid == userId;
+
+      // Un usuario solo puede actualizar su propio perfil y no puede cambiar su rol o su uid.
+      allow update: if isSelf(userId) 
+                    && request.resource.data.roles == resource.data.roles
+                    && request.resource.data.uid == resource.data.uid;
+
+      // Un usuario solo puede borrar su propio perfil.
+      allow delete: if isSelf(userId);
+    }
+
+    // --- Colección de Negocios y sus subcolecciones ---
+    match /businesses/{businessId} {
+      // Cualquiera puede leer la información de un negocio.
+      allow read: if true;
+
+      // Un usuario debe estar logueado para crear un negocio y ser su dueño.
+      allow create: if isOwner(request.resource.data.ownerId);
+
+      // Solo el dueño puede actualizar su negocio.
+      allow update: if isOwner(get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
+
+      // No se permite el borrado físico, se prefiere un borrado lógico (cambiar status).
+      allow delete: if false;
+
+      // --- Subcolección de Reseñas (Tags) ---
       match /reviewTags/{tagDocId} {
+        // Cualquiera puede leer los tags.
         allow read: if true;
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-        allow update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)/reviewTags/$(tagDocId)).data.userId == request.auth.uid;
+        // Un usuario autenticado puede crear un tag si el 'userId' del tag es el suyo.
+        allow create: if isSelf(request.resource.data.userId);
+        // Un usuario puede actualizar o borrar un tag si es el dueño del tag existente.
+        allow update, delete: if isSelf(get(/databases/$(database)/documents/businesses/$(businessId)/reviewTags/$(tagDocId)).data.userId);
       }
       
-      // --- EVENTS ---
-      // Events are public, but only the business owner can manage them.
+      // --- Subcolección de Eventos ---
       match /events/{eventId} {
+        // Cualquiera puede leer los eventos.
         allow read: if true;
-        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+        // Solo el dueño del negocio "padre" puede gestionar los eventos.
+        allow create, update, delete: if isOwner(get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
       }
 
-      // --- COUPONS ---
-      // Coupons are public, but only the business owner can manage them.
+      // --- Subcolección de Cupones ---
       match /coupons/{couponId} {
+        // Cualquiera puede leer los cupones.
         allow read: if true;
-        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+        // Solo el dueño del negocio "padre" puede gestionar los cupones.
+        allow create, update, delete: if isOwner(get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
       }
     }
 
-    // --- COLLECTION GROUP QUERIES ---
-    // These rules are necessary to allow fetching all events or all coupons across all businesses.
+    // --- CONSULTAS DE GRUPO DE COLECCIONES ---
     
-    // Rule to allow the collection group query for events.
+    // Permite la consulta de grupo para 'events' en toda la base de datos.
     match /{path=**}/events/{eventId} {
       allow read: if true;
     }
 
-    // Rule to allow the collection group query for coupons.
+    // Permite la consulta de grupo para 'coupons' en toda la base de datos.
     match /{path=**}/coupons/{couponId} {
       allow read: if true;
     }

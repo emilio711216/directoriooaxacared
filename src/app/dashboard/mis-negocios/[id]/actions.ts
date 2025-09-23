@@ -4,9 +4,6 @@ import { revalidatePath } from 'next/cache';
 import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
 import type { EventFormData } from '@/schemas/event.schema';
 import type { CouponFormData } from '@/schemas/coupon.schema';
-import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
 
 // --- Event Actions ---
 
@@ -60,28 +57,29 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         
     } catch (error: any) {
         console.error('Error updating event:', error);
-        return { success: false, error: 'No se pudieron guardar los cambios. ' + (error?.message || '') };
+        return { success: false, error: `No se pudieron guardar los cambios: ${error.message}` };
     }
 }
 
 export async function toggleEventStatusAction(businessId: string, eventId: string, currentStatus: 'active' | 'suspended'): Promise<{ success: boolean; newStatus?: 'active' | 'suspended'; error?: string }> {
     try {
         const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-        const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-        await updateDoc(eventRef, { status: newStatus });
+        const eventRef = adminDb.collection('businesses').doc(businessId).collection('events').doc(eventId);
+        await eventRef.update({ status: newStatus });
         
         revalidatePath(`/dashboard/mis-negocios/${businessId}`);
         
         return { success: true, newStatus };
     } catch(error: any) {
-        return { success: false, error: 'No se pudo cambiar el estado.' };
+        console.error('Error toggling event status:', error);
+        return { success: false, error: `No se pudo cambiar el estado: ${error.message}` };
     }
 }
 
 export async function deleteEventAction(businessId: string, eventId: string): Promise<{ success: boolean; error?: string }> {
      try {
-        const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-        await deleteDoc(eventRef);
+        const eventRef = adminDb.collection('businesses').doc(businessId).collection('events').doc(eventId);
+        await eventRef.delete();
         
         revalidatePath(`/dashboard/mis-negocios/${businessId}`);
         revalidatePath(`/directorio/${businessId}`);
@@ -89,7 +87,8 @@ export async function deleteEventAction(businessId: string, eventId: string): Pr
 
         return { success: true };
     } catch(error: any) {
-        return { success: false, error: 'No se pudo eliminar el evento.' };
+        console.error('Error deleting event:', error);
+        return { success: false, error: `No se pudo eliminar el evento: ${error.message}` };
     }
 }
 
@@ -158,28 +157,29 @@ export async function updateCouponAction(businessId: string, couponId: string, d
         return { success: true };
     } catch(error: any) {
         console.error('Error updating coupon:', error);
-        return { success: false, error: 'No se pudieron guardar los cambios. ' + (error?.message || '') };
+        return { success: false, error: `No se pudieron guardar los cambios: ${error.message}` };
     }
 }
 
 export async function toggleCouponStatusAction(businessId: string, couponId: string, currentStatus: 'active' | 'suspended'): Promise<{ success: boolean; newStatus?: 'active' | 'suspended'; error?: string }> {
     try {
         const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
-        await updateDoc(couponRef, { status: newStatus });
+        const couponRef = adminDb.collection('businesses').doc(businessId).collection('coupons').doc(couponId);
+        await couponRef.update({ status: newStatus });
         
         revalidatePath(`/dashboard/mis-negocios/${businessId}`);
         
         return { success: true, newStatus };
     } catch(error: any) {
-        return { success: false, error: 'No se pudo cambiar el estado.' };
+        console.error('Error toggling coupon status:', error);
+        return { success: false, error: `No se pudo cambiar el estado: ${error.message}` };
     }
 }
 
 export async function deleteCouponAction(businessId: string, couponId: string): Promise<{ success: boolean; error?: string }> {
      try {
-        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
-        await deleteDoc(couponRef);
+        const couponRef = adminDb.collection('businesses').doc(businessId).collection('coupons').doc(couponId);
+        await couponRef.delete();
         
         revalidatePath(`/dashboard/mis-negocios/${businessId}`);
         revalidatePath(`/directorio/${businessId}`);
@@ -187,6 +187,7 @@ export async function deleteCouponAction(businessId: string, couponId: string): 
 
         return { success: true };
     } catch(error: any) {
-        return { success: false, error: 'No se pudo eliminar el cupón.' };
+        console.error('Error deleting coupon:', error);
+        return { success: false, error: `No se pudo eliminar el cupón: ${error.message}` };
     }
 }
