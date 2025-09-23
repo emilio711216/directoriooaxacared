@@ -1,4 +1,5 @@
 // src/lib/firebase/admin.ts
+import 'dotenv/config'; // Carga las variables de entorno desde .env
 import { getApps, initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
