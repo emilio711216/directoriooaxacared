@@ -21,8 +21,8 @@ type Event = {
 async function getAllEvents(): Promise<Event[]> {
     try {
         const eventsRef = collectionGroup(db, 'events');
-        // Query for events that are not in the past
-        const q = query(eventsRef, where('endDate', '>=', new Date()), orderBy('endDate', 'asc'));
+        // Query for events that are not in the past, ordered by their start date
+        const q = query(eventsRef, where('startDate', '>=', new Date()), orderBy('startDate', 'asc'));
         const querySnapshot = await getDocs(q);
 
         const events = querySnapshot.docs.map(doc => {
