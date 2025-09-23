@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -609,3 +608,5 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
+
+    
