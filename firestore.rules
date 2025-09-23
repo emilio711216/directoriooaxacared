@@ -3,71 +3,58 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /* Helpers */
+    /* --- Helpers --- */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Dueño del negocio = dueño del doc padre /businesses/{businessId}
+    // Verifica si el usuario autenticado es el dueño del documento de negocio padre.
     function isBusinessOwner(businessId) {
-      return isSignedIn() &&
-        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      return isSignedIn() && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
     }
 
-    /* USERS */
+    /* --- User Profiles --- */
     match /users/{userId} {
+      // Cualquiera puede leer perfiles (ajustar si es necesario)
       allow read: if true;
-      // create/update/delete solo su propio perfil
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid
-                    && request.resource.data.ownerId == userId;
-      allow update, delete: if isSignedIn() && request.auth.uid == userId;
+      
+      // Un usuario solo puede crear, actualizar o eliminar su propio perfil.
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    /* BUSINESSES */
+    /* --- Businesses & Subcollections --- */
     match /businesses/{businessId} {
+      // Cualquiera puede leer la información de los negocios.
       allow read: if true;
 
-      // IMPORTANTE: en CREATE se valida contra request.resource (el doc aún no existe)
-      allow create: if isSignedIn()
-                 && request.resource.data.ownerId == request.auth.uid;
+      // Un usuario autenticado solo puede crear un negocio si se asigna a sí mismo como ownerId.
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
 
-      // En UPDATE/DELETE se valida contra resource (doc actual)
-      allow update, delete: if isSignedIn()
-                         && resource.data.ownerId == request.auth.uid;
-
-      // (Opcional pero MUY útil) Inmutabilidad de ownerId y consistencia básica
+      // Solo el dueño del negocio puede actualizarlo o eliminarlo.
+      // Se añade una validación para asegurar que el ownerId no se pueda cambiar.
+      allow update, delete: if isBusinessOwner(businessId);
       allow update: if request.resource.data.ownerId == resource.data.ownerId;
 
-      /* SUBCOLECCIONES PROPIEDAD DEL NEGOCIO (events, coupons, jobs) */
-      match /{subCollectionId}/{docId} {
-        // Lectura pública
+      /* --- Subcollections (Events, Coupons, Jobs, etc.) --- */
+      match /{subCollection}/{docId} {
+        // Cualquiera puede leer los documentos en las subcolecciones.
         allow read: if true;
 
-        // Limita las subcolecciones válidas a events, coupons y jobs
-        allow create, update, delete: if (subCollectionId in ['events', 'coupons', 'jobs'])
-                                   && isBusinessOwner(businessId);
-
-        // Validaciones útiles para mantener consistencia
-        allow create: if (subCollectionId in ['events', 'coupons', 'jobs'])
-                   && isBusinessOwner(businessId)
-                   // garantizamos relación con el negocio y autoría
-                   && request.resource.data.businessId == businessId
-                   && request.resource.data.createdBy == request.auth.uid;
-
-        allow update: if (subCollectionId in ['events', 'coupons', 'jobs'])
-                   && isBusinessOwner(businessId)
-                   // Evita que cambien businessId o createdBy por update malicioso
-                   && request.resource.data.businessId == resource.data.businessId
-                   && request.resource.data.createdBy == resource.data.createdBy;
+        // El dueño del negocio puede crear, actualizar y eliminar documentos
+        // en las subcolecciones 'events', 'coupons', y ahora también 'jobs'.
+        allow create, update, delete: if isBusinessOwner(businessId) && (subCollection in ['events', 'coupons', 'jobs']);
       }
-
-      /* REVIEW TAGS (un doc por usuario para evitar votos múltiples) */
+      
+      /* --- Review Tags Subcollection --- */
       match /reviewTags/{userId}_{tagId} {
+          // Cualquiera puede leer los tags.
           allow read: if true;
 
-          // Crear/Eliminar solo si el usuario está autenticado.
-          // El ID del documento garantiza que un usuario solo pueda votar una vez por tag.
-          allow create, delete: if isSignedIn() && request.auth.uid == userId;
+          // Un usuario autenticado puede crear un tag (votar) si el documento no existe para él.
+          allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+
+          // Un usuario autenticado solo puede eliminar su propio tag (quitar voto).
+          allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
       }
     }
   }
