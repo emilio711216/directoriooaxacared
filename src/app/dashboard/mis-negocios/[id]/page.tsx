@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
   Card,
@@ -29,7 +29,7 @@ import {
   PauseCircle,
   PlayCircle,
 } from 'lucide-react';
-import { notFound, useParams } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { getReviewTagCounts } from '@/ai/flows/manage-review-tags';
@@ -65,6 +65,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { toggleEventStatusAction, deleteEventAction, toggleCouponStatusAction, deleteCouponAction } from './actions';
 
 type Status = 'active' | 'suspended' | 'draft';
 
@@ -94,60 +95,10 @@ const statusColors: Record<Status, string> = {
   draft: 'bg-gray-500',
 };
 
-async function toggleEventStatusAction(businessId: string, eventId: string, currentStatus: Status): Promise<{ success: boolean; newStatus?: Status; error?: string }> {
-  'use server';
-  if (currentStatus === 'draft') {
-      return { success: false, error: 'No se puede cambiar el estado de un borrador.' };
-  }
-  const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-  try {
-      const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-      await updateDoc(eventRef, { status: newStatus });
-      return { success: true, newStatus };
-  } catch (error: any) {
-      return { success: false, error: error.message };
-  }
-}
-
-async function deleteEventAction(businessId: string, eventId: string): Promise<{ success: boolean; error?: string }> {
-  'use server';
-  try {
-      const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-      await deleteDoc(eventRef);
-      return { success: true };
-  } catch (error: any) {
-      return { success: false, error: error.message };
-  }
-}
-
-async function toggleCouponStatusAction(businessId: string, couponId: string, currentStatus: Status): Promise<{ success: boolean; newStatus?: Status; error?: string }> {
-    'use server';
-    if (currentStatus === 'draft') {
-        return { success: false, error: 'No se puede cambiar el estado de un borrador.' };
-    }
-    const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-    try {
-        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
-        await updateDoc(couponRef, { status: newStatus });
-        return { success: true, newStatus };
-    } catch (error: any) {
-        return { success: false, error: error.message };
-    }
-}
-
-async function deleteCouponAction(businessId: string, couponId: string): Promise<{ success: boolean; error?: string }> {
-    'use server';
-    try {
-        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
-        await deleteDoc(couponRef);
-        return { success: true };
-    } catch (error: any) {
-        return { success: false, error: error.message };
-    }
-}
 
 export default function ManageBusinessPage() {
   const params = useParams();
+  const router = useRouter();
   const businessId = params.id as string;
   const [business, setBusiness] = useState<DocumentData | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
@@ -214,76 +165,56 @@ export default function ManageBusinessPage() {
   const handleToggleEventStatus = (eventId: string, currentStatus: Status) => {
     startTransition(async () => {
         setPendingActionId(`toggle-event-${eventId}`);
-        try {
-            const result = await toggleEventStatusAction(businessId, eventId, currentStatus);
-            if (result.success && result.newStatus) {
-                setEvents(prev => prev.map(e => e.id === eventId ? { ...e, status: result.newStatus! } : e));
-                toast({ title: 'Estado del evento actualizado' });
-            } else {
-                throw new Error(result.error || 'Error desconocido');
-            }
-        } catch (error: any) {
-            toast({ title: 'Error', description: `No se pudo cambiar el estado: ${error.message}`, variant: 'destructive' });
-        } finally {
-            setPendingActionId(null);
+        const result = await toggleEventStatusAction(businessId, eventId, currentStatus);
+        if (result.success && result.newStatus) {
+            setEvents(prev => prev.map(e => e.id === eventId ? { ...e, status: result.newStatus! } : e));
+            toast({ title: 'Estado del evento actualizado' });
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudo cambiar el estado.', variant: 'destructive' });
         }
+        setPendingActionId(null);
     });
   };
 
   const handleDeleteEvent = (eventId: string) => {
     startTransition(async () => {
         setPendingActionId(`delete-event-${eventId}`);
-        try {
-            const result = await deleteEventAction(businessId, eventId);
-            if(result.success) {
-                setEvents(prev => prev.filter(e => e.id !== eventId));
-                toast({ title: 'Evento eliminado' });
-            } else {
-                throw new Error(result.error || 'Error desconocido');
-            }
-        } catch (error: any) {
-            toast({ title: 'Error', description: `No se pudo eliminar el evento: ${error.message}`, variant: 'destructive' });
-        } finally {
-            setPendingActionId(null);
+        const result = await deleteEventAction(businessId, eventId);
+        if(result.success) {
+            setEvents(prev => prev.filter(e => e.id !== eventId));
+            toast({ title: 'Evento eliminado' });
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudo eliminar el evento.', variant: 'destructive' });
         }
+        setPendingActionId(null);
     });
   };
   
   const handleToggleCouponStatus = (couponId: string, currentStatus: Status) => {
     startTransition(async () => {
         setPendingActionId(`toggle-coupon-${couponId}`);
-        try {
-            const result = await toggleCouponStatusAction(businessId, couponId, currentStatus);
-            if (result.success && result.newStatus) {
-                setCoupons(prev => prev.map(c => c.id === couponId ? { ...c, status: result.newStatus! } : c));
-                toast({ title: 'Estado del cupón actualizado' });
-            } else {
-                throw new Error(result.error || 'Error desconocido');
-            }
-        } catch(error: any) {
-            toast({ title: 'Error', description: `No se pudo cambiar el estado: ${error.message}`, variant: 'destructive' });
-        } finally {
-            setPendingActionId(null);
+        const result = await toggleCouponStatusAction(businessId, couponId, currentStatus);
+        if (result.success && result.newStatus) {
+            setCoupons(prev => prev.map(c => c.id === couponId ? { ...c, status: result.newStatus! } : c));
+            toast({ title: 'Estado del cupón actualizado' });
+        } else {
+             toast({ title: 'Error', description: result.error || 'No se pudo cambiar el estado.', variant: 'destructive' });
         }
+         setPendingActionId(null);
     });
   };
 
   const handleDeleteCoupon = (couponId: string) => {
     startTransition(async () => {
         setPendingActionId(`delete-coupon-${couponId}`);
-        try {
-             const result = await deleteCouponAction(businessId, couponId);
-             if(result.success) {
-                setCoupons(prev => prev.filter(c => c.id !== couponId));
-                toast({ title: 'Cupón eliminado' });
-             } else {
-                 throw new Error(result.error || 'Error desconocido');
-             }
-        } catch(error: any) {
-            toast({ title: 'Error', description: `No se pudo eliminar el cupón: ${error.message}`, variant: 'destructive' });
-        } finally {
-            setPendingActionId(null);
-        }
+         const result = await deleteCouponAction(businessId, couponId);
+         if(result.success) {
+            setCoupons(prev => prev.filter(c => c.id !== couponId));
+            toast({ title: 'Cupón eliminado' });
+         } else {
+            toast({ title: 'Error', description: result.error || 'No se pudo eliminar el cupón.', variant: 'destructive' });
+         }
+         setPendingActionId(null);
     });
   };
 
@@ -353,6 +284,7 @@ export default function ManageBusinessPage() {
                             {events.map(event => {
                                 const status = event.status || 'active';
                                 const isSuspended = status === 'suspended';
+                                const isLoadingAction = isTransitioning && pendingActionId?.includes(event.id);
                                 return (
                                 <div key={event.id} className="flex items-center justify-between p-3 rounded-md border bg-secondary/50">
                                     <div>
@@ -364,7 +296,7 @@ export default function ManageBusinessPage() {
                                         </div>
                                     </div>
                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={isTransitioning && pendingActionId?.includes(event.id)}>{isTransitioning && pendingActionId?.includes(event.id) ? <Loader2 className="h-4 w-4 animate-spin"/> : <MoreVertical className="h-4 w-4" />}<span className="sr-only">Acciones</span></Button></DropdownMenuTrigger>
+                                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={isLoadingAction}>{isLoadingAction ? <Loader2 className="h-4 w-4 animate-spin"/> : <MoreVertical className="h-4 w-4" />}<span className="sr-only">Acciones</span></Button></DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem asChild><Link href={`/dashboard/mis-negocios/${businessId}/eventos/${event.id}/editar`}><Edit className="mr-2 h-4 w-4" /><span>Editar</span></Link></DropdownMenuItem>
                                           <DropdownMenuItem onClick={() => handleToggleEventStatus(event.id, status)}>
@@ -417,6 +349,7 @@ export default function ManageBusinessPage() {
                             {coupons.map(coupon => {
                                 const status = coupon.status || 'active';
                                 const isSuspended = status === 'suspended';
+                                const isLoadingAction = isTransitioning && pendingActionId?.includes(coupon.id);
                                 return (
                                 <div key={coupon.id} className="flex items-center justify-between p-3 rounded-md border bg-secondary/50">
                                     <div>
@@ -428,7 +361,7 @@ export default function ManageBusinessPage() {
                                         </div>
                                     </div>
                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={isTransitioning && pendingActionId?.includes(coupon.id)}>{isTransitioning && pendingActionId?.includes(coupon.id) ? <Loader2 className="h-4 w-4 animate-spin"/> : <MoreVertical className="h-4 w-4" />}<span className="sr-only">Acciones</span></Button></DropdownMenuTrigger>
+                                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={isLoadingAction}>{isLoadingAction ? <Loader2 className="h-4 w-4 animate-spin"/> : <MoreVertical className="h-4 w-4" />}<span className="sr-only">Acciones</span></Button></DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem asChild><Link href={`/dashboard/mis-negocios/${businessId}/cupones/${coupon.id}/editar`}><Edit className="mr-2 h-4 w-4" /><span>Editar</span></Link></DropdownMenuItem>
                                           <DropdownMenuItem onClick={() => handleToggleCouponStatus(coupon.id, status)}>
@@ -525,5 +458,3 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
-
-    
