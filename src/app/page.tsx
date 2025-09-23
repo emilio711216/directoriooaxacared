@@ -13,16 +13,17 @@ import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
 import CategoryCard from '@/components/category-card';
 import BusinessCard from '@/components/business-card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { collection, query, where, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { adminDb } from '@/lib/firebase/admin';
 import type { Business } from '@/lib/data';
 import { PLANES, PlanId } from '@/config/plans';
+import type { QueryDocumentSnapshot, DocumentData } from 'firebase-admin/firestore';
+
 
 async function getFeaturedBusinesses(): Promise<Business[]> {
     try {
         const featuredPlans: PlanId[] = ['plata', 'oro', 'codapo'];
-        const q = query(collection(db, "businesses"), where("planId", "in", featuredPlans));
-        const querySnapshot = await getDocs(q);
+        const q = adminDb.collection("businesses").where("planId", "in", featuredPlans);
+        const querySnapshot = await q.get();
         
         const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
            const data = doc.data();
