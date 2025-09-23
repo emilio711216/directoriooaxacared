@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const couponSchema = z.object({
   title: z.string().min(3, { message: "El título debe tener al menos 3 caracteres." }).max(50, "El título no puede exceder los 50 caracteres."),
   description: z.string().min(10, { message: "La descripción debe tener al menos 10 caracteres." }).max(300, "La descripción no puede exceder los 300 caracteres."),
-  code: z.string().max(20, "El código no puede tener más de 20 caracteres.").optional(),
+  code: z.string().max(20, "El código no puede tener más de 20 caracteres.").optional().or(z.literal('')),
   validUntil: z.date({
     required_error: "La fecha de vencimiento es obligatoria.",
   }),

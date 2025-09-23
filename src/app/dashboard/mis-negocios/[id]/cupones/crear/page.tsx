@@ -198,7 +198,7 @@ export default function CreateCouponPage() {
                             <FormItem>
                             <FormLabel>Código de Descuento (Opcional)</FormLabel>
                             <FormControl>
-                                <Input placeholder="Ej. VERANO2024" {...field} />
+                                <Input placeholder="Ej. VERANO2024" {...field} value={field.value || ''} />
                             </FormControl>
                             <FormDescription>
                                 Si tu oferta requiere un código, escríbelo aquí. Se mostrará a los usuarios.
@@ -313,4 +313,3 @@ export default function CreateCouponPage() {
     </Card>
   );
 }
-
