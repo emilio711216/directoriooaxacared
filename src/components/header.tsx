@@ -58,7 +58,11 @@ export default function Header() {
 
   const oportunidadesOptions = ['Autos', 'Bienes Raices', 'Otros'].sort();
 
-  const comunidadOptions = ['Cupones', 'Empleos', 'Eventos'].sort();
+  const comunidadOptions = [
+      {label: 'Eventos', href: '/comunidad/eventos'},
+      {label: 'Cupones', href: '/comunidad/cupones'},
+      {label: 'Empleos', href: '/comunidad/empleos'},
+  ].sort((a,b) => a.label.localeCompare(b.label));
 
   const sabiasQueOptions = ['Programas Sociales', 'Escuelas', 'Otros'].sort();
 
@@ -188,8 +192,8 @@ export default function Header() {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               {comunidadOptions.map((option) => (
-                <DropdownMenuItem key={option} asChild>
-                  <Link href="#">{option}</Link>
+                <DropdownMenuItem key={option.label} asChild>
+                  <Link href={option.href}>{option.label}</Link>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -324,5 +328,3 @@ export default function Header() {
     </header>
   );
 }
-
-    
