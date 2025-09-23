@@ -8,13 +8,15 @@ export const jobSchema = z.object({
   }),
   salary: z.string().optional().describe('Ej. $10,000 MXN mensuales, a tratar, por proyecto'),
   requirements: z.string().min(10, 'Los requisitos deben tener al menos 10 caracteres.'),
+  benefits: z.string().optional().describe('Ofrecemos seguro médico, vales de despensa, etc.'),
   location: z.string().min(3, 'La ubicación es obligatoria.'),
+  contactInfo: z.string().min(10, 'La información de contacto es obligatoria.'),
   status: z.enum(['active', 'paused', 'closed']).default('active'),
   
   // Campos de sistema (no en el formulario directamente)
-  businessId: z.string(),
-  createdBy: z.string(),
-  createdAt: z.any(),
+  businessId: z.string().optional(),
+  createdBy: z.string().optional(),
+  createdAt: z.any().optional(),
 });
 
 export type JobFormData = z.infer<typeof jobSchema>;

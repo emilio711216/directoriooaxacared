@@ -59,7 +59,9 @@ function JobForm() {
             jobType: undefined,
             salary: '',
             requirements: '',
+            benefits: '',
             location: '',
+            contactInfo: '',
         },
     });
 
@@ -191,6 +193,42 @@ function JobForm() {
                                         {...field}
                                     />
                                 </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="benefits"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Beneficios (Opcional)</FormLabel>
+                                <FormControl>
+                                    <Textarea
+                                        placeholder="Enumera las prestaciones y beneficios que ofreces, ej. 'Seguro médico', 'Vales de despensa', 'Horario flexible'."
+                                        className="min-h-[100px]"
+                                        {...field}
+                                    />
+                                </FormControl>
+                                 <FormDescription>Atrae a los mejores candidatos detallando lo que ofreces.</FormDescription>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="contactInfo"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Información de Contacto</FormLabel>
+                                <FormControl>
+                                    <Textarea
+                                        placeholder="Indica cómo deben aplicar los candidatos. Ej. 'Enviar CV a correo@ejemplo.com', 'Llamar al 951-123-4567', 'Presentarse en la dirección con solicitud elaborada'."
+                                        className="min-h-[100px]"
+                                        {...field}
+                                    />
+                                </FormControl>
+                                <FormDescription>Proporciona las instrucciones claras para la postulación.</FormDescription>
                                 <FormMessage />
                                 </FormItem>
                             )}
