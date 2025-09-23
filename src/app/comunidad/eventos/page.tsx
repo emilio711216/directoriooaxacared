@@ -4,7 +4,7 @@ export const runtime = 'nodejs';
 import { adminDb } from '@/lib/firebase/admin';
 import EventCard from '@/components/event-card';
 
-// Ajusta el tipo para permitir null en location (eventos virtuales)
+// Adjust the type to allow null in location (virtual events)
 type Event = {
   id: string;
   eventName: string;
@@ -12,21 +12,21 @@ type Event = {
   modality: 'presencial' | 'virtual';
   location: string | null;
   eventUrl?: string;
-  startDate: string; // ISO string para serializar a cliente
-  endDate: string;   // ISO string para serializar a cliente
+  startDate: string; // ISO string to serialize to client
+  endDate: string;   // ISO string to serialize to client
   imageUrl?: string;
   cost: number;
   isFree: boolean;
   capacityType: 'limitado' | 'ilimitado';
 };
 
-// Guard de Timestamp robusto (sirve para Admin y Web SDK)
+// Robust Timestamp guard (works for Admin and Web SDK)
 const isTs = (v: any): v is { toDate: () => Date } =>
   v && typeof v.toDate === 'function';
 
 async function getAllEvents(): Promise<Event[]> {
-  // Obtenemos todos los eventos ordenados por fecha de inicio.
-  // Esta consulta simple no requiere un índice compuesto manual.
+  // Get all events ordered by start date.
+  // This simple query does not require a manual composite index.
   const snap = await adminDb
     .collectionGroup('events')
     .orderBy('startDate', 'asc')
@@ -36,7 +36,7 @@ async function getAllEvents(): Promise<Event[]> {
   for (const doc of snap.docs) {
     const data = doc.data();
 
-    // Filtramos documentos mal formados que no tengan fecha
+    // Filter out malformed documents that don't have a date
     if (!isTs(data.startDate)) continue;
     
     const start = data.startDate.toDate();
@@ -58,7 +58,7 @@ async function getAllEvents(): Promise<Event[]> {
     });
   }
 
-  // Ahora, filtramos los eventos pasados en el código del servidor.
+  // Now, filter past events in the server code.
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 

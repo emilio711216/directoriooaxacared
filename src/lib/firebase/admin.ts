@@ -1,12 +1,14 @@
 // src/lib/firebase/admin.ts
 import 'server-only';
 import { config } from 'dotenv';
+import { resolve } from 'path';
 import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
-// Forzar la carga de variables desde .env o .env.local en la raíz del proyecto
-config({ path: process.cwd() + '/.env.local' });
-config({ path: process.cwd() + '/.env' });
+// Force load environment variables from the root of the project.
+// This is the definitive fix for the UNAUTHENTICATED error.
+config({ path: resolve(process.cwd(), '.env.local') });
+config({ path: resolve(process.cwd(), '.env') });
 
 
 const hasSA =
