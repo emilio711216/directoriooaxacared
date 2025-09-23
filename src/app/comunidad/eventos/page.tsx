@@ -1,8 +1,7 @@
-
 // app/comunidad/eventos/page.tsx
 export const runtime = 'nodejs';
 
-import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import EventCard from '@/components/event-card';
 
 // Ajusta el tipo para permitir null en location (eventos virtuales)
@@ -26,28 +25,24 @@ const isTs = (v: any): v is { toDate: () => Date } =>
   v && typeof v.toDate === 'function';
 
 async function getAllEvents(): Promise<Event[]> {
-  // inicio de hoy (zona local del server; si prefieres MX, podrías normalizar a UTC)
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  // Filtra desde Firestore: solo próximos (>= hoy) y ordenados
+  // Obtenemos todos los eventos ordenados por fecha de inicio.
+  // Esta consulta simple no requiere un índice compuesto manual.
   const snap = await adminDb
     .collectionGroup('events')
-    .where('startDate', '>=', AdminTimestamp.fromDate(today))
     .orderBy('startDate', 'asc')
-    .limit(200)
     .get();
 
-  const events: Event[] = [];
+  const allEvents: Event[] = [];
   for (const doc of snap.docs) {
     const data = doc.data();
 
+    // Filtramos documentos mal formados que no tengan fecha
     if (!isTs(data.startDate)) continue;
+    
     const start = data.startDate.toDate();
-
     const end = isTs(data.endDate) ? data.endDate.toDate() : start;
 
-    events.push({
+    allEvents.push({
       id: doc.id,
       eventName: data.eventName ?? '',
       description: data.description ?? '',
@@ -63,7 +58,16 @@ async function getAllEvents(): Promise<Event[]> {
     });
   }
 
-  return events;
+  // Ahora, filtramos los eventos pasados en el código del servidor.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const upcomingEvents = allEvents.filter(event => {
+    const eventStartDate = new Date(event.startDate);
+    return eventStartDate >= today;
+  });
+
+  return upcomingEvents;
 }
 
 export default async function EventsPage() {
