@@ -1,5 +1,5 @@
 
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notFound } from 'next/navigation';
 import {
@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2 } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, CalendarClock } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
@@ -26,6 +26,7 @@ import { PLANES, PlanId } from '@/config/plans';
 import ReviewTagger from './review-tagger';
 import ViewTracker from './view-tracker';
 import ShareButtons from './share-buttons';
+import EventCard from '@/components/event-card';
 
 
 const XIcon = () => (
@@ -40,7 +41,7 @@ const TikTokIcon = () => (
 )
 const WhatsappIcon = () => (
     <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
-        <path d="M12.04 2.01A10.01 10.01 0 0 0 2 12.05a10.01 10.01 0 0 0 10.04 10.03c5.52 0 10.03-4.51 10.03-10.03S17.56 2.01 12.04 2.01zM17.6 15.2c-.23.41-.85.75-1.48.85-.56.09-1.23.04-1.88-.22-1.42-.56-2.6-1.35-3.57-2.32l-.12-.12c-.97-.97-1.76-2.15-2.32-3.57-.27-.65-.32-1.32-.22-1.88.1-.63.44-1.25.85-1.48.2-.12.43-.17.66-.17.36 0 .73.11 1.05.34l.05.03c.52.37.95.83 1.34 1.39l.12.16c.38.54.19 1.28-.35 1.66l-.5.38c-.29.21-.4.57-.21.86.53.81 1.25 1.53 2.06 2.06.29.2.65.08.86-.21l.38-.5c.38-.54 1.12-.73 1.66-.35l.16.12c.56.39 1.02.82 1.39 1.34l.03.05c.23.32.34.69.34 1.05 0 .23-.05.46-.17.66z"/>
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.497.099-.198.05-.371-.025-.52s-.67-.816-.917-1.103c-.247-.287-.494-.248-.67.025-.174.273-.767.917-.94 1.103-.173.186-.347.297-.52.297-.172 0-.346-.05-.494-.05-1.017.025-1.875.223-2.525.867-1.125 1.125-1.625 2.7-1.625 4.35 0 2.012 1.05 3.738 2.4 5.187 1.52 1.6 3.46 2.65 5.75 3.25.61.15 1.16.223 1.65.223.67 0 1.25-.125 1.65-.25.51-.15 1.48-.625 1.8-1.25s.625-1.25.7-1.5c.075-.25.075-.475.025-.625-.05-.15-.175-.25-.375-.4z"/>
     </svg>
 )
 
@@ -52,6 +53,22 @@ async function getBusiness(id: string) {
 
   if (docSnap.exists()) {
     const data = docSnap.data();
+
+    // Fetch events subcollection
+    const eventsQuery = query(collection(db, 'businesses', id, 'events'), orderBy('startDate', 'asc'));
+    const eventsSnapshot = await getDocs(eventsQuery);
+    const events = eventsSnapshot.docs.map(doc => {
+        const eventData = doc.data();
+        // Convert Firestore Timestamps to serializable dates
+        return {
+            id: doc.id,
+            ...eventData,
+            startDate: (eventData.startDate as Timestamp).toDate().toISOString(),
+            endDate: (eventData.endDate as Timestamp).toDate().toISOString(),
+            createdAt: eventData.createdAt ? (eventData.createdAt as Timestamp).toDate().toISOString() : null,
+        }
+    });
+
     // Simulamos un rating para la UI
     const mockRating = (data.businessName.length % 4) + 1.5;
 
@@ -81,6 +98,7 @@ async function getBusiness(id: string) {
         coverImageUrl: data.coverImageUrl || null,
         galleryImageUrls: data.galleryImageUrls || [],
         planId: (data.planId as PlanId) || 'gratis',
+        events: events,
     };
   } else {
     return null;
@@ -173,6 +191,22 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                     )}
                 </CardContent>
             </Card>
+
+            {business.events && business.events.length > 0 && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <CalendarClock className="text-primary" />
+                            <span>Próximos Eventos</span>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {business.events.map((event: any) => (
+                           <EventCard key={event.id} event={event} />
+                        ))}
+                    </CardContent>
+                </Card>
+            )}
 
             {business.galleryImageUrls && business.galleryImageUrls.length > 0 && (
                  <Card>
