@@ -1,23 +1,70 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Reglas para la colección 'users'
-    match /users/{userId} {
-      // Cualquiera puede leer perfiles de usuario
-      allow read: if true;
-      // Solo el usuario autenticado puede escribir en su propio perfil
-      allow write: if request.auth != null && request.auth.uid == userId;
+    /* Helpers */
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    // Reglas para la colección 'businesses'
+    // Dueño del negocio = dueño del doc padre /businesses/{businessId}
+    function isBusinessOwner(businessId) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+
+    /* USERS */
+    match /users/{userId} {
+      allow read: if true;
+      // create/update/delete solo su propio perfil
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == userId;
+      allow update, delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    /* BUSINESSES */
     match /businesses/{businessId} {
-      // Cualquiera puede leer la ficha de un negocio
       allow read: if true;
 
-      // El propietario del negocio puede crear, actualizar y eliminar.
-      allow write: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      // IMPORTANTE: en CREATE se valida contra request.resource (el doc aún no existe)
+      allow create: if isSignedIn()
+                 && request.resource.data.ownerId == request.auth.uid;
+
+      // En UPDATE/DELETE se valida contra resource (doc actual)
+      allow update, delete: if isSignedIn()
+                         && resource.data.ownerId == request.auth.uid;
+
+      // (Opcional pero MUY útil) Inmutabilidad de ownerId y consistencia básica
+      allow update: if request.resource.data.ownerId == resource.data.ownerId;
+
+      /* SUBCOLECCIONES PROPIEDAD DEL NEGOCIO (events, coupons, reviewTags) */
+      match /reviewTags/{docId} {
+        allow read: if true;
+
+        allow create: if isSignedIn()
+                   && request.resource.data.userId == request.auth.uid;
+        
+        allow delete: if isSignedIn() && isBusinessOwner(businessId);
+      }
+      
+      match /{subCollectionId}/{docId} {
+        allow read: if true;
+        
+        allow create, update, delete: if (subCollectionId in ['events', 'coupons'])
+                                   && isBusinessOwner(businessId);
+
+        allow create: if (subCollectionId in ['events', 'coupons'])
+                   && isBusinessOwner(businessId)
+                   && request.resource.data.businessId == businessId
+                   && request.resource.data.createdBy == request.auth.uid;
+
+        allow update: if (subCollectionId in ['events', 'coupons'])
+                   && isBusinessOwner(businessId)
+                   && request.resource.data.businessId == resource.data.businessId
+                   && request.resource.data.createdBy == resource.data.createdBy;
+      }
     }
   }
 }
