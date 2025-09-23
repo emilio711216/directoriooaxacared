@@ -63,10 +63,16 @@ export default function CreateEventPage() {
       imageUrl: '',
       cost: 0,
       isFree: false,
+      location: '',
+      contactPhone: '',
+      contactEmail: '',
+      requiresReservation: false,
+      reservationInfo: '',
     },
   });
   
   const isFree = form.watch('isFree');
+  const requiresReservation = form.watch('requiresReservation');
 
   useEffect(() => {
     if (isFree) {
@@ -78,15 +84,18 @@ export default function CreateEventPage() {
   useEffect(() => {
     if (!businessId) return;
 
-    const fetchBusinessName = async () => {
+    const fetchBusinessInfo = async () => {
         const docRef = doc(db, 'businesses', businessId);
         const docSnap = await getDoc(docRef);
         if(docSnap.exists()){
-            setBusinessName(docSnap.data().businessName);
+            const businessData = docSnap.data();
+            setBusinessName(businessData.businessName);
+            // Pre-fill location with business address
+            form.setValue('location', businessData.address || '');
         }
     }
-    fetchBusinessName();
-  }, [businessId]);
+    fetchBusinessInfo();
+  }, [businessId, form]);
 
   async function onSubmit(data: EventFormData) {
     if (!user) {
@@ -174,6 +183,25 @@ export default function CreateEventPage() {
                             </FormItem>
                         )}
                     />
+                    
+                    <FormField
+                        control={form.control}
+                        name="location"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Ubicación del Evento</FormLabel>
+                            <FormControl>
+                                <Textarea
+                                placeholder="La dirección de tu negocio, o una ubicación específica para el evento."
+                                {...field}
+                                />
+                            </FormControl>
+                            <FormDescription>Por defecto, se usa la dirección de tu negocio.</FormDescription>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField
@@ -303,6 +331,84 @@ export default function CreateEventPage() {
                                 </FormItem>
                             )}
                          />
+                    </div>
+                    
+                    <div>
+                         <h3 className="text-md font-medium mb-4">Información Adicional (Opcional)</h3>
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                             <FormField
+                                control={form.control}
+                                name="contactPhone"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Teléfono de Contacto</FormLabel>
+                                    <FormControl>
+                                        <Input type="tel" placeholder="Ej. 951 123 4567" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="contactEmail"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Email de Contacto</FormLabel>
+                                    <FormControl>
+                                        <Input type="email" placeholder="Ej. contacto@evento.com" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                         </div>
+                    </div>
+
+                     <div>
+                        <FormField
+                            control={form.control}
+                            name="requiresReservation"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4">
+                                <FormControl>
+                                    <Checkbox
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                                <div className="space-y-1 leading-none">
+                                    <FormLabel>
+                                        Requiere Reserva Previa
+                                    </FormLabel>
+                                    <FormDescription>
+                                        Marca esta casilla si los asistentes necesitan reservar su lugar.
+                                    </FormDescription>
+                                </div>
+                                </FormItem>
+                            )}
+                        />
+                        {requiresReservation && (
+                             <FormField
+                                control={form.control}
+                                name="reservationInfo"
+                                render={({ field }) => (
+                                    <FormItem className="mt-4">
+                                    <FormLabel>Información de Reserva</FormLabel>
+                                    <FormControl>
+                                        <Textarea
+                                        placeholder="Ej. Reserva en nuestro sitio web: [enlace], o llama al 951..."
+                                        {...field}
+                                        />
+                                    </FormControl>
+                                     <FormDescription>
+                                        Proporciona instrucciones claras, un enlace o un número de teléfono para reservar.
+                                    </FormDescription>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )}
                     </div>
                 </CardContent>
                 <CardFooter className="flex justify-end gap-4">
