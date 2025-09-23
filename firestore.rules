@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -19,8 +18,8 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if true;
       // create/update/delete solo su propio perfil
-      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.uid == userId;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.ownerId == userId;
       allow update, delete: if isSignedIn() && request.auth.uid == userId;
     }
 
@@ -39,31 +38,36 @@ service cloud.firestore {
       // (Opcional pero MUY útil) Inmutabilidad de ownerId y consistencia básica
       allow update: if request.resource.data.ownerId == resource.data.ownerId;
 
-      /* SUBCOLECCIONES PROPIEDAD DEL NEGOCIO (events, coupons, reviewTags) */
-      match /reviewTags/{docId} {
+      /* SUBCOLECCIONES PROPIEDAD DEL NEGOCIO (events, coupons, jobs) */
+      match /{subCollectionId}/{docId} {
+        // Lectura pública
         allow read: if true;
 
-        allow create: if isSignedIn()
-                   && request.resource.data.userId == request.auth.uid;
-        
-        allow delete: if isSignedIn() && isBusinessOwner(businessId);
-      }
-      
-      match /{subCollectionId}/{docId} {
-        allow read: if true;
-        
-        allow create, update, delete: if (subCollectionId in ['events', 'coupons'])
+        // Limita las subcolecciones válidas a events, coupons y jobs
+        allow create, update, delete: if (subCollectionId in ['events', 'coupons', 'jobs'])
                                    && isBusinessOwner(businessId);
 
-        allow create: if (subCollectionId in ['events', 'coupons'])
+        // Validaciones útiles para mantener consistencia
+        allow create: if (subCollectionId in ['events', 'coupons', 'jobs'])
                    && isBusinessOwner(businessId)
+                   // garantizamos relación con el negocio y autoría
                    && request.resource.data.businessId == businessId
                    && request.resource.data.createdBy == request.auth.uid;
 
-        allow update: if (subCollectionId in ['events', 'coupons'])
+        allow update: if (subCollectionId in ['events', 'coupons', 'jobs'])
                    && isBusinessOwner(businessId)
+                   // Evita que cambien businessId o createdBy por update malicioso
                    && request.resource.data.businessId == resource.data.businessId
                    && request.resource.data.createdBy == resource.data.createdBy;
+      }
+
+      /* REVIEW TAGS (un doc por usuario para evitar votos múltiples) */
+      match /reviewTags/{userId}_{tagId} {
+          allow read: if true;
+
+          // Crear/Eliminar solo si el usuario está autenticado.
+          // El ID del documento garantiza que un usuario solo pueda votar una vez por tag.
+          allow create, delete: if isSignedIn() && request.auth.uid == userId;
       }
     }
   }
