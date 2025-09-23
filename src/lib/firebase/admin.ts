@@ -4,8 +4,10 @@ import { config } from 'dotenv';
 import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
-// Forzar la carga de variables desde .env.local
-config({ path: '.env.local' });
+// Forzar la carga de variables desde .env o .env.local en la raíz del proyecto
+config({ path: process.cwd() + '/.env.local' });
+config({ path: process.cwd() + '/.env' });
+
 
 const hasSA =
   !!process.env.FIREBASE_PROJECT_ID &&
