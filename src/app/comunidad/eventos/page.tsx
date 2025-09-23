@@ -21,38 +21,46 @@ type Event = {
 
 async function getAllEvents(): Promise<Event[]> {
     try {
-        // 1. Simplificar la consulta al máximo para evitar fallos silenciosos.
+        // 1. Consulta simplificada para obtener todos los eventos de la subcolección.
         const eventsQuery = query(collectionGroup(db, 'events'));
         const querySnapshot = await getDocs(eventsQuery);
-        const now = new Date();
+        
+        // 2. Obtener el inicio del día de hoy para la comparación.
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
-        // 2. Filtrar y ordenar en el código, que es más robusto.
+        // 3. Filtrar y ordenar en el código, que es más robusto.
         const events = querySnapshot.docs
             .map(doc => {
                 const data = doc.data();
                 
-                // Si falta la fecha de inicio, el evento es inválido y se descarta.
+                // Si falta la fecha de inicio o no es un Timestamp válido, el evento se descarta.
                 if (!data.startDate || !(data.startDate instanceof Timestamp)) {
                     return null;
                 }
                 const startDate = data.startDate.toDate();
 
-                // Si el evento ya terminó, no lo incluimos
-                if (startDate < now) {
+                // Si el evento ya terminó (es anterior a hoy), no lo incluimos
+                if (startDate < today) {
                     return null;
                 }
+
+                // Si la fecha de fin no es un Timestamp, usamos la fecha de inicio como respaldo.
+                const endDate = (data.endDate instanceof Timestamp) 
+                    ? data.endDate.toDate() 
+                    : startDate;
 
                 return {
                     id: doc.id,
                     ...data,
                     // Aseguramos que las fechas se conviertan a ISO strings para pasarlas al cliente
                     startDate: startDate.toISOString(),
-                    endDate: (data.endDate instanceof Timestamp) ? data.endDate.toDate().toISOString() : startDate.toISOString(),
+                    endDate: endDate.toISOString(),
                 } as Event;
             })
             .filter((event): event is Event => event !== null); // Filtramos los nulos (inválidos o pasados)
 
-        // 3. Ordenar los eventos filtrados por fecha de inicio
+        // 4. Ordenar los eventos filtrados por fecha de inicio
         events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
         return events;
