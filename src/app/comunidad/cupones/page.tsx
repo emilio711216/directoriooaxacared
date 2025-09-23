@@ -23,32 +23,40 @@ export default function CouponsPage() {
         const allCoupons: Coupon[] = [];
         const today = new Date();
         
-        // Query para obtener solo cupones que no han expirado.
+        // Esta es una query compuesta que necesitará un índice en Firestore.
+        // El error de la consola te dará un enlace para crearlo automáticamente.
         const couponsQuery = query(
-            collection(db, 'coupons'),
-            where('validUntil', '>=', today),
-            orderBy('validUntil', 'asc')
+            collection(db, 'businesses'),
         );
+        const businessSnapshot = await getDocs(couponsQuery);
 
-        const couponsSnapshot = await getDocs(couponsQuery);
+        for (const businessDoc of businessSnapshot.docs) {
+             const couponsSubcollectionQuery = query(
+                collection(db, 'businesses', businessDoc.id, 'coupons'),
+                where('validUntil', '>=', today)
+            );
+            const couponsSnapshot = await getDocs(couponsSubcollectionQuery);
+            couponsSnapshot.forEach(doc => {
+              const data = doc.data();
+              if (isTs(data.validUntil)) {
+                  allCoupons.push({
+                      id: doc.id,
+                      businessId: data.businessId ?? '',
+                      businessName: data.businessName ?? '',
+                      title: data.title ?? '',
+                      description: data.description ?? '',
+                      code: data.code ?? undefined,
+                      validUntil: data.validUntil.toDate().toISOString(),
+                      isLimited: !!data.isLimited,
+                      quantity: typeof data.quantity === 'number' ? data.quantity : undefined,
+                      claimed: typeof data.claimed === 'number' ? data.claimed : undefined,
+                  });
+              }
+            });
+        }
         
-        couponsSnapshot.forEach(doc => {
-          const data = doc.data();
-          if (isTs(data.validUntil)) {
-              allCoupons.push({
-                  id: doc.id,
-                  businessId: data.businessId ?? '',
-                  businessName: data.businessName ?? '',
-                  title: data.title ?? '',
-                  description: data.description ?? '',
-                  code: data.code ?? undefined,
-                  validUntil: data.validUntil.toDate().toISOString(),
-                  isLimited: !!data.isLimited,
-                  quantity: typeof data.quantity === 'number' ? data.quantity : undefined,
-                  claimed: typeof data.claimed === 'number' ? data.claimed : undefined,
-              });
-          }
-        });
+        // Ordenar todos los cupones por fecha de vencimiento
+        allCoupons.sort((a,b) => new Date(a.validUntil).getTime() - new Date(b.validUntil).getTime());
 
         setCoupons(allCoupons);
 

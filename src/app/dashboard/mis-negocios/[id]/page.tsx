@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
   Card,
@@ -62,6 +62,9 @@ type Event = {
   startDate: { toDate: () => Date };
 };
 
+const isTs = (v: any): v is { toDate: () => Date } =>
+  v && typeof v.toDate === 'function';
+
 export default function ManageBusinessPage() {
   const params = useParams();
   const businessId = params.id as string;
@@ -116,13 +119,23 @@ export default function ManageBusinessPage() {
           orderBy('validUntil', 'desc')
         );
         const couponsSnapshot = await getDocs(couponsQuery);
-        const fetchedCoupons = couponsSnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                validUntil: data.validUntil.toDate(),
-            } as Coupon
+        const fetchedCoupons: Coupon[] = [];
+        couponsSnapshot.forEach(doc => {
+          const data = doc.data();
+          if (isTs(data.validUntil)) {
+              fetchedCoupons.push({
+                  id: doc.id,
+                  businessId: data.businessId ?? '',
+                  businessName: data.businessName ?? '',
+                  title: data.title ?? '',
+                  description: data.description ?? '',
+                  code: data.code ?? undefined,
+                  validUntil: data.validUntil.toDate().toISOString(),
+                  isLimited: !!data.isLimited,
+                  quantity: typeof data.quantity === 'number' ? data.quantity : undefined,
+                  claimed: typeof data.claimed === 'number' ? data.claimed : undefined,
+              });
+          }
         });
         setCoupons(fetchedCoupons);
 
