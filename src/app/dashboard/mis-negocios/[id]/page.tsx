@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -197,11 +198,17 @@ export default function ManageBusinessPage() {
   }, [businessId]);
 
   const handleToggleEventStatus = (eventId: string, currentStatus: EventStatus) => {
+    if (currentStatus === 'draft') {
+        toast({ title: 'Acción no disponible', description: 'No se puede cambiar el estado de un borrador.'});
+        return;
+    }
     startActionTransition(async () => {
         const result = await toggleEventStatusAction(businessId, eventId, currentStatus);
-        if (result.success) {
+        if (result.success && result.newStatus) {
             toast({ title: 'Estado actualizado', description: 'El estado del evento ha sido cambiado.'});
-            fetchExtras(); // Re-fetch to update the UI
+            setEvents(prevEvents => prevEvents.map(event => 
+                event.id === eventId ? { ...event, status: result.newStatus! } : event
+            ));
         } else {
             toast({ title: 'Error', description: result.error, variant: 'destructive'});
         }
@@ -608,5 +615,3 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
-
-    

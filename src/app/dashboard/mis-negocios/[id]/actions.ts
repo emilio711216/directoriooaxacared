@@ -66,14 +66,14 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
 }
 
 
-export async function toggleEventStatusAction(businessId: string, eventId: string, currentStatus: 'active' | 'suspended'): Promise<{ success: boolean; error?: string }> {
+export async function toggleEventStatusAction(businessId: string, eventId: string, currentStatus: 'active' | 'suspended'): Promise<{ success: boolean; newStatus?: 'active' | 'suspended'; error?: string }> {
     try {
         const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
         const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
         await updateDoc(eventRef, { status: newStatus });
         
         revalidatePath(`/dashboard/mis-negocios/${businessId}`);
-        return { success: true };
+        return { success: true, newStatus };
     } catch(error: any) {
         return { success: false, error: 'No se pudo cambiar el estado.' };
     }
