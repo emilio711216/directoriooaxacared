@@ -344,7 +344,7 @@ export const municipalities: Municipality[] = [
   { id: "santa_maria_temaxcalapa", name: "Santa María Temaxcalapa", regionId: "sierra_norte" },
   { id: "santa_maria_yalina", name: "Santa María Yalina", regionId: "sierra_norte" },
   { id: "santiago_atitlan", name: "Santiago Atitlán", regionId: "sierra_norte" },
-  { id: "santiago_camotlan", name: "Santiago Camotlán", regionId: "serra_norte" },
+  { id: "santiago_camotlan", name: "Santiago Camotlán", regionId: "sierra_norte" },
   { id: "santiago_comaltepec", name: "Santiago Comaltepec", regionId: "sierra_norte" },
   { id: "santiago_lalopa", name: "Santiago Lalopa", regionId: "sierra_norte" },
   { id: "santiago_laxopa", name: "Santiago Laxopa", regionId: "sierra_norte" },
@@ -405,7 +405,7 @@ export const municipalities: Municipality[] = [
   { id: 'santa_maria_guienagati', name: 'Santa María Guienagati', regionId: 'sierra_sur' },
   { id: 'santa_maria_ozolotepec', name: 'Santa María Ozolotepec', regionId: 'sierra_sur' },
   { id: 'santa_maria_sola', name: 'Santa María Sola', regionId: 'sierra_sur' },
-  { id: 'santa_maria_temaxcaltepec', name: 'Santa María Temaxcaltepec', regionId: 'sierra_sur' },
+  { id: "santa_maria_temaxcaltepec", name: "Santa María Temaxcaltepec", regionId: "sierra_sur" },
   { id: 'santa_maria_totolapilla', name: 'Santa María Totolapilla', regionId: 'sierra_sur' },
   { id: 'santa_maria_zaniza', name: 'Santa María Zaniza', regionId: 'sierra_sur' },
   { id: 'santiago_choapam', name: 'Santiago Choápam', regionId: 'sierra_sur' },
@@ -555,6 +555,7 @@ export type Business = {
 };
 
 export const businesses: Business[] = [];
+
 
 
 

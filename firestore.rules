@@ -3,28 +3,89 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isBusinessOwner(businessId) {
-      return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+
+    // Helpers de validación mínimas (ajusta a tu esquema real)
+    function hasString(field) {
+      return request.resource.data[field] is string && request.resource.data[field].size() > 0;
+    }
+    function hasNumber(field) {
+      return request.resource.data[field] is number;
     }
 
     match /users/{userId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
     match /businesses/{businessId} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
       allow update, delete: if isBusinessOwner(businessId);
 
-      // Reglas para subcolecciones
-      match /{subcollection}/{docId} {
+      // ------------------ EVENTS ------------------
+      match /events/{eventId} {
         allow read: if true;
-        // Permite escritura en 'reviewTags' a cualquier usuario autenticado (para votar)
-        allow write: if subcollection == 'reviewTags' && request.auth != null;
-        // Permite escritura en 'jobs' solo al dueño del negocio.
-        // NOTA: Se ha añadido 'jobs' a la lista.
-        allow write: if subcollection == 'jobs' && isBusinessOwner(businessId);
+
+        // Crear evento: solo dueño + campos mínimos
+        allow create: if isBusinessOwner(businessId)
+          && hasString('title')
+          && hasString('status') // p.ej. 'draft'|'published'
+          && request.resource.data.businessId == businessId;
+
+        // Actualizar/eliminar: solo dueño.
+        // Evitar que cambie businessId u ownerId (si lo guardas en el doc)
+        allow update, delete: if isBusinessOwner(businessId)
+          && (!('businessId' in request.resource.data) || request.resource.data.businessId == resource.data.businessId)
+          && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+      }
+
+      // ------------------ COUPONS ------------------
+      match /coupons/{couponId} {
+        allow read: if true;
+
+        allow create: if isBusinessOwner(businessId)
+          && hasString('title')
+          && hasString('code')
+          && hasNumber('discount') // por ejemplo %
+          && request.resource.data.businessId == businessId;
+
+        allow update, delete: if isBusinessOwner(businessId)
+          && (!('businessId' in request.resource.data) || request.resource.data.businessId == resource.data.businessId)
+          && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+      }
+
+      // ------------------ JOBS ------------------
+      match /jobs/{jobId} {
+        allow read: if true;
+
+        // Crear empleo: solo dueño + validaciones mínimas
+        allow create: if isBusinessOwner(businessId)
+          && hasString('title')
+          && hasString('description')
+          && hasString('status') // p.ej. 'draft'|'open'|'closed'
+          && request.resource.data.businessId == businessId;
+
+        // Actualizar/eliminar empleo: solo dueño, sin cambiar autoría
+        allow update, delete: if isBusinessOwner(businessId)
+          && (!('businessId' in request.resource.data) || request.resource.data.businessId == resource.data.businessId)
+          && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+      }
+
+      // ------------------ REVIEW TAGS ------------------
+      match /reviewTags/{tagId} {
+        // Lectura pública y escritura por cualquier autenticado (votos/opiniones)
+        allow read: if true;
+        allow create, update: if isSignedIn();
+        // Opcional: evitar borrar (o permitir solo admin si implementas custom claims)
+        allow delete: if false;
       }
     }
   }
