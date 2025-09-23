@@ -16,12 +16,12 @@ export const eventSchema = z.object({
   imageUrl: z.string().url({ message: "Por favor, introduce una URL de imagen válida." }).optional().or(z.literal('')),
   cost: z.coerce.number().min(0, { message: "El costo no puede ser negativo." }).default(0),
   isFree: z.boolean().default(false),
-  contactPhone: z.string().optional(),
+  contactPhone: z.string().optional().or(z.literal('')),
   contactEmail: z.string().email("Debe ser un email válido.").optional().or(z.literal('')),
   requiresReservation: z.boolean().default(false),
-  reservationInfo: z.string().optional(),
+  reservationInfo: z.string().optional().or(z.literal('')),
   isUnlimitedCapacity: z.boolean().default(false),
-  capacity: z.coerce.number().optional(),
+  capacity: z.coerce.number().positive("La capacidad debe ser un número positivo.").optional(),
 }).refine((data) => {
     if (!data.startDate || !data.endDate) return true;
     const startDateTime = new Date(data.startDate);
@@ -55,3 +55,5 @@ export const eventSchema = z.object({
 
 
 export type EventFormData = z.infer<typeof eventSchema>;
+
+    
