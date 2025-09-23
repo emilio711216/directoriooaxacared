@@ -1,73 +1,66 @@
-
-import { collectionGroup, getDocs, query, orderBy, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+// app/comunidad/eventos/page.tsx (o donde viva tu página)
+import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
 import EventCard from '@/components/event-card';
 
-// Define a type that matches the structure from EventCard, but for this page's context
+// Ajusta el tipo para permitir null en location (eventos virtuales)
 type Event = {
-    id: string;
-    eventName: string;
-    description: string;
-    modality: 'presencial' | 'virtual';
-    location: string;
-    eventUrl?: string;
-    startDate: string;
-    endDate: string;
-    imageUrl?: string;
-    cost: number;
-    isFree: boolean;
-    capacityType: 'limitado' | 'ilimitado';
+  id: string;
+  eventName: string;
+  description: string;
+  modality: 'presencial' | 'virtual';
+  location: string | null;
+  eventUrl?: string;
+  startDate: string; // ISO string para serializar a cliente
+  endDate: string;   // ISO string para serializar a cliente
+  imageUrl?: string;
+  cost: number;
+  isFree: boolean;
+  capacityType: 'limitado' | 'ilimitado';
 };
 
+// Guard de Timestamp robusto (sirve para Admin y Web SDK)
+const isTs = (v: any): v is { toDate: () => Date } =>
+  v && typeof v.toDate === 'function';
+
 async function getAllEvents(): Promise<Event[]> {
-    try {
-        // 1. Consulta simplificada para obtener todos los eventos de la subcolección.
-        const eventsQuery = query(collectionGroup(db, 'events'));
-        const querySnapshot = await getDocs(eventsQuery);
-        
-        // 2. Obtener el inicio del día de hoy para la comparación.
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+  // inicio de hoy (zona local del server; si prefieres MX, podrías normalizar a UTC)
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-        // 3. Filtrar y ordenar en el código, que es más robusto.
-        const events = querySnapshot.docs
-            .map(doc => {
-                const data = doc.data();
-                
-                // Si falta la fecha de inicio o no es un Timestamp válido, el evento se descarta.
-                if (!data.startDate || !(data.startDate instanceof Timestamp)) {
-                    return null;
-                }
-                const startDate = data.startDate.toDate();
+  // Filtra desde Firestore: solo próximos (>= hoy) y ordenados
+  const snap = await adminDb
+    .collectionGroup('events')
+    .where('startDate', '>=', AdminTimestamp.fromDate(today))
+    .orderBy('startDate', 'asc')
+    .limit(200)
+    .get();
 
-                // Si el evento ya terminó (es anterior a hoy), no lo incluimos
-                if (startDate < today) {
-                    return null;
-                }
+  const events: Event[] = [];
+  for (const doc of snap.docs) {
+    const data = doc.data();
 
-                // Si la fecha de fin no es un Timestamp, usamos la fecha de inicio como respaldo.
-                const endDate = (data.endDate instanceof Timestamp) 
-                    ? data.endDate.toDate() 
-                    : startDate;
+    if (!isTs(data.startDate)) continue;
+    const start = data.startDate.toDate();
 
-                return {
-                    id: doc.id,
-                    ...data,
-                    // Aseguramos que las fechas se conviertan a ISO strings para pasarlas al cliente
-                    startDate: startDate.toISOString(),
-                    endDate: endDate.toISOString(),
-                } as Event;
-            })
-            .filter((event): event is Event => event !== null); // Filtramos los nulos (inválidos o pasados)
+    const end = isTs(data.endDate) ? data.endDate.toDate() : start;
 
-        // 4. Ordenar los eventos filtrados por fecha de inicio
-        events.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    events.push({
+      id: doc.id,
+      eventName: data.eventName ?? '',
+      description: data.description ?? '',
+      modality: data.modality === 'virtual' ? 'virtual' : 'presencial',
+      location: data.modality === 'presencial' ? (data.location ?? '') : null,
+      eventUrl: data.modality === 'virtual' ? data.eventUrl ?? '' : undefined,
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      imageUrl: data.imageUrl ?? undefined,
+      cost: typeof data.cost === 'number' ? data.cost : 0,
+      isFree: !!data.isFree,
+      capacityType: data.capacityType === 'ilimitado' ? 'ilimitado' : 'limitado',
+    });
+  }
 
-        return events;
-    } catch (error) {
-        console.error("Error fetching all events:", error);
-        return [];
-    }
+  return events;
 }
 
 export default async function EventsPage() {

@@ -15,7 +15,7 @@ type Event = {
     eventName: string;
     description: string;
     modality: 'presencial' | 'virtual';
-    location: string;
+    location: string | null;
     eventUrl?: string;
     startDate: string | Date | null;
     endDate: string | Date | null;
