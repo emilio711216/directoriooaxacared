@@ -28,6 +28,7 @@ export const eventSchema = z.object({
   contactPhone: z.string().optional().or(z.literal('')),
   contactEmail: z.string().email("Debe ser un email válido.").optional().or(z.literal('')),
   contactWhatsApp: z.string().optional().or(z.literal('')),
+  contactTelegram: z.string().optional().or(z.literal('')),
   requiresReservation: z.boolean().default(false),
   reservationInfo: z.string().optional().or(z.literal('')),
   capacityType: z.enum(['limitado', 'ilimitado'], {

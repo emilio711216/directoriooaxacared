@@ -127,6 +127,7 @@ export default function EditEventPage() {
                     contactPhone: data.contactPhone || '',
                     contactEmail: data.contactEmail || '',
                     contactWhatsApp: data.contactWhatsApp || '',
+                    contactTelegram: data.contactTelegram || '',
                     reservationInfo: data.reservationInfo || '',
                     location: data.location || '',
                 } as EventFormData);
@@ -553,6 +554,19 @@ export default function EditEventPage() {
                                     <FormLabel>WhatsApp de Contacto</FormLabel>
                                     <FormControl>
                                         <Input type="tel" placeholder="Ej. 9511234567" {...field} value={field.value || ''} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="contactTelegram"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Telegram de Contacto</FormLabel>
+                                    <FormControl>
+                                        <Input type="text" placeholder="Ej. @tu_usuario" {...field} value={field.value || ''} />
                                     </FormControl>
                                     <FormMessage />
                                     </FormItem>

@@ -85,6 +85,7 @@ export default function CreateEventPage() {
       contactPhone: '',
       contactEmail: '',
       contactWhatsApp: '',
+      contactTelegram: '',
       requiresReservation: false,
       reservationInfo: '',
       capacityType: 'limitado',
@@ -123,6 +124,7 @@ export default function CreateEventPage() {
             form.setValue('location', businessData.address || '');
             form.setValue('contactPhone', businessData.phone || '');
             form.setValue('contactWhatsApp', businessData.whatsapp || '');
+            form.setValue('contactTelegram', businessData.telegram || '');
         } else {
              toast({ title: 'Error', description: 'Negocio no encontrado.', variant: 'destructive' });
              router.push('/dashboard/mis-negocios');
@@ -165,6 +167,7 @@ export default function CreateEventPage() {
         contactPhone: data.contactPhone || null,
         contactEmail: data.contactEmail || null,
         contactWhatsApp: data.contactWhatsApp || null,
+        contactTelegram: data.contactTelegram || null,
         requiresReservation: data.requiresReservation,
         reservationInfo: data.requiresReservation ? data.reservationInfo : null,
         capacityType: data.capacityType,
@@ -576,6 +579,19 @@ export default function CreateEventPage() {
                                     <FormLabel>WhatsApp de Contacto</FormLabel>
                                     <FormControl>
                                         <Input type="tel" placeholder="Ej. 9511234567" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="contactTelegram"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Telegram de Contacto</FormLabel>
+                                    <FormControl>
+                                        <Input type="text" placeholder="Ej. @tu_usuario" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                     </FormItem>

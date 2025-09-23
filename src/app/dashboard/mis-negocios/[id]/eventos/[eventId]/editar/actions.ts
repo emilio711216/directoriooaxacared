@@ -42,6 +42,7 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
             contactPhone: formData.contactPhone || null,
             contactEmail: formData.contactEmail || null,
             contactWhatsApp: formData.contactWhatsApp || null,
+            contactTelegram: formData.contactTelegram || null,
             requiresReservation: formData.requiresReservation,
             reservationInfo: formData.requiresReservation ? formData.reservationInfo : null,
             capacityType: formData.capacityType,
@@ -61,3 +62,4 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         return { success: false, error: 'No se pudieron guardar los cambios. ' + (error?.message || '') };
     }
 }
+
