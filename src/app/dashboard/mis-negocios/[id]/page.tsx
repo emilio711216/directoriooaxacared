@@ -28,6 +28,7 @@ import {
   MoreVertical,
   Trash2,
   PauseCircle,
+  Scissors,
 } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import type { Coupon } from '@/components/coupon-card';
+
 
 type Event = {
   id: string;
@@ -64,8 +67,9 @@ export default function ManageBusinessPage() {
   const businessId = params.id as string;
   const [business, setBusiness] = useState<DocumentData | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingEvents, setLoadingEvents] = useState(true);
+  const [loadingExtras, setLoadingExtras] = useState(true);
   const [error, setError] = useState(false);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [loadingTags, setLoadingTags] = useState(true);
@@ -91,9 +95,10 @@ export default function ManageBusinessPage() {
       }
     };
 
-    const fetchEvents = async () => {
-      setLoadingEvents(true);
+    const fetchExtras = async () => {
+      setLoadingExtras(true);
       try {
+        // Fetch events
         const eventsQuery = query(
           collection(db, 'businesses', businessId, 'events'),
           orderBy('startDate', 'desc')
@@ -104,10 +109,27 @@ export default function ManageBusinessPage() {
             ...doc.data()
         })) as Event[];
         setEvents(fetchedEvents);
+
+        // Fetch coupons
+        const couponsQuery = query(
+          collection(db, 'businesses', businessId, 'coupons'),
+          orderBy('validUntil', 'desc')
+        );
+        const couponsSnapshot = await getDocs(couponsQuery);
+        const fetchedCoupons = couponsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                validUntil: data.validUntil.toDate(),
+            } as Coupon
+        });
+        setCoupons(fetchedCoupons);
+
       } catch (err) {
-        console.error("Error fetching events:", err);
+        console.error("Error fetching subcollections:", err);
       } finally {
-        setLoadingEvents(false);
+        setLoadingExtras(false);
       }
     }
 
@@ -124,7 +146,7 @@ export default function ManageBusinessPage() {
     }
 
     fetchBusiness();
-    fetchEvents();
+    fetchExtras();
     fetchTags();
   }, [businessId]);
 
@@ -180,7 +202,7 @@ export default function ManageBusinessPage() {
       { 
           label: 'Crear Cupón', 
           icon: Ticket,
-          href: '#',
+          href: `/dashboard/mis-negocios/${business.id}/cupones/crear`,
           disabled: plan.features.maxCupones === 0,
           tooltip: plan.features.maxCupones === 0 
             ? 'Ofrece descuentos especiales. Mejora tu plan para habilitar.'
@@ -279,7 +301,7 @@ export default function ManageBusinessPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {loadingEvents ? (
+                    {loadingExtras ? (
                         <div className="flex justify-center items-center h-24">
                             <Loader2 className="h-6 w-6 animate-spin" />
                         </div>
@@ -328,6 +350,66 @@ export default function ManageBusinessPage() {
                                  <Link href={`/dashboard/mis-negocios/${business.id}/eventos/crear`}>
                                     <CalendarPlus className="mr-2 h-4 w-4" />
                                     Crear mi Primer Evento
+                                 </Link>
+                            </Button>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Ticket />
+                        <span>Mis Cupones Publicados</span>
+                    </CardTitle>
+                    <CardDescription>
+                        Gestiona los cupones de tu negocio. Puedes tener {plan.features.maxCupones} cupones activos con tu plan actual.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {loadingExtras ? (
+                        <div className="flex justify-center items-center h-24">
+                            <Loader2 className="h-6 w-6 animate-spin" />
+                        </div>
+                    ) : coupons.length > 0 ? (
+                        <div className="space-y-4">
+                            {coupons.map(coupon => (
+                                <div key={coupon.id} className="flex items-center justify-between p-3 rounded-md border bg-secondary/50">
+                                    <div>
+                                        <p className="font-semibold">{coupon.title}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            Válido hasta el {format(new Date(coupon.validUntil), "d 'de' MMMM, yyyy", { locale: es })}
+                                        </p>
+                                    </div>
+                                     <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon">
+                                            <MoreVertical className="h-4 w-4" />
+                                            <span className="sr-only">Acciones</span>
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                          <DropdownMenuItem disabled>
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            <span>Editar</span>
+                                          </DropdownMenuItem>
+                                          <DropdownMenuItem className="text-destructive" disabled>
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Eliminar</span>
+                                          </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-8">
+                            <p className="text-muted-foreground">No tienes cupones publicados.</p>
+                             <Button asChild size="sm" className="mt-4" disabled={plan.features.maxCupones === 0}>
+                                 <Link href={`/dashboard/mis-negocios/${business.id}/cupones/crear`}>
+                                    <Ticket className="mr-2 h-4 w-4" />
+                                    Crear mi Primer Cupón
                                  </Link>
                             </Button>
                         </div>
