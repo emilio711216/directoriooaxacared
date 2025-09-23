@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -121,28 +122,36 @@ export default function ManageBusinessPage() {
           icon: CalendarDays,
           href: '#',
           disabled: !plan.features.calendario,
-          tooltip: 'Gestiona tus citas y eventos. Mejora tu plan para habilitar.'
+          tooltip: !plan.features.calendario 
+            ? 'Gestiona tus citas y eventos. Mejora tu plan para habilitar.'
+            : 'Gestiona tu calendario de citas y eventos.'
       },
       { 
           label: 'Publicar Evento', 
           icon: CalendarPlus,
           href: '#',
           disabled: plan.features.maxEventos === 0,
-          tooltip: 'Publica eventos para atraer más clientes. Mejora tu plan para habilitar.'
+          tooltip: plan.features.maxEventos === 0 
+            ? 'Publica eventos para atraer más clientes. Mejora tu plan para habilitar.'
+            : 'Crea un nuevo evento para tu negocio.'
       },
       { 
           label: 'Crear Cupón', 
           icon: Ticket,
           href: '#',
           disabled: plan.features.maxCupones === 0,
-          tooltip: 'Ofrece descuentos especiales. Mejora tu plan para habilitar.'
+          tooltip: plan.features.maxCupones === 0
+            ? 'Ofrece descuentos especiales. Mejora tu plan para habilitar.'
+            : 'Crea un nuevo cupón de descuento.'
       },
       { 
           label: 'Publicar Empleo', 
           icon: Briefcase,
           href: '#',
           disabled: plan.features.maxVacantes === 0,
-          tooltip: 'Busca talento para tu equipo. Mejora tu plan para habilitar.'
+          tooltip: plan.features.maxVacantes === 0
+            ? 'Busca talento para tu equipo. Mejora tu plan para habilitar.'
+            : 'Publica una nueva oferta de empleo.'
       },
   ]
 
@@ -305,3 +314,5 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
+
+    
