@@ -70,17 +70,26 @@ export default function CreateEventPage() {
       contactEmail: '',
       requiresReservation: false,
       reservationInfo: '',
+      isUnlimitedCapacity: false,
+      capacity: 20,
     },
   });
   
   const isFree = form.watch('isFree');
   const requiresReservation = form.watch('requiresReservation');
+  const isUnlimitedCapacity = form.watch('isUnlimitedCapacity');
 
   useEffect(() => {
     if (isFree) {
       form.setValue('cost', 0);
     }
   }, [isFree, form]);
+
+   useEffect(() => {
+    if (isUnlimitedCapacity) {
+      form.setValue('capacity', undefined);
+    }
+  }, [isUnlimitedCapacity, form]);
 
 
   useEffect(() => {
@@ -124,14 +133,21 @@ export default function CreateEventPage() {
       const [endHours, endMinutes] = endTime.split(':').map(Number);
       endDateTime.setHours(endHours, endMinutes, 0, 0);
 
-      await addDoc(collection(db, 'businesses', businessId, 'events'), {
+      const eventData = {
         ...restOfData,
         startDate: startDateTime,
         endDate: endDateTime,
         ownerId: user.uid,
         businessId: businessId,
         createdAt: serverTimestamp(),
-      });
+      };
+      
+      // If capacity is unlimited, don't save the capacity field
+      if (eventData.isUnlimitedCapacity) {
+        delete (eventData as Partial<typeof eventData>).capacity;
+      }
+
+      await addDoc(collection(db, 'businesses', businessId, 'events'), eventData);
 
       toast({
         title: '¡Evento Creado!',
@@ -375,6 +391,40 @@ export default function CreateEventPage() {
                                     </FormControl>
                                     <FormLabel htmlFor="isFree" className="leading-none whitespace-nowrap">
                                         Es Gratuito
+                                    </FormLabel>
+                                </FormItem>
+                            )}
+                         />
+                    </div>
+
+                    <div className="flex items-end gap-4">
+                        <FormField
+                            control={form.control}
+                            name="capacity"
+                            render={({ field }) => (
+                                <FormItem className="flex-grow">
+                                <FormLabel>Capacidad</FormLabel>
+                                <FormControl>
+                                    <Input type="number" placeholder="20" {...field} disabled={isUnlimitedCapacity} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="isUnlimitedCapacity"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-2 pb-2">
+                                    <FormControl>
+                                        <Checkbox
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                        id="isUnlimitedCapacity"
+                                        />
+                                    </FormControl>
+                                    <FormLabel htmlFor="isUnlimitedCapacity" className="leading-none whitespace-nowrap">
+                                        Cupo Ilimitado
                                     </FormLabel>
                                 </FormItem>
                             )}

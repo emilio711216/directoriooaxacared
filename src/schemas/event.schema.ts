@@ -20,6 +20,8 @@ export const eventSchema = z.object({
   contactEmail: z.string().email("Debe ser un email válido.").optional().or(z.literal('')),
   requiresReservation: z.boolean().default(false),
   reservationInfo: z.string().optional(),
+  isUnlimitedCapacity: z.boolean().default(false),
+  capacity: z.coerce.number().optional(),
 }).refine((data) => {
     if (!data.startDate || !data.endDate) return true;
     const startDateTime = new Date(data.startDate);
@@ -33,13 +35,20 @@ export const eventSchema = z.object({
     return endDateTime >= startDateTime;
 }, {
   message: "La fecha y hora de finalización no pueden ser anteriores a la de inicio.",
-  path: ["endDate"], // O puedes ponerlo en endTime
+  path: ["endDate"],
 }).superRefine((data, ctx) => {
     if (data.requiresReservation && (!data.reservationInfo || data.reservationInfo.trim().length < 5)) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ["reservationInfo"],
             message: "Debes proporcionar información de reserva si esta es requerida.",
+        });
+    }
+     if (!data.isUnlimitedCapacity && (data.capacity === undefined || data.capacity <= 0)) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["capacity"],
+            message: "Debes especificar una capacidad mayor a 0 si el cupo no es ilimitado.",
         });
     }
 });
