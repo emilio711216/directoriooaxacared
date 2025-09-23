@@ -33,23 +33,13 @@ export const eventSchema = z.object({
     required_error: "Debes seleccionar un tipo de cupo."
   }),
 }).superRefine((data, ctx) => {
-    // Validación de fecha/hora
-    if (data.startDate && data.endDate && data.startTime && data.endTime) {
-        const startDateTime = new Date(data.startDate);
-        const [startHours] = data.startTime.split(':').map(Number);
-        startDateTime.setHours(startHours, 0, 0, 0);
-
-        const endDateTime = new Date(data.endDate);
-        const [endHours] = data.endTime.split(':').map(Number);
-        endDateTime.setHours(endHours, 0, 0, 0);
-
-        if (endDateTime < startDateTime) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: "La fecha y hora de finalización no pueden ser anteriores a la de inicio.",
-                path: ["endDate"],
-            });
-        }
+    // Validacion simplificada de fecha
+    if (data.endDate < data.startDate) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "La fecha de finalización no puede ser anterior a la de inicio.",
+            path: ["endDate"],
+        });
     }
     
     // Validación de información de reserva

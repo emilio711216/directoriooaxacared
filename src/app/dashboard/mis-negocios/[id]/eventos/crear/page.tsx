@@ -150,7 +150,7 @@ export default function CreateEventPage() {
         contactPhone: data.contactPhone || null,
         contactEmail: data.contactEmail || null,
         requiresReservation: data.requiresReservation,
-        reservationInfo: data.requiresReservation ? data.reservationInfo || null : null,
+        reservationInfo: data.requiresReservation ? data.reservationInfo : null,
         capacityType: data.capacityType,
         createdAt: serverTimestamp(),
       };
