@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Tag, Calendar, Scissors, Info, Sparkles } from 'lucide-react';
+import { Tag, Calendar, Scissors, Sparkles, Percent, Tally1 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
@@ -22,6 +22,8 @@ export type Coupon = {
   businessName: string;
   title: string;
   description: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
   code?: string;
   validUntil: string | Date;
   isLimited: boolean;
@@ -38,6 +40,12 @@ export default function CouponCard({ coupon }: CouponCardProps) {
   const isExpired = validUntilDate < new Date();
   const quantityLeft = (coupon.quantity || 0) - (coupon.claimed || 0);
 
+  const discountDisplay = coupon.discountType === 'percentage'
+    ? `${coupon.discountValue}%`
+    : `$${coupon.discountValue.toFixed(2)}`;
+
+  const DiscountIcon = coupon.discountType === 'percentage' ? Percent : Tally1;
+
   return (
     <Card className="flex flex-col overflow-hidden transition-shadow hover:shadow-lg relative">
         <div 
@@ -48,15 +56,22 @@ export default function CouponCard({ coupon }: CouponCardProps) {
              <Badge variant="destructive" className="absolute top-4 right-4 z-10">¡Últimos {quantityLeft}!</Badge>
         )}
       <CardHeader>
-        <CardDescription>
-            <Link href={`/directorio/${coupon.businessId}`} className="hover:underline text-muted-foreground">
-                {coupon.businessName}
-            </Link>
-        </CardDescription>
-        <CardTitle className="flex items-center gap-2">
-            <Tag className="text-primary h-6 w-6" />
-            <span>{coupon.title}</span>
-        </CardTitle>
+        <div className="flex justify-between items-start">
+            <div>
+                 <CardDescription>
+                    <Link href={`/directorio/${coupon.businessId}`} className="hover:underline text-muted-foreground">
+                        {coupon.businessName}
+                    </Link>
+                </CardDescription>
+                <CardTitle>
+                    {coupon.title}
+                </CardTitle>
+            </div>
+            <div className="flex flex-col items-center justify-center p-2 rounded-md bg-primary/10 text-primary font-bold">
+                 <DiscountIcon className="h-5 w-5" />
+                 <span className="text-lg">{discountDisplay}</span>
+            </div>
+        </div>
       </CardHeader>
       <CardContent className="flex-grow space-y-4">
         <p className="text-muted-foreground line-clamp-3">{coupon.description}</p>
@@ -77,9 +92,11 @@ export default function CouponCard({ coupon }: CouponCardProps) {
         )}
       </CardContent>
       <CardFooter>
-        <Button className="w-full" disabled={isExpired}>
-            <Scissors className="mr-2 h-4 w-4" />
-            {isExpired ? 'Expirado' : 'Obtener Cupón'}
+        <Button asChild className="w-full" disabled={isExpired}>
+            <Link href={`/comunidad/cupones/${coupon.id}`}>
+                <Scissors className="mr-2 h-4 w-4" />
+                {isExpired ? 'Expirado' : 'Obtener Cupón'}
+            </Link>
         </Button>
       </CardFooter>
     </Card>

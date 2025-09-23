@@ -33,6 +33,9 @@ export async function createCouponAction(payload: CreateCouponPayload): Promise<
             description: formData.description,
             code: formData.code || null,
             validUntil: AdminTimestamp.fromDate(validUntilDate),
+
+            discountType: formData.discountType,
+            discountValue: formData.discountValue,
             
             isLimited: formData.isLimited,
             quantity: formData.isLimited ? formData.quantity : null,

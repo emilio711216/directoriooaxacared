@@ -31,7 +31,7 @@ import {
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { CalendarIcon, Loader2, Info } from 'lucide-react';
+import { CalendarIcon, Loader2, Info, Percent, Tally1 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -44,6 +44,7 @@ import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import { createCouponAction } from './actions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 
 export default function CreateCouponPage() {
@@ -62,6 +63,8 @@ export default function CreateCouponPage() {
     defaultValues: {
       title: '',
       description: '',
+      discountType: 'percentage',
+      discountValue: 10,
       code: '',
       validUntil: new Date(),
       isLimited: false,
@@ -70,6 +73,7 @@ export default function CreateCouponPage() {
   });
   
   const isLimited = form.watch('isLimited');
+  const discountType = form.watch('discountType');
 
   useEffect(() => {
     if (!isLimited) {
@@ -165,7 +169,7 @@ export default function CreateCouponPage() {
                             <FormItem>
                             <FormLabel>Título del Cupón</FormLabel>
                             <FormControl>
-                                <Input placeholder="Ej. 2x1 en Cafés" {...field} />
+                                <Input placeholder="Ej. 2x1 en Cafés, Descuento en artesanías" {...field} />
                             </FormControl>
                             <FormDescription>Un título corto y atractivo.</FormDescription>
                             <FormMessage />
@@ -190,6 +194,61 @@ export default function CreateCouponPage() {
                             </FormItem>
                         )}
                     />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <FormField
+                          control={form.control}
+                          name="discountType"
+                          render={({ field }) => (
+                            <FormItem className="space-y-3">
+                              <FormLabel>Tipo de Descuento</FormLabel>
+                              <FormControl>
+                                <RadioGroup
+                                  onValueChange={field.onChange}
+                                  defaultValue={field.value}
+                                  className="flex flex-col space-y-1"
+                                >
+                                  <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl>
+                                      <RadioGroupItem value="percentage" />
+                                    </FormControl>
+                                    <FormLabel className="font-normal flex items-center gap-2">
+                                        <Percent className="h-4 w-4" /> Porcentaje
+                                    </FormLabel>
+                                  </FormItem>
+                                  <FormItem className="flex items-center space-x-3 space-y-0">
+                                    <FormControl>
+                                      <RadioGroupItem value="fixed" />
+                                    </FormControl>
+                                    <FormLabel className="font-normal flex items-center gap-2">
+                                        <Tally1 className="h-4 w-4" /> Cantidad Fija (MXN)
+                                    </FormLabel>
+                                  </FormItem>
+                                </RadioGroup>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                         <FormField
+                            control={form.control}
+                            name="discountValue"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Valor del Descuento</FormLabel>
+                                <FormControl>
+                                    <div className="relative">
+                                        <Input type="number" placeholder="Ej. 15" {...field} className="pl-8"/>
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                                            {discountType === 'percentage' ? '%' : '$'}
+                                        </span>
+                                    </div>
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
                     
                     <FormField
                         control={form.control}

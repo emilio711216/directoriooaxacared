@@ -3,7 +3,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs, orderBy, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query, where, Timestamp, collectionGroup } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import CouponCard, { type Coupon } from '@/components/coupon-card';
 import { Loader2 } from 'lucide-react';
@@ -23,37 +23,33 @@ export default function CouponsPage() {
         const allCoupons: Coupon[] = [];
         const today = new Date();
         
-        // Esta es una query compuesta que necesitará un índice en Firestore.
-        // El error de la consola te dará un enlace para crearlo automáticamente.
+        // Esta es una query de grupo de colecciones.
+        // Necesitará un índice en Firestore que puedes crear desde el enlace del error en la consola.
         const couponsQuery = query(
-            collection(db, 'businesses'),
+            collectionGroup(db, 'coupons'),
+            where('validUntil', '>=', today)
         );
-        const businessSnapshot = await getDocs(couponsQuery);
-
-        for (const businessDoc of businessSnapshot.docs) {
-             const couponsSubcollectionQuery = query(
-                collection(db, 'businesses', businessDoc.id, 'coupons'),
-                where('validUntil', '>=', today)
-            );
-            const couponsSnapshot = await getDocs(couponsSubcollectionQuery);
-            couponsSnapshot.forEach(doc => {
-              const data = doc.data();
-              if (isTs(data.validUntil)) {
-                  allCoupons.push({
-                      id: doc.id,
-                      businessId: data.businessId ?? '',
-                      businessName: data.businessName ?? '',
-                      title: data.title ?? '',
-                      description: data.description ?? '',
-                      code: data.code ?? undefined,
-                      validUntil: data.validUntil.toDate().toISOString(),
-                      isLimited: !!data.isLimited,
-                      quantity: typeof data.quantity === 'number' ? data.quantity : undefined,
-                      claimed: typeof data.claimed === 'number' ? data.claimed : undefined,
-                  });
-              }
-            });
-        }
+        const couponsSnapshot = await getDocs(couponsQuery);
+        
+        couponsSnapshot.forEach(doc => {
+            const data = doc.data();
+            if (isTs(data.validUntil)) {
+                allCoupons.push({
+                    id: doc.id,
+                    businessId: data.businessId ?? '',
+                    businessName: data.businessName ?? '',
+                    title: data.title ?? '',
+                    description: data.description ?? '',
+                    discountType: data.discountType ?? 'percentage',
+                    discountValue: data.discountValue ?? 0,
+                    code: data.code ?? undefined,
+                    validUntil: data.validUntil.toDate().toISOString(),
+                    isLimited: !!data.isLimited,
+                    quantity: typeof data.quantity === 'number' ? data.quantity : undefined,
+                    claimed: typeof data.claimed === 'number' ? data.claimed : undefined,
+                });
+            }
+        });
         
         // Ordenar todos los cupones por fecha de vencimiento
         allCoupons.sort((a,b) => new Date(a.validUntil).getTime() - new Date(b.validUntil).getTime());

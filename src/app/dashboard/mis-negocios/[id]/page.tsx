@@ -129,6 +129,8 @@ export default function ManageBusinessPage() {
                   businessName: data.businessName ?? '',
                   title: data.title ?? '',
                   description: data.description ?? '',
+                  discountType: data.discountType ?? 'percentage',
+                  discountValue: data.discountValue ?? 0,
                   code: data.code ?? undefined,
                   validUntil: data.validUntil.toDate().toISOString(),
                   isLimited: !!data.isLimited,
