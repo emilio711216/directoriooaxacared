@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { doc, getDoc, DocumentData } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
   Card,
@@ -23,6 +23,7 @@ import {
   Ticket,
   Briefcase,
   CalendarDays,
+  List,
 } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -38,12 +39,22 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+type Event = {
+  id: string;
+  eventName: string;
+  startDate: { toDate: () => Date };
+};
 
 export default function ManageBusinessPage() {
   const params = useParams();
   const businessId = params.id as string;
   const [business, setBusiness] = useState<DocumentData | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingEvents, setLoadingEvents] = useState(true);
   const [error, setError] = useState(false);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [loadingTags, setLoadingTags] = useState(true);
@@ -69,6 +80,26 @@ export default function ManageBusinessPage() {
       }
     };
 
+    const fetchEvents = async () => {
+      setLoadingEvents(true);
+      try {
+        const eventsQuery = query(
+          collection(db, 'businesses', businessId, 'events'),
+          orderBy('startDate', 'desc')
+        );
+        const eventsSnapshot = await getDocs(eventsQuery);
+        const fetchedEvents = eventsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        })) as Event[];
+        setEvents(fetchedEvents);
+      } catch (err) {
+        console.error("Error fetching events:", err);
+      } finally {
+        setLoadingEvents(false);
+      }
+    }
+
     const fetchTags = async () => {
         setLoadingTags(true);
         try {
@@ -82,6 +113,7 @@ export default function ManageBusinessPage() {
     }
 
     fetchBusiness();
+    fetchEvents();
     fetchTags();
   }, [businessId]);
 
@@ -148,7 +180,7 @@ export default function ManageBusinessPage() {
           icon: Briefcase,
           href: '#',
           disabled: plan.features.maxVacantes === 0,
-          tooltip: plan.features.maxVacantes === 0
+          tooltip: plan.features.maxVacantes === 0 
             ? 'Busca talento para tu equipo. Mejora tu plan para habilitar.'
             : 'Publica una nueva oferta de empleo.'
       },
@@ -223,6 +255,54 @@ export default function ManageBusinessPage() {
                     Nota: Las estadísticas de clics y posición en búsqueda son simuladas. La funcionalidad completa está en desarrollo.
                 </p>
                 </CardFooter>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <List />
+                        <span>Mis Eventos Publicados</span>
+                    </CardTitle>
+                    <CardDescription>
+                        Gestiona los eventos de tu negocio.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {loadingEvents ? (
+                        <div className="flex justify-center items-center h-24">
+                            <Loader2 className="h-6 w-6 animate-spin" />
+                        </div>
+                    ) : events.length > 0 ? (
+                        <div className="space-y-4">
+                            {events.map(event => (
+                                <div key={event.id} className="flex items-center justify-between p-3 rounded-md border bg-secondary/50">
+                                    <div>
+                                        <p className="font-semibold">{event.eventName}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {format(event.startDate.toDate(), "d 'de' MMMM, yyyy", { locale: es })}
+                                        </p>
+                                    </div>
+                                    <Button size="sm" variant="outline" asChild>
+                                        <Link href={`/dashboard/mis-negocios/${businessId}/eventos/${event.id}/editar`}>
+                                            <Edit className="mr-2 h-4 w-4" />
+                                            Editar
+                                        </Link>
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-8">
+                            <p className="text-muted-foreground">No tienes eventos publicados.</p>
+                            <Button asChild size="sm" className="mt-4">
+                                 <Link href={`/dashboard/mis-negocios/${business.id}/eventos/crear`}>
+                                    <CalendarPlus className="mr-2 h-4 w-4" />
+                                    Crear mi Primer Evento
+                                 </Link>
+                            </Button>
+                        </div>
+                    )}
+                </CardContent>
             </Card>
 
              <Card>
