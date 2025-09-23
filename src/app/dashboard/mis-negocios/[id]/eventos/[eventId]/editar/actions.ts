@@ -27,19 +27,29 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         const [endHours, endMinutes] = formData.endTime.split(':').map(Number);
         endDateTime.setHours(endHours, endMinutes, 0, 0);
 
+        // Construir un objeto limpio para Firestore, excluyendo campos del formulario como startTime/endTime
         const eventData = {
-            ...formData,
-            startDate: startDateTime,
-            endDate: endDateTime,
-            cost: formData.isFree ? 0 : formData.cost,
+            eventName: formData.eventName,
+            description: formData.description,
+            modality: formData.modality,
             location: formData.modality === 'presencial' ? formData.location : null,
             eventUrl: formData.modality === 'virtual' ? formData.eventUrl : null,
+            startDate: startDateTime,
+            endDate: endDateTime,
+            imageUrl: formData.imageUrl || null,
+            cost: formData.isFree ? 0 : formData.cost,
+            isFree: formData.isFree,
+            contactPhone: formData.contactPhone || null,
+            contactEmail: formData.contactEmail || null,
+            requiresReservation: formData.requiresReservation,
+            reservationInfo: formData.requiresReservation ? formData.reservationInfo : null,
+            capacityType: formData.capacityType,
         };
 
         const eventRef = adminDb.collection('businesses').doc(businessId).collection('events').doc(eventId);
         await eventRef.update(eventData);
 
-        // Invalidar el caché de las páginas afectadas
+        // Invalidar el caché de las páginas afectadas para que muestren los datos actualizados
         revalidatePath('/comunidad/eventos');
         revalidatePath(`/directorio/${businessId}`);
 
@@ -50,5 +60,3 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         return { success: false, error: 'No se pudieron guardar los cambios. ' + (error?.message || '') };
     }
 }
-
-    
