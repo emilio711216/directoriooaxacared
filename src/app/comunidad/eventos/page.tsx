@@ -21,6 +21,10 @@ type Event = {
   cost: number;
   isFree: boolean;
   capacityType: 'limitado' | 'ilimitado';
+  contactPhone?: string;
+  contactEmail?: string;
+  requiresReservation?: boolean;
+  reservationInfo?: string;
 };
 
 // Robust Timestamp guard (works for Admin and Web SDK)
@@ -68,6 +72,10 @@ export default function EventsPage() {
                     cost: typeof data.cost === 'number' ? data.cost : 0,
                     isFree: !!data.isFree,
                     capacityType: data.capacityType === 'ilimitado' ? 'ilimitado' : 'limitado',
+                    contactPhone: data.contactPhone ?? undefined,
+                    contactEmail: data.contactEmail ?? undefined,
+                    requiresReservation: !!data.requiresReservation,
+                    reservationInfo: data.reservationInfo ?? undefined,
                 });
             }
           });
