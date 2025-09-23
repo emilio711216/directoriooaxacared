@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,10 +38,9 @@ import { couponSchema, type CouponFormData } from '@/schemas/coupon.schema';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { useState, useEffect } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
-import { createCouponAction } from './actions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
@@ -114,27 +112,50 @@ export default function CreateCouponPage() {
     }
     setLoading(true);
     try {
-        const result = await createCouponAction({
-            businessId,
-            userId: user.uid,
-            formData: data
-        });
-
-        if (result.success) {
-             toast({
-                title: '¡Cupón Creado!',
-                description: 'Tu cupón ha sido publicado exitosamente.',
-            });
-            router.push(`/dashboard/mis-negocios/${businessId}`);
-        } else {
-            throw new Error(result.error || 'Ocurrió un error desconocido.');
+        const businessDoc = await getDoc(doc(db, 'businesses', businessId));
+        if (!businessDoc.exists() || businessDoc.data()?.ownerId !== user.uid) {
+            throw new Error('Permiso denegado.');
         }
+
+        const couponData = {
+            businessId: businessId,
+            businessName: businessDoc.data()?.businessName || '',
+            createdBy: user.uid,
+            createdAt: serverTimestamp(),
+            
+            title: data.title,
+            description: data.description,
+            code: data.code || null,
+            validUntil: data.validUntil,
+
+            discountType: data.discountType,
+            discountValue: data.discountValue,
+            
+            isLimited: data.isLimited,
+            quantity: data.isLimited ? data.quantity : null,
+            claimed: 0,
+        };
+
+        const couponRef = collection(db, 'businesses', businessId, 'coupons');
+        await addDoc(couponRef, couponData);
+
+        toast({
+            title: '¡Cupón Creado!',
+            description: 'Tu cupón ha sido publicado exitosamente.',
+        });
+        router.push(`/dashboard/mis-negocios/${businessId}`);
 
     } catch (error: any) {
       console.error('Error creating coupon:', error);
+      let errorMessage = 'Hubo un problema al crear tu cupón.';
+      if (error.code === 'permission-denied') {
+          errorMessage = 'Error de permisos. Asegúrate de que tus reglas de seguridad de Firestore permitan escribir en la subcolección `coupons`.';
+      } else if (error.message) {
+          errorMessage = error.message;
+      }
       toast({
         title: 'Error al Publicar',
-        description: error.message || 'Hubo un problema al crear tu cupón.',
+        description: errorMessage,
         variant: 'destructive',
       });
     } finally {
@@ -372,5 +393,3 @@ export default function CreateCouponPage() {
     </Card>
   );
 }
-
-    

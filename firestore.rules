@@ -1,45 +1,65 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users can read their own profile, but only write to it if they are logged in.
-    match /users/{userId} {
-      allow read;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Businesses are publicly readable.
-    // Writes are only allowed by the owner of the business document.
-    match /businesses/{businessId} {
-      allow read;
-      allow write: if request.auth != null && request.auth.uid == resource.data.ownerId;
-
-      // Events and Coupons are publicly readable.
-      // Writes are restricted to the business owner.
-      match /{subcollection}/{documentId} {
-        allow read;
-        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
-      }
-      
-      // Review tags can be read by anyone.
-      // Users can only create/delete their own tags (one tag per user per category).
-      match /reviewTags/{tagId} {
-        allow read;
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-        allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
-      }
-    }
-
-    // Allow collectionGroup query for 'coupons'
-    match /{path=**}/coupons/{couponId} {
-      allow read;
+    // Helper functions
+    function isOwner(businessId, userId) {
+      return get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == userId;
     }
     
-    // Allow collectionGroup query for 'events'
-     match /{path=**}/events/{eventId} {
-      allow read;
+    // Reglas para la colección 'businesses'
+    match /businesses/{businessId} {
+      // Cualquiera puede leer la información pública de un negocio.
+      allow read: if true;
+      
+      // Solo el propietario puede crear, actualizar o eliminar su propio negocio.
+      allow create, update, delete: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
+
+      // Reglas para subcolecciones
+      match /events/{eventId} {
+        // Cualquiera puede leer los eventos de un negocio.
+        allow read: if true;
+        
+        // Solo el propietario del negocio puede crear o modificar eventos.
+        allow create, update: if request.auth != null && isOwner(businessId, request.auth.uid);
+        
+        // Solo el propietario puede eliminar eventos.
+        allow delete: if request.auth != null && isOwner(businessId, request.auth.uid);
+      }
+      
+      match /coupons/{couponId} {
+        // Cualquiera puede leer los cupones de un negocio.
+        allow read: if true;
+        
+        // Solo el propietario del negocio puede crear o modificar cupones.
+        // La creación se valida con la regla `isOwner`.
+        allow create: if request.auth != null && isOwner(businessId, request.auth.uid);
+        
+        // La edición y eliminación por ahora están restringidas. Se pueden habilitar después.
+        allow update, delete: if false; 
+      }
+      
+       match /reviewTags/{tagDocId} {
+        // Cualquiera puede ver los tags de un negocio.
+        allow read: if true;
+        
+        // Un usuario autenticado puede crear (votar por) un tag.
+        // La regla asegura que el userId en el documento sea el del usuario que lo crea.
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        
+        // Un usuario autenticado solo puede borrar su propio voto.
+        allow delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)/reviewTags/$(tagDocId)).data.userId == request.auth.uid;
+      }
+    }
+    
+    // Reglas para la colección 'users'
+    match /users/{userId} {
+      // Un usuario solo puede leer y actualizar su propio perfil.
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      
+      // Un usuario puede crear su propio perfil.
+      allow create: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
