@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -66,6 +67,7 @@ import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { toggleEventStatusAction, deleteEventAction, toggleCouponStatusAction, deleteCouponAction } from './actions';
+
 
 type Status = 'active' | 'suspended' | 'draft';
 

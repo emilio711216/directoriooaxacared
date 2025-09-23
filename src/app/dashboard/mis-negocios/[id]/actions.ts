@@ -1,9 +1,10 @@
+
 'use server';
 
-import { db } from '@/lib/firebase';
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
-type Status = 'active' | 'suspended' | 'draft';
+export type Status = 'active' | 'suspended' | 'draft';
 
 export async function toggleEventStatusAction(
   businessId: string,
