@@ -1,24 +1,31 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Allow read access to all businesses for public directory
-    // Allow write access only to the business owner
-    match /businesses/{businessId} {
-      allow read: if true;
-      allow write: if request.auth.uid == request.resource.data.ownerId;
-
-      // Allow owner to manage their own subcollections (events, coupons, etc.)
-      match /{subcollection}/{docId} {
-        allow write: if request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
-        allow read: if true;
-      }
+    // Reglas para la colección 'users'
+    match /users/{userId} {
+      // Cualquiera puede leer perfiles de usuario (si es necesario para mostrar nombres/fotos)
+      allow read;
+      // Solo el propio usuario o un admin pueden escribir en su perfil
+      allow write: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
     }
 
-    // Users can only read/write their own profile
-    match /users/{userId} {
-      allow read, write: if request.auth.uid == userId;
+    // Reglas para la colección 'businesses'
+    match /businesses/{businessId} {
+      // Cualquiera puede leer la información de los negocios
+      allow read;
+      // Solo el propietario del negocio puede actualizar su información
+      allow write: if request.auth.uid == resource.data.ownerId;
+
+      // Regla para TODAS las subcolecciones de un negocio (events, coupons, reviewTags, etc.)
+      match /{subcollection}/{docId} {
+        // Cualquiera puede leer los documentos de las subcolecciones (eventos, cupones, etc.)
+        allow read;
+        // Solo el propietario del negocio puede crear, actualizar o eliminar documentos en las subcolecciones
+        allow write: if request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
     }
   }
 }
