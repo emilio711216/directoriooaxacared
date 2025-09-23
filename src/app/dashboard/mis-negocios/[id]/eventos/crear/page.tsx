@@ -121,16 +121,14 @@ export default function CreateEventPage() {
 
     setLoading(true);
     try {
-      const { startDate, startTime, endDate, endTime, ...restOfData } = data;
-
       // Combine date and time into a single Date object for start
-      const startDateTime = new Date(startDate);
-      const [startHours, startMinutes] = startTime.split(':').map(Number);
+      const startDateTime = new Date(data.startDate);
+      const [startHours, startMinutes] = data.startTime.split(':').map(Number);
       startDateTime.setHours(startHours, startMinutes, 0, 0);
 
       // Combine date and time into a single Date object for end
-      const endDateTime = new Date(endDate);
-      const [endHours, endMinutes] = endTime.split(':').map(Number);
+      const endDateTime = new Date(data.endDate);
+      const [endHours, endMinutes] = data.endTime.split(':').map(Number);
       endDateTime.setHours(endHours, endMinutes, 0, 0);
 
       const eventData = {
@@ -145,7 +143,7 @@ export default function CreateEventPage() {
         contactPhone: data.contactPhone,
         contactEmail: data.contactEmail,
         requiresReservation: data.requiresReservation,
-        reservationInfo: data.reservationInfo,
+        reservationInfo: data.reservationInfo || null,
         isUnlimitedCapacity: data.isUnlimitedCapacity,
         capacity: data.isUnlimitedCapacity ? null : data.capacity,
         createdAt: serverTimestamp(),
