@@ -50,7 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { updateEventAction } from './actions';
+import { updateEventAction } from '../../../actions';
 
 
 const hourOptions = Array.from({ length: 24 }, (_, i) => {

@@ -67,7 +67,7 @@ import {
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Coupon } from '@/components/coupon-card';
-import { toggleEventStatusAction, deleteEventAction } from './event-actions';
+import { toggleEventStatusAction, deleteEventAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
