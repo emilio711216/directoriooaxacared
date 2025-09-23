@@ -27,46 +27,12 @@ const WhatsappIcon = () => (
 
 export default function ShareButtons({ businessName, businessId }: ShareButtonsProps) {
   const { toast } = useToast();
-  const [canShare, setCanShare] = useState(false);
   const [pageUrl, setPageUrl] = useState('');
 
   useEffect(() => {
     // This runs only on the client
     setPageUrl(window.location.href);
-    if (navigator.share) {
-      setCanShare(true);
-    }
   }, []);
-
-  const handleShare = async () => {
-    const shareData = {
-      title: `Descubre ${businessName} en Oaxaca Red`,
-      text: `Echa un vistazo a ${businessName} en el directorio de Oaxaca Red. ¡Creo que te gustará!`,
-      url: pageUrl,
-    };
-
-    if (canShare) {
-      try {
-        await navigator.share(shareData);
-      } catch (error) {
-        console.error('Error al compartir:', error);
-        toast({
-          title: 'Error al compartir',
-          description: 'No se pudo abrir el diálogo para compartir.',
-          variant: 'destructive',
-        });
-      }
-    }
-  };
-  
-  if (canShare) {
-    return (
-      <Button onClick={handleShare} variant="outline" className="bg-background/80 hover:bg-background">
-        <Share2 className="mr-2 h-4 w-4" />
-        Compartir
-      </Button>
-    );
-  }
 
   const shareText = encodeURIComponent(`Echa un vistazo a ${businessName} en Oaxaca Red: ${pageUrl}`);
   
