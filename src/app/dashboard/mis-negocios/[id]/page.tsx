@@ -25,6 +25,9 @@ import {
   Briefcase,
   CalendarDays,
   List,
+  MoreVertical,
+  Trash2,
+  PauseCircle,
 } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -40,6 +43,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+    DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -265,7 +275,7 @@ export default function ManageBusinessPage() {
                         <span>Mis Eventos Publicados</span>
                     </CardTitle>
                     <CardDescription>
-                        Gestiona los eventos de tu negocio.
+                        Gestiona los eventos de tu negocio. Puedes tener {plan.features.maxEventos} eventos activos con tu plan actual.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -283,19 +293,38 @@ export default function ManageBusinessPage() {
                                             {format(event.startDate.toDate(), "d 'de' MMMM, yyyy", { locale: es })}
                                         </p>
                                     </div>
-                                    <Button size="sm" variant="outline" asChild>
-                                        <Link href={`/dashboard/mis-negocios/${businessId}/eventos/${event.id}/editar`}>
-                                            <Edit className="mr-2 h-4 w-4" />
-                                            Editar
-                                        </Link>
-                                    </Button>
+                                     <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon">
+                                            <MoreVertical className="h-4 w-4" />
+                                            <span className="sr-only">Acciones</span>
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                          <DropdownMenuItem asChild>
+                                            <Link href={`/dashboard/mis-negocios/${businessId}/eventos/${event.id}/editar`}>
+                                              <Edit className="mr-2 h-4 w-4" />
+                                              <span>Editar</span>
+                                            </Link>
+                                          </DropdownMenuItem>
+                                          <DropdownMenuItem>
+                                            <PauseCircle className="mr-2 h-4 w-4" />
+                                            <span>Suspender</span>
+                                          </DropdownMenuItem>
+                                          <DropdownMenuSeparator />
+                                          <DropdownMenuItem className="text-destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Eliminar</span>
+                                          </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
                                 </div>
                             ))}
                         </div>
                     ) : (
                         <div className="text-center py-8">
                             <p className="text-muted-foreground">No tienes eventos publicados.</p>
-                            <Button asChild size="sm" className="mt-4">
+                            <Button asChild size="sm" className="mt-4" disabled={plan.features.maxEventos === 0}>
                                  <Link href={`/dashboard/mis-negocios/${business.id}/eventos/crear`}>
                                     <CalendarPlus className="mr-2 h-4 w-4" />
                                     Crear mi Primer Evento
@@ -394,5 +423,3 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
-
-    
