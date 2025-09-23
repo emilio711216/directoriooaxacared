@@ -1,4 +1,6 @@
 // app/comunidad/eventos/page.tsx (o donde viva tu página)
+export const runtime = 'nodejs';
+
 import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
 import EventCard from '@/components/event-card';
 
