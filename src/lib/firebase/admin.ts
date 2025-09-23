@@ -1,6 +1,6 @@
 // src/lib/firebase/admin.ts
 import 'server-only';
-import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 let app: App;
