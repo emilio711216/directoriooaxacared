@@ -13,14 +13,17 @@ import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
 import CategoryCard from '@/components/category-card';
 import BusinessCard from '@/components/business-card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { collection, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
+import { collection, query, where, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Business } from '@/lib/data';
 import { PLANES, PlanId } from '@/config/plans';
 
 async function getFeaturedBusinesses(): Promise<Business[]> {
     try {
-        const querySnapshot = await getDocs(collection(db, 'businesses'));
+        const featuredPlans: PlanId[] = ['plata', 'oro', 'codapo'];
+        const q = query(collection(db, "businesses"), where("planId", "in", featuredPlans));
+        const querySnapshot = await getDocs(q);
+        
         const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
            const data = doc.data();
            const planId = (data.planId as PlanId) || 'gratis';
@@ -43,11 +46,8 @@ async function getFeaturedBusinesses(): Promise<Business[]> {
              longitude: data.longitude || 0,
            } as Business;
         });
-
-        // Filtrar y ordenar por plan
-        const featured = businessesData.filter(b => b.isFeatured);
         
-        return featured;
+        return businessesData;
 
       } catch (error) {
         console.error("Error fetching featured businesses: ", error);
