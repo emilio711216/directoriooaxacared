@@ -1,4 +1,5 @@
-// app/comunidad/eventos/page.tsx (o donde viva tu página)
+
+// app/comunidad/eventos/page.tsx
 export const runtime = 'nodejs';
 
 import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
