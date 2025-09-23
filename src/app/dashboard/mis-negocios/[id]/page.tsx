@@ -51,14 +51,15 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -92,6 +93,58 @@ const statusColors: Record<Status, string> = {
   suspended: 'bg-yellow-500',
   draft: 'bg-gray-500',
 };
+
+async function toggleEventStatusAction(businessId: string, eventId: string, currentStatus: Status): Promise<{ success: boolean; newStatus?: Status; error?: string }> {
+  'use server';
+  if (currentStatus === 'draft') {
+      return { success: false, error: 'No se puede cambiar el estado de un borrador.' };
+  }
+  const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
+  try {
+      const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
+      await updateDoc(eventRef, { status: newStatus });
+      return { success: true, newStatus };
+  } catch (error: any) {
+      return { success: false, error: error.message };
+  }
+}
+
+async function deleteEventAction(businessId: string, eventId: string): Promise<{ success: boolean; error?: string }> {
+  'use server';
+  try {
+      const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
+      await deleteDoc(eventRef);
+      return { success: true };
+  } catch (error: any) {
+      return { success: false, error: error.message };
+  }
+}
+
+async function toggleCouponStatusAction(businessId: string, couponId: string, currentStatus: Status): Promise<{ success: boolean; newStatus?: Status; error?: string }> {
+    'use server';
+    if (currentStatus === 'draft') {
+        return { success: false, error: 'No se puede cambiar el estado de un borrador.' };
+    }
+    const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
+    try {
+        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
+        await updateDoc(couponRef, { status: newStatus });
+        return { success: true, newStatus };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+async function deleteCouponAction(businessId: string, couponId: string): Promise<{ success: boolean; error?: string }> {
+    'use server';
+    try {
+        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
+        await deleteDoc(couponRef);
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
 
 export default function ManageBusinessPage() {
   const params = useParams();
@@ -158,70 +211,79 @@ export default function ManageBusinessPage() {
     fetchTags();
   }, [businessId]);
 
-  const handleAction = (actionId: string, action: () => Promise<any>) => {
-    startTransition(async () => {
-      setPendingActionId(actionId);
-      try {
-        await action();
-      } finally {
-        setPendingActionId(null);
-      }
-    });
-  };
-
   const handleToggleEventStatus = (eventId: string, currentStatus: Status) => {
-    if (currentStatus === 'draft') return;
-    handleAction(`toggle-event-${eventId}`, async () => {
-      const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-      try {
-        const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-        await updateDoc(eventRef, { status: newStatus });
-        toast({ title: 'Estado del evento actualizado' });
-        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, status: newStatus! } : e));
-      } catch(error: any) {
-        toast({ title: 'Error', description: `No se pudo cambiar el estado: ${error.message}`, variant: 'destructive' });
-      }
+    startTransition(async () => {
+        setPendingActionId(`toggle-event-${eventId}`);
+        try {
+            const result = await toggleEventStatusAction(businessId, eventId, currentStatus);
+            if (result.success && result.newStatus) {
+                setEvents(prev => prev.map(e => e.id === eventId ? { ...e, status: result.newStatus! } : e));
+                toast({ title: 'Estado del evento actualizado' });
+            } else {
+                throw new Error(result.error || 'Error desconocido');
+            }
+        } catch (error: any) {
+            toast({ title: 'Error', description: `No se pudo cambiar el estado: ${error.message}`, variant: 'destructive' });
+        } finally {
+            setPendingActionId(null);
+        }
     });
   };
 
   const handleDeleteEvent = (eventId: string) => {
-    handleAction(`delete-event-${eventId}`, async () => {
-      try {
-        const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-        await deleteDoc(eventRef);
-        toast({ title: 'Evento eliminado' });
-        setEvents(prev => prev.filter(e => e.id !== eventId));
-      } catch(error: any) {
-        toast({ title: 'Error', description: `No se pudo eliminar el evento: ${error.message}`, variant: 'destructive' });
-      }
+    startTransition(async () => {
+        setPendingActionId(`delete-event-${eventId}`);
+        try {
+            const result = await deleteEventAction(businessId, eventId);
+            if(result.success) {
+                setEvents(prev => prev.filter(e => e.id !== eventId));
+                toast({ title: 'Evento eliminado' });
+            } else {
+                throw new Error(result.error || 'Error desconocido');
+            }
+        } catch (error: any) {
+            toast({ title: 'Error', description: `No se pudo eliminar el evento: ${error.message}`, variant: 'destructive' });
+        } finally {
+            setPendingActionId(null);
+        }
     });
   };
-
+  
   const handleToggleCouponStatus = (couponId: string, currentStatus: Status) => {
-    if (currentStatus === 'draft') return;
-     handleAction(`toggle-coupon-${couponId}`, async () => {
-      const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-      try {
-        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
-        await updateDoc(couponRef, { status: newStatus });
-        toast({ title: 'Estado del cupón actualizado' });
-        setCoupons(prev => prev.map(c => c.id === couponId ? { ...c, status: newStatus! } : c));
-      } catch(error: any) {
-        toast({ title: 'Error', description: `No se pudo cambiar el estado: ${error.message}`, variant: 'destructive' });
-      }
+    startTransition(async () => {
+        setPendingActionId(`toggle-coupon-${couponId}`);
+        try {
+            const result = await toggleCouponStatusAction(businessId, couponId, currentStatus);
+            if (result.success && result.newStatus) {
+                setCoupons(prev => prev.map(c => c.id === couponId ? { ...c, status: result.newStatus! } : c));
+                toast({ title: 'Estado del cupón actualizado' });
+            } else {
+                throw new Error(result.error || 'Error desconocido');
+            }
+        } catch(error: any) {
+            toast({ title: 'Error', description: `No se pudo cambiar el estado: ${error.message}`, variant: 'destructive' });
+        } finally {
+            setPendingActionId(null);
+        }
     });
   };
 
   const handleDeleteCoupon = (couponId: string) => {
-    handleAction(`delete-coupon-${couponId}`, async () => {
-      try {
-        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
-        await deleteDoc(couponRef);
-        toast({ title: 'Cupón eliminado' });
-        setCoupons(prev => prev.filter(c => c.id !== couponId));
-      } catch(error: any) {
-        toast({ title: 'Error', description: `No se pudo eliminar el cupón: ${error.message}`, variant: 'destructive' });
-      }
+    startTransition(async () => {
+        setPendingActionId(`delete-coupon-${couponId}`);
+        try {
+             const result = await deleteCouponAction(businessId, couponId);
+             if(result.success) {
+                setCoupons(prev => prev.filter(c => c.id !== couponId));
+                toast({ title: 'Cupón eliminado' });
+             } else {
+                 throw new Error(result.error || 'Error desconocido');
+             }
+        } catch(error: any) {
+            toast({ title: 'Error', description: `No se pudo eliminar el cupón: ${error.message}`, variant: 'destructive' });
+        } finally {
+            setPendingActionId(null);
+        }
     });
   };
 
@@ -306,16 +368,28 @@ export default function ManageBusinessPage() {
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem asChild><Link href={`/dashboard/mis-negocios/${businessId}/eventos/${event.id}/editar`}><Edit className="mr-2 h-4 w-4" /><span>Editar</span></Link></DropdownMenuItem>
                                           <DropdownMenuItem onClick={() => handleToggleEventStatus(event.id, status)}>
-                                             {isSuspended ? <><PlayCircle className="mr-2 h-4 w-4" /><span>Republicar</span></> : <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>}
+                                             {isSuspended ? <><PlayCircle className="mr-2 h-4 w-4" /><span>Republicar</span></> : <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>
+                                             }
                                           </DropdownMenuItem>
                                           <DropdownMenuSeparator />
-                                           <AlertDialog>
-                                                <AlertDialogTrigger asChild><Button variant="ghost" className="text-destructive hover:bg-destructive/10 justify-start w-full h-auto px-2 py-1.5 text-sm font-normal relative"><Trash2 className="mr-2 h-4 w-4" />Eliminar</Button></AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                <AlertDialogHeader><AlertDialogTitle>¿Eliminar este evento?</AlertDialogTitle><AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el evento "{event.eventName}".</AlertDialogDescription></AlertDialogHeader>
-                                                <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteEvent(event.id)}>Sí, eliminar</AlertDialogAction></AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
+                                          <AlertDialog>
+                                              <AlertDialogTrigger asChild>
+                                                  <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive-foreground" onSelect={(e) => e.preventDefault()}>
+                                                      <Trash2 className="mr-2 h-4 w-4" />
+                                                      <span>Eliminar</span>
+                                                  </DropdownMenuItem>
+                                              </AlertDialogTrigger>
+                                              <AlertDialogContent>
+                                                  <AlertDialogHeader>
+                                                      <AlertDialogTitle>¿Eliminar este evento?</AlertDialogTitle>
+                                                      <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el evento "{event.eventName}".</AlertDialogDescription>
+                                                  </AlertDialogHeader>
+                                                  <AlertDialogFooter>
+                                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                      <AlertDialogAction onClick={() => handleDeleteEvent(event.id)}>Sí, eliminar</AlertDialogAction>
+                                                  </AlertDialogFooter>
+                                              </AlertDialogContent>
+                                          </AlertDialog>
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                 </div>
@@ -358,14 +432,26 @@ export default function ManageBusinessPage() {
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem asChild><Link href={`/dashboard/mis-negocios/${businessId}/cupones/${coupon.id}/editar`}><Edit className="mr-2 h-4 w-4" /><span>Editar</span></Link></DropdownMenuItem>
                                           <DropdownMenuItem onClick={() => handleToggleCouponStatus(coupon.id, status)}>
-                                            {isSuspended ? <><PlayCircle className="mr-2 h-4 w-4" /><span>Republicar</span></> : <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>}
+                                            {isSuspended ? <><PlayCircle className="mr-2 h-4 w-4" /><span>Republicar</span></> : <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>
+                                            }
                                           </DropdownMenuItem>
                                           <DropdownMenuSeparator />
                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild><Button variant="ghost" className="text-destructive hover:bg-destructive/10 justify-start w-full h-auto px-2 py-1.5 text-sm font-normal relative"><Trash2 className="mr-2 h-4 w-4" />Eliminar</Button></AlertDialogTrigger>
+                                                <AlertDialogTrigger asChild>
+                                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive-foreground" onSelect={(e) => e.preventDefault()}>
+                                                      <Trash2 className="mr-2 h-4 w-4" />
+                                                      <span>Eliminar</span>
+                                                    </DropdownMenuItem>
+                                                </AlertDialogTrigger>
                                                 <AlertDialogContent>
-                                                <AlertDialogHeader><AlertDialogTitle>¿Eliminar este cupón?</AlertDialogTitle><AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el cupón "{coupon.title}".</AlertDialogDescription></AlertDialogHeader>
-                                                <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => handleDeleteCoupon(coupon.id)}>Sí, eliminar</AlertDialogAction></AlertDialogFooter>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>¿Eliminar este cupón?</AlertDialogTitle>
+                                                        <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el cupón "{coupon.title}".</AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteCoupon(coupon.id)}>Sí, eliminar</AlertDialogAction>
+                                                    </AlertDialogFooter>
                                                 </AlertDialogContent>
                                             </AlertDialog>
                                         </DropdownMenuContent>
@@ -439,3 +525,5 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
+
+    
