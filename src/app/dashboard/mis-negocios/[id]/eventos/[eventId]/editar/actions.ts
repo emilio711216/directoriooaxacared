@@ -50,3 +50,5 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         return { success: false, error: 'No se pudieron guardar los cambios. ' + (error?.message || '') };
     }
 }
+
+    

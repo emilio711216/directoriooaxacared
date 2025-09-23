@@ -40,7 +40,7 @@ import { eventSchema, type EventFormData } from '@/schemas/event.schema';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { useState, useEffect } from 'react';
-import { doc, getDoc, updateDoc, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import {
@@ -608,3 +608,5 @@ export default function EditEventPage() {
     </Card>
   );
 }
+
+    
