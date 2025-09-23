@@ -1,43 +1,57 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Businesses: Public read, only owner can write.
+    // USERS:
+    // Allow users to read their own profile.
+    // Allow authenticated users to create their own profile.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // BUSINESSES:
+    // Public read for everyone.
+    // Only owner can create, update, or delete.
     match /businesses/{businessId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
 
-      // Events: Public read, only owner can write.
-      match /events/{eventId} {
-        allow read: if true;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-
-      // Coupons: Public read, only owner can write.
-      match /coupons/{couponId} {
-        allow read: if true;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-
-      // Review Tags: Public read, only authenticated users can write/delete their own tags.
+      // REVIEW TAGS:
+      // Allow anyone to read.
+      // Allow authenticated users to add/remove their own tags.
       match /reviewTags/{tagDocId} {
         allow read: if true;
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-        allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
-        allow update: if false; // No updates allowed
+        allow write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      }
+      
+      // EVENTS:
+      // Public read for everyone.
+      // Only owner can create, update, delete.
+      match /events/{eventId} {
+        allow read: if true;
+        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+      
+      // COUPONS:
+      // Public read for everyone.
+      // Only owner can create, update, delete.
+      match /coupons/{couponId} {
+        allow read: if true;
+        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
       }
     }
-
-    // Users: Can read/write their own profile.
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
     
-    // Rule to allow the collection group query for coupons across all businesses
+    // Allow reading all coupons for the public community page
     match /{path=**}/coupons/{couponId} {
+      allow read: if true;
+    }
+
+    // Allow reading all events for the public community page
+    match /{path=**}/events/{eventId} {
       allow read: if true;
     }
   }

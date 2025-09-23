@@ -1,12 +1,11 @@
-
 // app/comunidad/eventos/page.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { collectionGroup, getDocs, orderBy, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import EventCard from '@/components/event-card';
-import { Loader2 } from 'lucide-react';
+import { Loader2, CalendarHeart } from 'lucide-react';
 
 // Adjust the type to allow null in location (virtual events)
 type Event = {
@@ -25,6 +24,7 @@ type Event = {
   contactPhone?: string;
   contactEmail?: string;
   contactWhatsApp?: string;
+  contactTelegram?: string;
   requiresReservation?: boolean;
   reservationInfo?: string;
 };
@@ -42,20 +42,21 @@ export default function EventsPage() {
     async function fetchAllEvents() {
       setLoading(true);
       try {
-        const businessesSnapshot = await getDocs(collection(db, 'businesses'));
         const allEvents: Event[] = [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Set to the beginning of the current day
 
-        // Use Promise.all for parallel fetching of events for each business
-        await Promise.all(businessesSnapshot.docs.map(async (businessDoc) => {
-          const eventsQuery = query(
-            collection(db, 'businesses', businessDoc.id, 'events'),
+        // Esta es una query de grupo de colecciones.
+        // Necesitará un índice en Firestore que puedes crear desde el enlace del error en la consola.
+        const eventsQuery = query(
+            collectionGroup(db, 'events'),
+            where('startDate', '>=', today),
             orderBy('startDate', 'asc')
-          );
-          const eventsSnapshot = await getDocs(eventsQuery);
-          
-          eventsSnapshot.forEach(doc => {
+        );
+        const eventsSnapshot = await getDocs(eventsQuery);
+        
+        eventsSnapshot.forEach(doc => {
             const data = doc.data();
-
             // Strict check: only process events with a valid startDate
             if (isTs(data.startDate)) {
                 const start = data.startDate.toDate();
@@ -77,27 +78,14 @@ export default function EventsPage() {
                     contactPhone: data.contactPhone ?? undefined,
                     contactEmail: data.contactEmail ?? undefined,
                     contactWhatsApp: data.contactWhatsApp ?? undefined,
+                    contactTelegram: data.contactTelegram ?? undefined,
                     requiresReservation: !!data.requiresReservation,
                     reservationInfo: data.reservationInfo ?? undefined,
                 });
             }
-          });
-        }));
-        
-        // Correctly filter for upcoming events after all have been fetched
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Set to the beginning of the current day
+        });
 
-        const upcomingEvents = allEvents
-          .filter(event => {
-            const eventStartDate = new Date(event.startDate);
-            // The event is upcoming if its start date is on or after today
-            return eventStartDate >= today;
-          })
-          // Sort all upcoming events together by start date
-          .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-
-        setEvents(upcomingEvents);
+        setEvents(allEvents);
 
       } catch (error) {
         console.error("Error fetching events:", error);
@@ -126,9 +114,10 @@ export default function EventsPage() {
           ))}
         </div>
       ) : (
-        <div className="py-20 text-center text-muted-foreground">
-          <h3 className="text-xl font-semibold">No hay eventos próximos</h3>
-          <p>Vuelve a consultar pronto para ver nuevos eventos publicados por la comunidad.</p>
+        <div className="py-20 text-center text-muted-foreground bg-secondary/50 rounded-lg">
+          <CalendarHeart className="mx-auto h-12 w-12 text-primary" />
+          <h3 className="mt-4 text-xl font-semibold">No hay eventos próximos</h3>
+          <p className="mt-2">Vuelve a consultar pronto para ver nuevos eventos publicados por la comunidad.</p>
         </div>
       )}
     </div>
