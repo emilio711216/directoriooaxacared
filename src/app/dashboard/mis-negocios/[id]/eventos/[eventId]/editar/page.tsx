@@ -126,6 +126,7 @@ export default function EditEventPage() {
                     eventUrl: data.eventUrl || '',
                     contactPhone: data.contactPhone || '',
                     contactEmail: data.contactEmail || '',
+                    contactWhatsApp: data.contactWhatsApp || '',
                     reservationInfo: data.reservationInfo || '',
                     location: data.location || '',
                 } as EventFormData);
@@ -539,6 +540,19 @@ export default function EditEventPage() {
                                     <FormLabel>Email de Contacto</FormLabel>
                                     <FormControl>
                                         <Input type="email" placeholder="Ej. contacto@evento.com" {...field} value={field.value || ''} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="contactWhatsApp"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>WhatsApp de Contacto</FormLabel>
+                                    <FormControl>
+                                        <Input type="tel" placeholder="Ej. 9511234567" {...field} value={field.value || ''} />
                                     </FormControl>
                                     <FormMessage />
                                     </FormItem>

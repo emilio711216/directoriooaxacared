@@ -1,3 +1,4 @@
+
 // app/comunidad/eventos/page.tsx
 'use client';
 
@@ -23,6 +24,7 @@ type Event = {
   capacityType: 'limitado' | 'ilimitado';
   contactPhone?: string;
   contactEmail?: string;
+  contactWhatsApp?: string;
   requiresReservation?: boolean;
   reservationInfo?: string;
 };
@@ -74,6 +76,7 @@ export default function EventsPage() {
                     capacityType: data.capacityType === 'ilimitado' ? 'ilimitado' : 'limitado',
                     contactPhone: data.contactPhone ?? undefined,
                     contactEmail: data.contactEmail ?? undefined,
+                    contactWhatsApp: data.contactWhatsApp ?? undefined,
                     requiresReservation: !!data.requiresReservation,
                     reservationInfo: data.reservationInfo ?? undefined,
                 });

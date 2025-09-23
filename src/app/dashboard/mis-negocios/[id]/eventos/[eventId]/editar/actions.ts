@@ -1,3 +1,4 @@
+
 'use server';
 
 import { revalidatePath } from 'next/cache';
@@ -40,6 +41,7 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
             isFree: formData.isFree,
             contactPhone: formData.contactPhone || null,
             contactEmail: formData.contactEmail || null,
+            contactWhatsApp: formData.contactWhatsApp || null,
             requiresReservation: formData.requiresReservation,
             reservationInfo: formData.requiresReservation ? formData.reservationInfo : null,
             capacityType: formData.capacityType,

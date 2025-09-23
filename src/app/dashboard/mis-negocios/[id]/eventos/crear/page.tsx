@@ -84,6 +84,7 @@ export default function CreateEventPage() {
       isFree: false,
       contactPhone: '',
       contactEmail: '',
+      contactWhatsApp: '',
       requiresReservation: false,
       reservationInfo: '',
       capacityType: 'limitado',
@@ -121,6 +122,7 @@ export default function CreateEventPage() {
             setBusinessName(businessData.businessName);
             form.setValue('location', businessData.address || '');
             form.setValue('contactPhone', businessData.phone || '');
+            form.setValue('contactWhatsApp', businessData.whatsapp || '');
         } else {
              toast({ title: 'Error', description: 'Negocio no encontrado.', variant: 'destructive' });
              router.push('/dashboard/mis-negocios');
@@ -162,6 +164,7 @@ export default function CreateEventPage() {
         isFree: data.isFree,
         contactPhone: data.contactPhone || null,
         contactEmail: data.contactEmail || null,
+        contactWhatsApp: data.contactWhatsApp || null,
         requiresReservation: data.requiresReservation,
         reservationInfo: data.requiresReservation ? data.reservationInfo : null,
         capacityType: data.capacityType,
@@ -560,6 +563,19 @@ export default function CreateEventPage() {
                                     <FormLabel>Email de Contacto</FormLabel>
                                     <FormControl>
                                         <Input type="email" placeholder="Ej. contacto@evento.com" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="contactWhatsApp"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>WhatsApp de Contacto</FormLabel>
+                                    <FormControl>
+                                        <Input type="tel" placeholder="Ej. 9511234567" {...field} />
                                     </FormControl>
                                     <FormMessage />
                                     </FormItem>
