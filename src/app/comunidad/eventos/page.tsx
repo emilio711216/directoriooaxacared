@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collectionGroup, getDocs, orderBy, query, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query, Timestamp, collectionGroup } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import EventCard from '@/components/event-card';
 import { Loader2 } from 'lucide-react';
@@ -36,14 +36,20 @@ export default function EventsPage() {
     async function getAllEvents() {
       setLoading(true);
       try {
-        const eventsQuery = query(
-            collectionGroup(db, 'events'), 
-            orderBy('startDate', 'asc')
-        );
-        const snap = await getDocs(eventsQuery);
-
+        // collectionGroup queries on the client SDK require a manual index.
+        // To avoid this, we will fetch all businesses first, then fetch events for each one.
+        // This is less efficient but works without manual Firestore configuration.
+        const businessesSnapshot = await getDocs(collection(db, 'businesses'));
         const allEvents: Event[] = [];
-        snap.forEach(doc => {
+
+        for (const businessDoc of businessesSnapshot.docs) {
+          const eventsQuery = query(
+            collection(db, 'businesses', businessDoc.id, 'events'),
+            orderBy('startDate', 'asc')
+          );
+          const eventsSnapshot = await getDocs(eventsQuery);
+          
+          eventsSnapshot.forEach(doc => {
             const data = doc.data();
             if (!isTs(data.startDate)) return;
 
@@ -64,16 +70,19 @@ export default function EventsPage() {
                 isFree: !!data.isFree,
                 capacityType: data.capacityType === 'ilimitado' ? 'ilimitado' : 'limitado',
             });
-        });
+          });
+        }
         
-        // Filter past events in the client code.
+        // Filter past events and sort them all together after fetching
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const upcomingEvents = allEvents.filter(event => {
+        const upcomingEvents = allEvents
+          .filter(event => {
             const eventStartDate = new Date(event.startDate);
             return eventStartDate >= today;
-        });
+          })
+          .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
         setEvents(upcomingEvents);
 
