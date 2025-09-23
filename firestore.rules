@@ -1,30 +1,27 @@
-
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Reglas para la colección 'users'
+    // Regla para usuarios: permite a cada usuario leer y escribir su propio documento.
     match /users/{userId} {
-      // Cualquiera puede leer perfiles de usuario (si es necesario para mostrar nombres/fotos)
-      allow read;
-      // Solo el propio usuario o un admin pueden escribir en su perfil
-      allow write: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para la colección 'businesses'
+    // Regla para negocios:
     match /businesses/{businessId} {
-      // Cualquiera puede leer la información de los negocios
+      // Cualquiera puede leer la información de un negocio.
       allow read;
-      // Solo el propietario del negocio puede actualizar su información
-      allow write: if request.auth.uid == resource.data.ownerId;
+      
+      // Solo el propietario puede crear o actualizar la información principal de su negocio.
+      allow create, update: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
+      
+      // Nadie puede eliminar un negocio directamente desde el cliente.
+      allow delete: if false;
 
-      // Regla para TODAS las subcolecciones de un negocio (events, coupons, reviewTags, etc.)
+      // Regla para subcolecciones (events, coupons, reviewTags, etc.)
+      // Permite al propietario del negocio realizar todas las acciones de escritura.
       match /{subcollection}/{docId} {
-        // Cualquiera puede leer los documentos de las subcolecciones (eventos, cupones, etc.)
-        allow read;
-        // Solo el propietario del negocio puede crear, actualizar o eliminar documentos en las subcolecciones
-        allow write: if request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
       }
     }
   }
