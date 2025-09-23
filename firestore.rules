@@ -1,75 +1,45 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Funciones Helpers ---
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // El usuario autenticado es el mismo que el del documento
-    function isSelf(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // El usuario autenticado es el dueño del recurso
-    function isOwner(ownerId) {
-      return isSignedIn() && request.auth.uid == ownerId;
-    }
-
-    // --- Colección de Usuarios ---
+    // Users can read their own profile, but only write to it if they are logged in.
     match /users/{userId} {
-      // Cualquiera puede leer el perfil de un usuario (nombre, foto, etc.)
-      allow read: if true;
-
-      // Un usuario solo puede crear su propio perfil.
-      allow create: if isSelf(userId) && request.resource.data.uid == userId;
-
-      // Un usuario solo puede actualizar su propio perfil y no puede cambiar su rol.
-      allow update: if isSelf(userId) 
-                    && request.resource.data.roles == resource.data.roles;
-
-      // Un usuario solo puede borrar su propio perfil.
-      allow delete: if isSelf(userId);
+      allow read;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // --- Colección de Negocios y sus subcolecciones ---
+    // Businesses are publicly readable.
+    // Writes are only allowed by the owner of the business document.
     match /businesses/{businessId} {
-      // Cualquiera puede leer la información de un negocio.
-      allow read: if true;
+      allow read;
+      allow write: if request.auth != null && request.auth.uid == resource.data.ownerId;
 
-      // Un usuario debe estar logueado para crear un negocio y ser su dueño.
-      allow create: if isOwner(request.resource.data.ownerId);
-
-      // Solo el dueño puede actualizar o borrar su negocio. No puede cambiar el ownerId.
-      allow update, delete: if isOwner(resource.data.ownerId) 
-                            && request.resource.data.ownerId == resource.data.ownerId;
-      
-      // --- REGLA AÑADIDA PARA EVENTOS ---
-      // Subcolección de eventos dentro de cada negocio
-      match /events/{eventId} {
-        // Cualquiera puede leer los eventos de un negocio.
-        allow read: if true;
-
-        // Solo el dueño del negocio "padre" puede crear, actualizar o borrar eventos.
-        // La función get() consulta el documento del negocio para verificar la propiedad.
-        allow create, update, delete: if isSignedIn() && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      // Events and Coupons are publicly readable.
+      // Writes are restricted to the business owner.
+      match /{subcollection}/{documentId} {
+        allow read;
+        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
       }
       
-      // --- REGLA AÑADIDA PARA TAGS DE RESEÑAS ---
-      // Subcolección para los votos de la comunidad
-      match /reviewTags/{tagDocId} {
-        // Cualquiera puede leer los tags para calcular los totales.
-        allow read: if true;
-        
-        // Un usuario logueado puede crear o borrar su propio voto.
-        // Se valida que el userId en el documento sea el del usuario autenticado.
-        allow create, delete: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-
-        // No se permite la actualización, se crea o se borra.
-        allow update: if false;
+      // Review tags can be read by anyone.
+      // Users can only create/delete their own tags (one tag per user per category).
+      match /reviewTags/{tagId} {
+        allow read;
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
       }
+    }
+
+    // Allow collectionGroup query for 'coupons'
+    match /{path=**}/coupons/{couponId} {
+      allow read;
+    }
+    
+    // Allow collectionGroup query for 'events'
+     match /{path=**}/events/{eventId} {
+      allow read;
     }
   }
 }
