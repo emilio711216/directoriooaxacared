@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, MapPin, Tag, Users } from 'lucide-react';
+import { Calendar, Clock, MapPin, Globe, Users, Laptop } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -14,7 +14,9 @@ type Event = {
     id: string;
     eventName: string;
     description: string;
+    modality: 'presencial' | 'virtual';
     location: string;
+    eventUrl?: string;
     startDate: string | Date | null;
     endDate: string | Date | null;
     imageUrl?: string;
@@ -42,9 +44,9 @@ const formatDateRange = (start: Date, end: Date): string => {
 
 // Function to format the time range
 const formatTimeRange = (start: Date, end: Date): string => {
-    const startTime = format(start, 'p', { locale: es });
-    const endTime = format(end, 'p', { locale: es });
-    return `${startTime} - ${endTime}`;
+    const startTime = format(start, 'HH:00', { locale: es });
+    const endTime = format(end, 'HH:00', { locale: es });
+    return `${startTime} - ${endTime} hrs`;
 };
 
 export default function EventCard({ event }: EventCardProps) {
@@ -56,7 +58,6 @@ export default function EventCard({ event }: EventCardProps) {
     // Or render some fallback UI
     return null;
   }
-
 
   return (
     <Card className="flex flex-col md:flex-row overflow-hidden transition-shadow hover:shadow-lg">
@@ -72,7 +73,13 @@ export default function EventCard({ event }: EventCardProps) {
       )}
       <CardContent className="p-4 flex flex-col justify-between flex-grow">
         <div>
-          <h3 className="text-lg font-bold text-foreground">{event.eventName}</h3>
+          <div className="flex justify-between items-start">
+            <h3 className="text-lg font-bold text-foreground">{event.eventName}</h3>
+             <Badge variant="outline" className="capitalize flex items-center gap-1.5 ml-2 flex-shrink-0">
+                {event.modality === 'presencial' ? <MapPin className="h-3 w-3" /> : <Laptop className="h-3 w-3" />}
+                <span>{event.modality}</span>
+            </Badge>
+          </div>
           <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{event.description}</p>
           
           <div className="mt-3 space-y-2 text-sm">
@@ -84,14 +91,24 @@ export default function EventCard({ event }: EventCardProps) {
                 <Clock className="h-4 w-4 text-primary" />
                 <span>{formatTimeRange(startDate, endDate)}</span>
             </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="h-4 w-4 text-primary" />
-                <span>{event.location}</span>
-            </div>
+            {event.modality === 'presencial' && event.location && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    <span>{event.location}</span>
+                </div>
+            )}
+            {event.modality === 'virtual' && event.eventUrl && (
+                 <div className="flex items-center gap-2 text-muted-foreground">
+                    <Globe className="h-4 w-4 text-primary" />
+                    <a href={event.eventUrl} target="_blank" rel="noopener noreferrer" className="hover:underline text-primary">
+                        Enlace al evento
+                    </a>
+                </div>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t">
+        <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t">
            <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
                 <span className="capitalize">{event.capacityType === 'limitado' ? 'Cupo limitado' : 'Cupo ilimitado'}</span>
@@ -104,3 +121,5 @@ export default function EventCard({ event }: EventCardProps) {
     </Card>
   );
 }
+
+    

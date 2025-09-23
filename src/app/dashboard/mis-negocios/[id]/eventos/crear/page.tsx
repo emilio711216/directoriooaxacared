@@ -43,6 +43,18 @@ import { useState, useEffect } from 'react';
 import { addDoc, collection, doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+const hourOptions = Array.from({ length: 24 }, (_, i) => {
+    const hour = i.toString().padStart(2, '0');
+    return `${hour}:00`;
+});
 
 export default function CreateEventPage() {
   const { user, loading: authLoading } = useAuth();
@@ -63,10 +75,12 @@ export default function CreateEventPage() {
       startTime: '10:00',
       endDate: new Date(),
       endTime: '12:00',
+      modality: 'presencial',
+      location: '',
+      eventUrl: '',
       imageUrl: '',
       cost: 0,
       isFree: false,
-      location: '',
       contactPhone: '',
       contactEmail: '',
       requiresReservation: false,
@@ -78,6 +92,7 @@ export default function CreateEventPage() {
   const isFree = form.watch('isFree');
   const requiresReservation = form.watch('requiresReservation');
   const capacityType = form.watch('capacityType');
+  const modality = form.watch('modality');
 
   useEffect(() => {
     if (isFree) {
@@ -124,7 +139,9 @@ export default function CreateEventPage() {
       const eventData = {
         eventName: data.eventName,
         description: data.description,
-        location: data.location,
+        modality: data.modality,
+        location: data.modality === 'presencial' ? data.location : null,
+        eventUrl: data.modality === 'virtual' ? data.eventUrl : null,
         startDate: startDateTime,
         endDate: endDateTime,
         imageUrl: data.imageUrl || null,
@@ -133,7 +150,7 @@ export default function CreateEventPage() {
         contactPhone: data.contactPhone || null,
         contactEmail: data.contactEmail || null,
         requiresReservation: data.requiresReservation,
-        reservationInfo: data.reservationInfo || null,
+        reservationInfo: data.requiresReservation ? data.reservationInfo || null : null,
         capacityType: data.capacityType,
         createdAt: serverTimestamp(),
       };
@@ -207,8 +224,40 @@ export default function CreateEventPage() {
                             </FormItem>
                         )}
                     />
-                    
+
                     <FormField
+                      control={form.control}
+                      name="modality"
+                      render={({ field }) => (
+                        <FormItem className="space-y-3">
+                          <FormLabel>Modalidad del Evento</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              className="flex gap-4"
+                            >
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="presencial" />
+                                </FormControl>
+                                <FormLabel className="font-normal">Presencial</FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="virtual" />
+                                </FormControl>
+                                <FormLabel className="font-normal">Virtual</FormLabel>
+                              </FormItem>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {modality === 'presencial' ? (
+                       <FormField
                         control={form.control}
                         name="location"
                         render={({ field }) => (
@@ -224,7 +273,23 @@ export default function CreateEventPage() {
                             <FormMessage />
                             </FormItem>
                         )}
-                    />
+                      />
+                    ) : (
+                       <FormField
+                        control={form.control}
+                        name="eventUrl"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Enlace del Evento Virtual</FormLabel>
+                            <FormControl>
+                                <Input type="url" placeholder="https://zoom.us/j/1234567890" {...field} />
+                            </FormControl>
+                            <FormDescription>Pega aquí el enlace para acceder al evento (Zoom, Meet, YouTube, etc.).</FormDescription>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                      />
+                    )}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                         {/* Start Date and Time */}
@@ -274,9 +339,18 @@ export default function CreateEventPage() {
                                 render={({ field }) => (
                                     <FormItem className="flex flex-col justify-end">
                                     <FormLabel>Hora de Inicio</FormLabel>
-                                    <FormControl>
-                                        <Input type="time" {...field} />
-                                    </FormControl>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Hora" />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          {hourOptions.map(hour => (
+                                            <SelectItem key={`start-${hour}`} value={hour}>{hour}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
                                     <FormMessage />
                                     </FormItem>
                                 )}
@@ -330,9 +404,18 @@ export default function CreateEventPage() {
                                 render={({ field }) => (
                                     <FormItem className="flex flex-col justify-end">
                                     <FormLabel>Hora de Fin</FormLabel>
-                                    <FormControl>
-                                        <Input type="time" {...field} />
-                                    </FormControl>
+                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Hora" />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          {hourOptions.map(hour => (
+                                            <SelectItem key={`end-${hour}`} value={hour}>{hour}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
                                     <FormMessage />
                                     </FormItem>
                                 )}
