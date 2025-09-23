@@ -72,7 +72,6 @@ export async function toggleEventStatusAction(businessId: string, eventId: strin
         const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
         await updateDoc(eventRef, { status: newStatus });
         
-        revalidatePath(`/dashboard/mis-negocios/${businessId}`);
         return { success: true, newStatus };
     } catch(error: any) {
         return { success: false, error: 'No se pudo cambiar el estado.' };
