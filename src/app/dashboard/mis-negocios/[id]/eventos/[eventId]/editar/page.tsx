@@ -120,6 +120,13 @@ export default function EditEventPage() {
                     startTime: format(startDate, 'HH:00'),
                     endDate: endDate,
                     endTime: format(endDate, 'HH:00'),
+                    // Ensure optional string fields are not null to prevent uncontrolled -> controlled error
+                    imageUrl: data.imageUrl || '',
+                    eventUrl: data.eventUrl || '',
+                    contactPhone: data.contactPhone || '',
+                    contactEmail: data.contactEmail || '',
+                    reservationInfo: data.reservationInfo || '',
+                    location: data.location || '',
                 } as EventFormData);
 
             } else {
