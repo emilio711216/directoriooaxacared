@@ -1,8 +1,7 @@
-
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { adminDb } from '@/lib/firebase/admin';
+import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
 import type { EventFormData } from '@/schemas/event.schema';
 
 type UpdateEventPayload = {
@@ -27,15 +26,15 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         const [endHours, endMinutes] = formData.endTime.split(':').map(Number);
         endDateTime.setHours(endHours, endMinutes, 0, 0);
 
-        // Construir un objeto limpio para Firestore, excluyendo campos del formulario como startTime/endTime
+        // Construir un objeto limpio para Firestore, usando AdminTimestamp
         const eventData = {
             eventName: formData.eventName,
             description: formData.description,
             modality: formData.modality,
             location: formData.modality === 'presencial' ? formData.location : null,
             eventUrl: formData.modality === 'virtual' ? formData.eventUrl : null,
-            startDate: startDateTime,
-            endDate: endDateTime,
+            startDate: AdminTimestamp.fromDate(startDateTime),
+            endDate: AdminTimestamp.fromDate(endDateTime),
             imageUrl: formData.imageUrl || null,
             cost: formData.isFree ? 0 : formData.cost,
             isFree: formData.isFree,
