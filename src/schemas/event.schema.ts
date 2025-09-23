@@ -20,8 +20,9 @@ export const eventSchema = z.object({
   contactEmail: z.string().email("Debe ser un email válido.").optional().or(z.literal('')),
   requiresReservation: z.boolean().default(false),
   reservationInfo: z.string().optional().or(z.literal('')),
-  isUnlimitedCapacity: z.boolean().default(false),
-  capacity: z.coerce.number().positive("La capacidad debe ser un número positivo.").optional(),
+  capacityType: z.enum(['limitado', 'ilimitado'], {
+    required_error: "Debes seleccionar un tipo de cupo."
+  }),
 }).refine((data) => {
     if (!data.startDate || !data.endDate) return true;
     const startDateTime = new Date(data.startDate);
@@ -42,13 +43,6 @@ export const eventSchema = z.object({
             code: z.ZodIssueCode.custom,
             path: ["reservationInfo"],
             message: "Debes proporcionar información de reserva si esta es requerida.",
-        });
-    }
-     if (!data.isUnlimitedCapacity && (data.capacity === undefined || data.capacity <= 0)) {
-        ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ["capacity"],
-            message: "Debes especificar una capacidad mayor a 0 si el cupo no es ilimitado.",
         });
     }
 });

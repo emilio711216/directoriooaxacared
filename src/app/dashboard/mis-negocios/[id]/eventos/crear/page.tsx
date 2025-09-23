@@ -20,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
     Card,
     CardContent,
@@ -70,27 +71,19 @@ export default function CreateEventPage() {
       contactEmail: '',
       requiresReservation: false,
       reservationInfo: '',
-      isUnlimitedCapacity: false,
-      capacity: 20,
+      capacityType: 'limitado',
     },
   });
   
   const isFree = form.watch('isFree');
   const requiresReservation = form.watch('requiresReservation');
-  const isUnlimitedCapacity = form.watch('isUnlimitedCapacity');
+  const capacityType = form.watch('capacityType');
 
   useEffect(() => {
     if (isFree) {
       form.setValue('cost', 0);
     }
   }, [isFree, form]);
-
-   useEffect(() => {
-    if (isUnlimitedCapacity) {
-      form.setValue('capacity', undefined);
-    }
-  }, [isUnlimitedCapacity, form]);
-
 
   useEffect(() => {
     if (!businessId) return;
@@ -101,7 +94,6 @@ export default function CreateEventPage() {
         if(docSnap.exists()){
             const businessData = docSnap.data();
             setBusinessName(businessData.businessName);
-            // Pre-fill location with business address
             form.setValue('location', businessData.address || '');
             form.setValue('contactPhone', businessData.phone || '');
         }
@@ -121,12 +113,10 @@ export default function CreateEventPage() {
 
     setLoading(true);
     try {
-      // Combine date and time into a single Date object for start
       const startDateTime = new Date(data.startDate);
       const [startHours, startMinutes] = data.startTime.split(':').map(Number);
       startDateTime.setHours(startHours, startMinutes, 0, 0);
 
-      // Combine date and time into a single Date object for end
       const endDateTime = new Date(data.endDate);
       const [endHours, endMinutes] = data.endTime.split(':').map(Number);
       endDateTime.setHours(endHours, endMinutes, 0, 0);
@@ -144,8 +134,7 @@ export default function CreateEventPage() {
         contactEmail: data.contactEmail || null,
         requiresReservation: data.requiresReservation,
         reservationInfo: data.reservationInfo || null,
-        isUnlimitedCapacity: data.isUnlimitedCapacity,
-        capacity: data.isUnlimitedCapacity ? null : (data.capacity || null),
+        capacityType: data.capacityType,
         createdAt: serverTimestamp(),
       };
 
@@ -365,72 +354,75 @@ export default function CreateEventPage() {
                         )}
                     />
 
-                    <div className="flex items-end gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="flex items-end gap-4">
+                            <FormField
+                                control={form.control}
+                                name="cost"
+                                render={({ field }) => (
+                                    <FormItem className="flex-grow">
+                                    <FormLabel>Costo de Entrada (MXN)</FormLabel>
+                                    <FormControl>
+                                        <Input type="number" placeholder="0.00" {...field} disabled={isFree} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="isFree"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-row items-center space-x-2 pb-2">
+                                        <FormControl>
+                                            <Checkbox
+                                            checked={field.value}
+                                            onCheckedChange={field.onChange}
+                                            id="isFree"
+                                            />
+                                        </FormControl>
+                                        <FormLabel htmlFor="isFree" className="leading-none whitespace-nowrap">
+                                            Es Gratuito
+                                        </FormLabel>
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                         <FormField
                             control={form.control}
-                            name="cost"
+                            name="capacityType"
                             render={({ field }) => (
-                                <FormItem className="flex-grow">
-                                <FormLabel>Costo de Entrada (MXN)</FormLabel>
-                                <FormControl>
-                                    <Input type="number" placeholder="0.00" {...field} disabled={isFree} />
-                                </FormControl>
-                                <FormMessage />
+                                <FormItem>
+                                    <FormLabel>Tipo de Cupo</FormLabel>
+                                    <FormControl>
+                                        <RadioGroup
+                                        onValueChange={field.onChange}
+                                        defaultValue={field.value}
+                                        className="flex gap-4 pt-2"
+                                        >
+                                        <FormItem className="flex items-center space-x-3 space-y-0">
+                                            <FormControl>
+                                            <RadioGroupItem value="limitado" />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">Cupo Limitado</FormLabel>
+                                        </FormItem>
+                                        <FormItem className="flex items-center space-x-3 space-y-0">
+                                            <FormControl>
+                                            <RadioGroupItem value="ilimitado" />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">Cupo Ilimitado</FormLabel>
+                                        </FormItem>
+                                        </RadioGroup>
+                                    </FormControl>
+                                    {capacityType === 'limitado' && (
+                                        <FormDescription>
+                                            Si el cupo es limitado, te recomendamos marcar "Requiere Reserva" y añadir información de contacto.
+                                        </FormDescription>
+                                    )}
+                                    <FormMessage />
                                 </FormItem>
                             )}
                         />
-                         <FormField
-                            control={form.control}
-                            name="isFree"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-row items-center space-x-2 pb-2">
-                                    <FormControl>
-                                        <Checkbox
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                        id="isFree"
-                                        />
-                                    </FormControl>
-                                    <FormLabel htmlFor="isFree" className="leading-none whitespace-nowrap">
-                                        Es Gratuito
-                                    </FormLabel>
-                                </FormItem>
-                            )}
-                         />
-                    </div>
-
-                    <div className="flex items-end gap-4">
-                        <FormField
-                            control={form.control}
-                            name="capacity"
-                            render={({ field }) => (
-                                <FormItem className="flex-grow">
-                                <FormLabel>Capacidad</FormLabel>
-                                <FormControl>
-                                    <Input type="number" placeholder="20" {...field} disabled={isUnlimitedCapacity} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="isUnlimitedCapacity"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-row items-center space-x-2 pb-2">
-                                    <FormControl>
-                                        <Checkbox
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                        id="isUnlimitedCapacity"
-                                        />
-                                    </FormControl>
-                                    <FormLabel htmlFor="isUnlimitedCapacity" className="leading-none whitespace-nowrap">
-                                        Cupo Ilimitado
-                                    </FormLabel>
-                                </FormItem>
-                            )}
-                         />
                     </div>
                     
                     <div>

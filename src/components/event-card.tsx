@@ -20,8 +20,7 @@ type Event = {
     imageUrl?: string;
     cost: number;
     isFree: boolean;
-    capacity?: number;
-    isUnlimitedCapacity: boolean;
+    capacityType: 'limitado' | 'ilimitado';
 };
 
 interface EventCardProps {
@@ -95,7 +94,7 @@ export default function EventCard({ event }: EventCardProps) {
         <div className="flex items-center justify-end gap-2 mt-4 pt-3 border-t">
            <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Users className="h-4 w-4" />
-                <span>{event.isUnlimitedCapacity ? 'Cupo ilimitado' : `${event.capacity || 0} lugares`}</span>
+                <span className="capitalize">{event.capacityType === 'limitado' ? 'Cupo limitado' : 'Cupo ilimitado'}</span>
             </div>
           <Badge variant={event.isFree ? 'default' : 'secondary'} className="text-sm">
             {event.isFree ? 'Gratis' : `$${event.cost.toFixed(2)} MXN`}
