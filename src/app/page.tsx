@@ -11,55 +11,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
 import CategoryCard from '@/components/category-card';
-import BusinessCard from '@/components/business-card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { adminDb } from '@/lib/firebase/admin';
-import type { Business } from '@/lib/data';
-import { PLANES, PlanId } from '@/config/plans';
-import type { QueryDocumentSnapshot, DocumentData } from 'firebase-admin/firestore';
+import FeaturedBusinesses from './featured-businesses';
+import { Suspense } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
-
-async function getFeaturedBusinesses(): Promise<Business[]> {
-    try {
-        const featuredPlans: PlanId[] = ['plata', 'oro', 'codapo'];
-        const q = adminDb.collection("businesses").where("planId", "in", featuredPlans);
-        const querySnapshot = await q.get();
-        
-        const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
-           const data = doc.data();
-           const planId = (data.planId as PlanId) || 'gratis';
-           const plan = PLANES[planId] || PLANES['gratis'];
-           
-           return {
-             id: doc.id,
-             name: data.businessName || 'Nombre no disponible',
-             description: data.description || 'Descripción no disponible.',
-             category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
-             categoryId: data.categoryId || '',
-             image: 'business-1', // Placeholder image, can be improved later
-             rating: (data.businessName.length % 4) + 1.5, // Mock rating
-             reviewsCount: Math.floor(((data.businessName.length % 4) + 1.5) * 13), // Mock reviews
-             regionId: data.region || '',
-             municipalityId: data.municipality || '',
-             planId: planId,
-             isFeatured: plan.features.publicacionDestacada || false,
-             latitude: data.latitude || 0,
-             longitude: data.longitude || 0,
-           } as Business;
-        });
-        
-        return businessesData;
-
-      } catch (error) {
-        console.error("Error fetching featured businesses: ", error);
-        return [];
-      }
-}
-
-
-export default async function Home() {
+export default function Home() {
   const heroImage = PlaceHolderImages.find((img) => img.id === 'hero-oaxaca');
-  const featuredBusinesses = await getFeaturedBusinesses();
 
   return (
     <div className="flex flex-col">
@@ -98,37 +56,22 @@ export default async function Home() {
         </div>
       </section>
 
-      {featuredBusinesses.length > 0 && (
-        <section className="bg-secondary/50 py-16">
-          <div className="container mx-auto px-4">
-            <h2 className="mb-12 text-center font-headline text-4xl font-bold text-foreground">
-              Negocios Destacados
-            </h2>
-            <Carousel
-              opts={{
-                align: 'start',
-                loop: featuredBusinesses.length > 2, // Only loop if there are enough items
-              }}
-              className="w-full"
-            >
-              <CarouselContent>
-                {featuredBusinesses.map((business) => (
-                  <CarouselItem
-                    key={business.id}
-                    className="md:basis-1/2 lg:basis-1/3"
-                  >
-                    <div className="p-1">
-                      <BusinessCard business={business} />
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="ml-12 hidden sm:flex" />
-              <CarouselNext className="mr-12 hidden sm:flex" />
-            </Carousel>
-          </div>
-        </section>
-      )}
+      
+      <section className="bg-secondary/50 py-16">
+        <div className="container mx-auto px-4">
+          <h2 className="mb-12 text-center font-headline text-4xl font-bold text-foreground">
+            Negocios Destacados
+          </h2>
+          <Suspense fallback={
+             <div className="flex justify-center">
+                <Skeleton className="h-[400px] w-full max-w-sm" />
+             </div>
+          }>
+            <FeaturedBusinesses />
+          </Suspense>
+        </div>
+      </section>
+      
     </div>
   );
 }
