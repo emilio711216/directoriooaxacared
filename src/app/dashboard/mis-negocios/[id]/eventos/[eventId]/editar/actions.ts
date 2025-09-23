@@ -1,9 +1,10 @@
-
 'use server';
 
 import { revalidatePath } from 'next/cache';
 import { adminDb, AdminTimestamp } from '@/lib/firebase/admin';
 import type { EventFormData } from '@/schemas/event.schema';
+import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 type UpdateEventPayload = {
     businessId: string;
@@ -27,7 +28,6 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
         const [endHours, endMinutes] = formData.endTime.split(':').map(Number);
         endDateTime.setHours(endHours, endMinutes, 0, 0);
 
-        // Construir un objeto limpio para Firestore, usando AdminTimestamp
         const eventData = {
             eventName: formData.eventName,
             description: formData.description,
@@ -46,14 +46,15 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
             requiresReservation: formData.requiresReservation,
             reservationInfo: formData.requiresReservation ? formData.reservationInfo : null,
             capacityType: formData.capacityType,
+            updatedAt: AdminTimestamp.now(),
         };
 
-        const eventRef = adminDb.collection('businesses').doc(businessId).collection('events').doc(eventId);
-        await eventRef.update(eventData);
+        const eventAdminRef = adminDb.collection('businesses').doc(businessId).collection('events').doc(eventId);
+        await eventAdminRef.update(eventData);
 
-        // Invalidar el caché de las páginas afectadas para que muestren los datos actualizados
         revalidatePath('/comunidad/eventos');
         revalidatePath(`/directorio/${businessId}`);
+        revalidatePath(`/dashboard/mis-negocios/${businessId}`);
 
         return { success: true };
         
@@ -63,3 +64,32 @@ export async function updateEventAction(payload: UpdateEventPayload): Promise<{ 
     }
 }
 
+
+export async function toggleEventStatusAction(businessId: string, eventId: string, currentStatus: 'active' | 'suspended'): Promise<{ success: boolean; error?: string }> {
+    try {
+        const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
+        const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
+        await updateDoc(eventRef, { status: newStatus });
+        
+        revalidatePath(`/dashboard/mis-negocios/${businessId}`);
+        return { success: true };
+    } catch(error: any) {
+        return { success: false, error: 'No se pudo cambiar el estado.' };
+    }
+}
+
+
+export async function deleteEventAction(businessId: string, eventId: string): Promise<{ success: boolean; error?: string }> {
+     try {
+        const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
+        await deleteDoc(eventRef);
+        
+        revalidatePath(`/dashboard/mis-negocios/${businessId}`);
+        revalidatePath(`/directorio/${businessId}`);
+        revalidatePath('/comunidad/eventos');
+
+        return { success: true };
+    } catch(error: any) {
+        return { success: false, error: 'No se pudo eliminar el evento.' };
+    }
+}

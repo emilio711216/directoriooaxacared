@@ -34,6 +34,7 @@ export const eventSchema = z.object({
   capacityType: z.enum(['limitado', 'ilimitado'], {
     required_error: "Debes seleccionar un tipo de cupo."
   }),
+  status: z.enum(['active', 'suspended', 'draft']).optional(),
 }).superRefine((data, ctx) => {
     // Validacion simplificada de fecha
     if (data.endDate < data.startDate) {

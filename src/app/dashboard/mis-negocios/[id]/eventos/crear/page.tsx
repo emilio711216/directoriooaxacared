@@ -94,7 +94,6 @@ export default function CreateEventPage() {
   
   const isFree = form.watch('isFree');
   const requiresReservation = form.watch('requiresReservation');
-  const capacityType = form.watch('capacityType');
   const modality = form.watch('modality');
 
   useEffect(() => {
@@ -172,7 +171,7 @@ export default function CreateEventPage() {
         reservationInfo: data.requiresReservation ? data.reservationInfo : null,
         capacityType: data.capacityType,
         createdAt: serverTimestamp(),
-        // Metadata útil para queries y auditoría
+        status: 'active', // 'active', 'suspended', 'draft'
         businessId: businessId,
         createdBy: user.uid,
       };
@@ -212,7 +211,7 @@ export default function CreateEventPage() {
   }
 
   if (isOwner === false) {
-      return null; // O un mensaje de "no tienes permiso"
+      return null;
   }
 
 
@@ -326,7 +325,6 @@ export default function CreateEventPage() {
                     )}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                        {/* Start Date and Time */}
                         <div className="grid grid-cols-2 gap-2">
                              <FormField
                                 control={form.control}
@@ -391,7 +389,6 @@ export default function CreateEventPage() {
                             />
                         </div>
                         
-                         {/* End Date and Time */}
                         <div className="grid grid-cols-2 gap-2">
                              <FormField
                                 control={form.control}
@@ -531,11 +528,6 @@ export default function CreateEventPage() {
                                         </FormItem>
                                         </RadioGroup>
                                     </FormControl>
-                                    {capacityType === 'limitado' && (
-                                        <FormDescription>
-                                            Si el cupo es limitado, te recomendamos marcar "Requiere Reserva" y añadir información de contacto.
-                                        </FormDescription>
-                                    )}
                                     <FormMessage />
                                 </FormItem>
                             )}

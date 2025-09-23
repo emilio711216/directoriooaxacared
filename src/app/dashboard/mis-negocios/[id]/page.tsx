@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -29,6 +29,8 @@ import {
   Trash2,
   PauseCircle,
   Scissors,
+  PlayCircle,
+  Trash,
 } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -51,16 +53,46 @@ import {
     DropdownMenuTrigger,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Coupon } from '@/components/coupon-card';
+import { toggleEventStatusAction, deleteEventAction } from './event-actions';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 
 type Event = {
   id: string;
   eventName: string;
   startDate: { toDate: () => Date };
+  status: 'active' | 'suspended' | 'draft';
 };
+
+type EventStatus = 'active' | 'suspended' | 'draft';
+
+const eventStatusLabels: Record<EventStatus, string> = {
+  active: 'Activo',
+  suspended: 'Suspendido',
+  draft: 'Borrador',
+};
+
+const eventStatusColors: Record<EventStatus, string> = {
+  active: 'bg-green-500',
+  suspended: 'bg-yellow-500',
+  draft: 'bg-gray-500',
+};
+
 
 const isTs = (v: any): v is { toDate: () => Date } =>
   v && typeof v.toDate === 'function';
@@ -76,32 +108,12 @@ export default function ManageBusinessPage() {
   const [error, setError] = useState(false);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [loadingTags, setLoadingTags] = useState(true);
+  const [isActionPending, startActionTransition] = useTransition();
+  const { toast } = useToast();
 
-  useEffect(() => {
-    if (!businessId) return;
-
-    const fetchBusiness = async () => {
-      try {
-        const docRef = doc(db, 'businesses', businessId);
-        const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists()) {
-          setBusiness({ id: docSnap.id, ...docSnap.data() });
-        } else {
-          setError(true);
-        }
-      } catch (err) {
-        console.error("Error fetching business document:", err);
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const fetchExtras = async () => {
+  const fetchExtras = async () => {
       setLoadingExtras(true);
       try {
-        // Fetch events
         const eventsQuery = query(
           collection(db, 'businesses', businessId, 'events'),
           orderBy('startDate', 'desc')
@@ -113,7 +125,6 @@ export default function ManageBusinessPage() {
         })) as Event[];
         setEvents(fetchedEvents);
 
-        // Fetch coupons
         const couponsQuery = query(
           collection(db, 'businesses', businessId, 'coupons'),
           orderBy('validUntil', 'desc')
@@ -148,6 +159,27 @@ export default function ManageBusinessPage() {
       }
     }
 
+  useEffect(() => {
+    if (!businessId) return;
+
+    const fetchBusiness = async () => {
+      try {
+        const docRef = doc(db, 'businesses', businessId);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          setBusiness({ id: docSnap.id, ...docSnap.data() });
+        } else {
+          setError(true);
+        }
+      } catch (err) {
+        console.error("Error fetching business document:", err);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
     const fetchTags = async () => {
         setLoadingTags(true);
         try {
@@ -164,6 +196,30 @@ export default function ManageBusinessPage() {
     fetchExtras();
     fetchTags();
   }, [businessId]);
+
+  const handleToggleEventStatus = (eventId: string, currentStatus: EventStatus) => {
+    startActionTransition(async () => {
+        const result = await toggleEventStatusAction(businessId, eventId, currentStatus);
+        if (result.success) {
+            toast({ title: 'Estado actualizado', description: 'El estado del evento ha sido cambiado.'});
+            fetchExtras(); // Re-fetch to update the UI
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+        }
+    });
+  }
+
+  const handleDeleteEvent = (eventId: string) => {
+     startActionTransition(async () => {
+        const result = await deleteEventAction(businessId, eventId);
+        if (result.success) {
+            toast({ title: 'Evento eliminado', description: 'El evento ha sido eliminado permanentemente.'});
+            fetchExtras();
+        } else {
+            toast({ title: 'Error', description: result.error, variant: 'destructive'});
+        }
+    });
+  }
 
   if (loading) {
     return (
@@ -183,7 +239,6 @@ export default function ManageBusinessPage() {
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
 
-  // Datos simulados para las estadísticas
   const simulatedStats = {
     websiteClicks: Math.floor(((business.businessName.length * 13) % 100 + 10) / 2),
   };
@@ -322,18 +377,26 @@ export default function ManageBusinessPage() {
                         </div>
                     ) : events.length > 0 ? (
                         <div className="space-y-4">
-                            {events.map(event => (
+                            {events.map(event => {
+                                const status = event.status || 'active';
+                                const isSuspended = status === 'suspended';
+                                return (
                                 <div key={event.id} className="flex items-center justify-between p-3 rounded-md border bg-secondary/50">
                                     <div>
                                         <p className="font-semibold">{event.eventName}</p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {format(event.startDate.toDate(), "d 'de' MMMM, yyyy", { locale: es })}
-                                        </p>
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                           <span className={cn("h-2 w-2 rounded-full", eventStatusColors[status])} />
+                                           <span>{eventStatusLabels[status]}</span>
+                                            <span className="mx-1">•</span>
+                                            <span>
+                                                {format(event.startDate.toDate(), "d 'de' MMMM, yyyy", { locale: es })}
+                                            </span>
+                                        </div>
                                     </div>
                                      <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                          <Button variant="ghost" size="icon">
-                                            <MoreVertical className="h-4 w-4" />
+                                          <Button variant="ghost" size="icon" disabled={isActionPending}>
+                                            {isActionPending ? <Loader2 className="h-4 w-4 animate-spin"/> : <MoreVertical className="h-4 w-4" />}
                                             <span className="sr-only">Acciones</span>
                                           </Button>
                                         </DropdownMenuTrigger>
@@ -344,19 +407,40 @@ export default function ManageBusinessPage() {
                                               <span>Editar</span>
                                             </Link>
                                           </DropdownMenuItem>
-                                          <DropdownMenuItem>
-                                            <PauseCircle className="mr-2 h-4 w-4" />
-                                            <span>Suspender</span>
+                                          <DropdownMenuItem onClick={() => handleToggleEventStatus(event.id, status)}>
+                                             {isSuspended ? (
+                                                <><PlayCircle className="mr-2 h-4 w-4" /><span>Volver a publicar</span></>
+                                             ) : (
+                                                <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>
+                                             )}
                                           </DropdownMenuItem>
                                           <DropdownMenuSeparator />
-                                          <DropdownMenuItem className="text-destructive">
-                                            <Trash2 className="mr-2 h-4 w-4" />
-                                            <span>Eliminar</span>
-                                          </DropdownMenuItem>
+                                           <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" className="text-destructive hover:bg-destructive/10 justify-start w-full h-auto px-2 py-1.5 text-sm font-normal relative">
+                                                        <Trash className="mr-2 h-4 w-4" /> Eliminar
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>¿Estás seguro de que quieres eliminar este evento?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Esta acción no se puede deshacer. Se eliminará permanentemente el evento "{event.eventName}" de la base de datos.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteEvent(event.id)}>
+                                                        Sí, eliminar
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                 </div>
-                            ))}
+                                )}
+                            )}
                         </div>
                     ) : (
                         <div className="text-center py-8">
@@ -407,8 +491,13 @@ export default function ManageBusinessPage() {
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem disabled>
                                             <Edit className="mr-2 h-4 w-4" />
-                                            <span>Editar</span>
+                                            <span>Editar (no disponible)</span>
                                           </DropdownMenuItem>
+                                          <DropdownMenuItem disabled>
+                                            <PauseCircle className="mr-2 h-4 w-4" />
+                                            <span>Suspender</span>
+                                          </DropdownMenuItem>
+                                          <DropdownMenuSeparator />
                                           <DropdownMenuItem className="text-destructive" disabled>
                                             <Trash2 className="mr-2 h-4 w-4" />
                                             <span>Eliminar</span>
@@ -456,7 +545,7 @@ export default function ManageBusinessPage() {
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     {REVIEW_TAG_OPTIONS.map(tag => {
                         const count = tagCounts[tag.id] || 0;
-                        if (count === 0) return null; // No mostrar si no hay votos
+                        if (count === 0) return null;
                         return (
                         <div key={tag.id} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
                             <span className="text-xl">{tag.icon}</span>
