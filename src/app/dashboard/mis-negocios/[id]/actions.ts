@@ -35,7 +35,8 @@ export async function deleteEventAction(
       const eventRef = doc(db, `businesses/${businessId}/events/${eventId}`);
       await deleteDoc(eventRef);
       return { success: true };
-  } catch (error: any)      console.error('Error deleting event:', error);
+  } catch (error: any) {
+      console.error('Error deleting event:', error);
       return { success: false, error: error.message };
   }
 }

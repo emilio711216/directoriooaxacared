@@ -303,25 +303,29 @@ export default function ManageBusinessPage() {
                                              {isSuspended ? <><PlayCircle className="mr-2 h-4 w-4" /><span>Republicar</span></> : <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>
                                              }
                                           </DropdownMenuItem>
-                                          <DropdownMenuSeparator />
-                                          <AlertDialog>
-                                              <AlertDialogTrigger asChild>
-                                                  <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive-foreground" onSelect={(e) => e.preventDefault()}>
-                                                      <Trash2 className="mr-2 h-4 w-4" />
-                                                      <span>Eliminar</span>
-                                                  </DropdownMenuItem>
-                                              </AlertDialogTrigger>
-                                              <AlertDialogContent>
-                                                  <AlertDialogHeader>
-                                                      <AlertDialogTitle>¿Eliminar este evento?</AlertDialogTitle>
-                                                      <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el evento "{event.eventName}".</AlertDialogDescription>
-                                                  </AlertDialogHeader>
-                                                  <AlertDialogFooter>
-                                                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                      <AlertDialogAction onClick={() => handleDeleteEvent(event.id)}>Sí, eliminar</AlertDialogAction>
-                                                  </AlertDialogFooter>
-                                              </AlertDialogContent>
-                                          </AlertDialog>
+                                          {isSuspended && (
+                                            <>
+                                              <DropdownMenuSeparator />
+                                              <AlertDialog>
+                                                  <AlertDialogTrigger asChild>
+                                                      <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive-foreground" onSelect={(e) => e.preventDefault()}>
+                                                          <Trash2 className="mr-2 h-4 w-4" />
+                                                          <span>Eliminar</span>
+                                                      </DropdownMenuItem>
+                                                  </AlertDialogTrigger>
+                                                  <AlertDialogContent>
+                                                      <AlertDialogHeader>
+                                                          <AlertDialogTitle>¿Eliminar este evento?</AlertDialogTitle>
+                                                          <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el evento "{event.eventName}".</AlertDialogDescription>
+                                                      </AlertDialogHeader>
+                                                      <AlertDialogFooter>
+                                                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                          <AlertDialogAction onClick={() => handleDeleteEvent(event.id)}>Sí, eliminar</AlertDialogAction>
+                                                      </AlertDialogFooter>
+                                                  </AlertDialogContent>
+                                              </AlertDialog>
+                                            </>
+                                          )}
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                 </div>
@@ -368,25 +372,29 @@ export default function ManageBusinessPage() {
                                             {isSuspended ? <><PlayCircle className="mr-2 h-4 w-4" /><span>Republicar</span></> : <><PauseCircle className="mr-2 h-4 w-4" /><span>Suspender</span></>
                                             }
                                           </DropdownMenuItem>
-                                          <DropdownMenuSeparator />
-                                           <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive-foreground" onSelect={(e) => e.preventDefault()}>
-                                                      <Trash2 className="mr-2 h-4 w-4" />
-                                                      <span>Eliminar</span>
-                                                    </DropdownMenuItem>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>¿Eliminar este cupón?</AlertDialogTitle>
-                                                        <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el cupón "{coupon.title}".</AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDeleteCoupon(coupon.id)}>Sí, eliminar</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
+                                          {isSuspended && (
+                                            <>
+                                              <DropdownMenuSeparator />
+                                               <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive-foreground" onSelect={(e) => e.preventDefault()}>
+                                                          <Trash2 className="mr-2 h-4 w-4" />
+                                                          <span>Eliminar</span>
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>¿Eliminar este cupón?</AlertDialogTitle>
+                                                            <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el cupón "{coupon.title}".</AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteCoupon(coupon.id)}>Sí, eliminar</AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </>
+                                          )}
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                 </div>
