@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
   Card,
@@ -66,6 +66,13 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { 
+    toggleEventStatusAction,
+    deleteEventAction,
+    toggleCouponStatusAction,
+    deleteCouponAction
+} from './actions';
+
 
 type Status = 'active' | 'suspended' | 'draft';
 
@@ -95,79 +102,6 @@ const statusColors: Record<Status, string> = {
   draft: 'bg-gray-500',
 };
 
-async function toggleEventStatusAction(
-  businessId: string,
-  eventId: string,
-  currentStatus: Status
-): Promise<{ success: boolean; newStatus?: Status; error?: string }> {
-  'use server';
-  if (currentStatus === 'draft') {
-    return { success: false, error: 'No se puede cambiar el estado de un borrador.' };
-  }
-  const newStatus: Status = currentStatus === 'active' ? 'suspended' : 'active';
-  try {
-    const eventRef = doc(db, `businesses/${businessId}/events/${eventId}`);
-    await updateDoc(eventRef, {
-      status: newStatus,
-    });
-    return { success: true, newStatus };
-  } catch (error: any) {
-    console.error('Error toggling event status:', error);
-    return { success: false, error: error.message };
-  }
-}
-
-async function deleteEventAction(
-  businessId: string,
-  eventId: string
-): Promise<{ success: boolean; error?: string }> {
-  'use server';
-  try {
-    const eventRef = doc(db, `businesses/${businessId}/events/${eventId}`);
-    await deleteDoc(eventRef);
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error deleting event:', error);
-    return { success: false, error: error.message };
-  }
-}
-
-async function toggleCouponStatusAction(
-  businessId: string,
-  couponId: string,
-  currentStatus: Status
-): Promise<{ success: boolean; newStatus?: Status; error?: string }> {
-  'use server';
-  if (currentStatus === 'draft') {
-    return { success: false, error: 'No se puede cambiar el estado de un borrador.' };
-  }
-  const newStatus: Status = currentStatus === 'active' ? 'suspended' : 'active';
-  try {
-    const couponRef = doc(db, `businesses/${businessId}/coupons/${couponId}`);
-    await updateDoc(couponRef, {
-      status: newStatus,
-    });
-    return { success: true, newStatus };
-  } catch (error: any) {
-    console.error('Error toggling coupon status:', error);
-    return { success: false, error: error.message };
-  }
-}
-
-async function deleteCouponAction(
-  businessId: string,
-  couponId: string
-): Promise<{ success: boolean; error?: string }> {
-  'use server';
-  try {
-    const couponRef = doc(db, `businesses/${businessId}/coupons/${couponId}`);
-    await deleteDoc(couponRef);
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error deleting coupon:', error);
-    return { success: false, error: error.message };
-  }
-}
 
 export default function ManageBusinessPage() {
   const params = useParams();
