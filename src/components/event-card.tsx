@@ -15,8 +15,8 @@ type Event = {
     eventName: string;
     description: string;
     location: string;
-    startDate: string;
-    endDate: string;
+    startDate: string | Date | null;
+    endDate: string | Date | null;
     imageUrl?: string;
     cost: number;
     isFree: boolean;
@@ -49,9 +49,15 @@ const formatTimeRange = (start: Date, end: Date): string => {
 };
 
 export default function EventCard({ event }: EventCardProps) {
-  // Convert ISO strings back to Date objects for formatting
-  const startDate = new Date(event.startDate);
-  const endDate = new Date(event.endDate);
+  // Convert ISO strings or keep Date objects for formatting
+  const startDate = event.startDate ? new Date(event.startDate) : null;
+  const endDate = event.endDate ? new Date(event.endDate) : null;
+
+  if (!startDate || !endDate) {
+    // Or render some fallback UI
+    return null;
+  }
+
 
   return (
     <Card className="flex flex-col md:flex-row overflow-hidden transition-shadow hover:shadow-lg">

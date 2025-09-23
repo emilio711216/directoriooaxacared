@@ -39,11 +39,6 @@ const TikTokIcon = () => (
         <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-3.09.01-6.18.02-9.28.01-1.3-.02-2.6-.04-3.9-.01-.21.11-.42.31-.51.04-.02.08-.02.12-.02z"/>
     </svg>
 )
-const WhatsappIcon = () => (
-    <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 fill-current">
-     <path d="M12.04 2.01A10.01 10.01 0 0 0 2 12.05a10.01 10.01 0 0 0 10.04 10.03c5.52 0 10.03-4.51 10.03-10.03S17.56 2.01 12.04 2.01zM17.6 15.2c-.23.41-.85.75-1.48.85-.56.09-1.23.04-1.88-.22-1.42-.56-2.6-1.35-3.57-2.32l-.12-.12c-.97-.97-1.76-2.15-2.32-3.57-.27-.65-.32-1.32-.22-1.88.1-.63.44-1.25.85-1.48.2-.12.43-.17.66-.17.36 0 .73.11 1.05.34l.05.03c.52.37.95.83 1.34 1.39l.12.16c.38.54.19 1.28-.35 1.66l-.5.38c-.29.21-.4.57-.21.86.53.81 1.25 1.53 2.06 2.06.29.2.65.08.86-.21l.38-.5c.38-.54 1.12-.73 1.66-.35l.16.12c.56.39 1.02.82 1.39 1.34l.03.05c.23.32.34.69.34 1.05 0 .23-.05.46-.17.66z"/>
-    </svg>
-)
 
 const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
 
@@ -63,9 +58,9 @@ async function getBusiness(id: string) {
         return {
             id: doc.id,
             ...eventData,
-            startDate: (eventData.startDate as Timestamp).toDate().toISOString(),
-            endDate: (eventData.endDate as Timestamp).toDate().toISOString(),
-            createdAt: eventData.createdAt ? (eventData.createdAt as Timestamp).toDate().toISOString() : null,
+            startDate: eventData.startDate instanceof Timestamp ? eventData.startDate.toDate().toISOString() : null,
+            endDate: eventData.endDate instanceof Timestamp ? eventData.endDate.toDate().toISOString() : null,
+            createdAt: eventData.createdAt instanceof Timestamp ? eventData.createdAt.toDate().toISOString() : null,
         }
     });
 
@@ -117,12 +112,12 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
   const allowDirectContact = plan.features.botonContactoDirecto;
 
   const socialLinks = [
-    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: WhatsappIcon, label: "WhatsApp", allowed: allowDirectContact, color: "text-green-500 hover:text-green-600" },
-    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: MessageSquare, label: "Telegram", allowed: allowDirectContact, color: "text-sky-500 hover:text-sky-600" },
-    { value: business.facebook, href: business.facebook, icon: Facebook, label: "Facebook", allowed: allowSocialMedia, color: "text-blue-600 hover:text-blue-700" },
-    { value: business.instagram, href: business.instagram, icon: Instagram, label: "Instagram", allowed: allowSocialMedia, color: "text-pink-600 hover:text-pink-700" },
-    { value: business.x, href: business.x, icon: XIcon, label: "X", allowed: allowSocialMedia, color: "text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white" },
-    { value: business.tiktok, href: business.tiktok, icon: TikTokIcon, label: "TikTok", allowed: allowSocialMedia, color: "text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white" },
+    { value: business.whatsapp, href: `https://wa.me/${business.whatsapp}`, icon: "WhatsappIcon", label: "WhatsApp", allowed: allowDirectContact, color: "text-green-500 hover:text-green-600" },
+    { value: business.telegram, href: `https://t.me/${business.telegram}`, icon: "TelegramIcon", label: "Telegram", allowed: allowDirectContact, color: "text-sky-500 hover:text-sky-600" },
+    { value: business.facebook, href: business.facebook, icon: "FacebookIcon", label: "Facebook", allowed: allowSocialMedia, color: "text-blue-600 hover:text-blue-700" },
+    { value: business.instagram, href: business.instagram, icon: "InstagramIcon", label: "Instagram", allowed: allowSocialMedia, color: "text-pink-600 hover:text-pink-700" },
+    { value: business.x, href: business.x, icon: "XIcon", label: "X", allowed: allowSocialMedia, color: "text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white" },
+    { value: business.tiktok, href: business.tiktok, icon: "TikTokIcon", label: "TikTok", allowed: allowSocialMedia, color: "text-gray-800 dark:text-gray-200 hover:text-black dark:hover:text-white" },
   ].filter(link => link.value && link.href && link.allowed);
 
   const coverImage = business.coverImageUrl || defaultCoverImage;
@@ -309,17 +304,6 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                      </div>
                     )}
                     
-                    {socialLinks.length > 0 && (
-                        <div className="space-y-2 pt-4 border-t">
-                            {socialLinks.map(link => (
-                                <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 text-muted-foreground ${link.color}`}>
-                                    <link.icon />
-                                    <span>{link.label}</span>
-                                </a>
-                            ))}
-                        </div>
-                    )}
-
                     <div className="space-y-2 pt-4 border-t">
                         <h4 className="font-semibold flex items-center gap-2">
                             <Share2 size={16}/>
@@ -352,5 +336,3 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
-
-    
