@@ -38,12 +38,47 @@ import { couponSchema, type CouponFormData } from '@/schemas/coupon.schema';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { useState, useEffect } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { createCouponAction } from '../../actions';
+
+
+async function createCouponAction(businessId: string, userId: string, businessName: string, data: CouponFormData): Promise<{ success: boolean; error?: string }> {
+    'use server';
+    try {
+        const couponData = {
+            businessId: businessId,
+            businessName: businessName,
+            createdBy: userId,
+            createdAt: serverTimestamp(),
+            status: 'active', // active, suspended
+            
+            title: data.title,
+            description: data.description,
+            code: data.code || null,
+            validUntil: data.validUntil,
+
+            discountType: data.discountType,
+            discountValue: data.discountValue,
+            
+            isLimited: data.isLimited,
+            quantity: data.isLimited ? data.quantity : null,
+            claimed: 0,
+        };
+
+        const couponRef = collection(db, 'businesses', businessId, 'coupons');
+        await addDoc(couponRef, couponData);
+        
+        return { success: true };
+
+    } catch (error: any) {
+        console.error('Error creating coupon via action:', error);
+        return { success: false, error: error.message || 'Error desconocido' };
+    }
+}
+
 
 export default function CreateCouponPage() {
   const { user, loading: authLoading } = useAuth();

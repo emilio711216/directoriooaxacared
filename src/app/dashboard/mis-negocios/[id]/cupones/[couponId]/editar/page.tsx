@@ -38,11 +38,39 @@ import { couponSchema, type CouponFormData } from '@/schemas/coupon.schema';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { useState, useEffect } from 'react';
-import { doc, getDoc, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, Timestamp, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { updateCouponAction } from '../../../actions';
+
+
+async function updateCouponAction(businessId: string, couponId: string, data: CouponFormData): Promise<{ success: boolean; error?: string }> {
+    'use server';
+    try {
+         const couponData = {
+            title: data.title,
+            description: data.description,
+            code: data.code || null,
+            validUntil: data.validUntil,
+
+            discountType: data.discountType,
+            discountValue: data.discountValue,
+            
+            isLimited: data.isLimited,
+            quantity: data.isLimited ? data.quantity : null,
+            updatedAt: serverTimestamp()
+        };
+
+        const couponRef = doc(db, 'businesses', businessId, 'coupons', couponId);
+        await updateDoc(couponRef, couponData);
+        
+        return { success: true };
+    } catch(error: any) {
+        console.error('Error updating coupon:', error);
+        return { success: false, error: `No se pudieron guardar los cambios: ${error.message}` };
+    }
+}
+
 
 export default function EditCouponPage() {
   const { user, loading: authLoading } = useAuth();
