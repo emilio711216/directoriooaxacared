@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -15,20 +14,17 @@ service cloud.firestore {
 
     match /businesses/{businessId} {
       allow read: if true;
-      allow write: if isBusinessOwner(businessId);
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isBusinessOwner(businessId);
 
-      // Subcollections
+      // Reglas para subcolecciones
       match /{subcollection}/{docId} {
         allow read: if true;
-        // Business owner can do anything to their own subcollections
-        allow write: if isBusinessOwner(businessId) && (subcollection == 'events' || subcollection == 'coupons' || subcollection == 'jobs');
-      }
-
-      // Special rule for reviewTags to prevent multiple votes from the same user
-      match /reviewTags/{userId} {
-          allow read: if true;
-          // User can create their own vote, and can update/delete it.
-          allow write: if request.auth != null && request.auth.uid == userId;
+        // Permite escritura en 'reviewTags' a cualquier usuario autenticado (para votar)
+        allow write: if subcollection == 'reviewTags' && request.auth != null;
+        // Permite escritura en 'jobs' solo al dueño del negocio.
+        // NOTA: Se ha añadido 'jobs' a la lista.
+        allow write: if subcollection == 'jobs' && isBusinessOwner(businessId);
       }
     }
   }
