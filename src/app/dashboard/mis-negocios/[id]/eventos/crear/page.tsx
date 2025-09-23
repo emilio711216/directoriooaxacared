@@ -65,6 +65,7 @@ export default function CreateEventPage() {
 
   const [businessName, setBusinessName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isOwner, setIsOwner] = useState<boolean | null>(null);
   
   const form = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
@@ -101,20 +102,32 @@ export default function CreateEventPage() {
   }, [isFree, form]);
 
   useEffect(() => {
-    if (!businessId) return;
+    if (!businessId || !user) return;
 
     const fetchBusinessInfo = async () => {
         const docRef = doc(db, 'businesses', businessId);
         const docSnap = await getDoc(docRef);
         if(docSnap.exists()){
             const businessData = docSnap.data();
+            
+            if (businessData.ownerId !== user.uid) {
+                toast({ title: 'Acceso Denegado', description: 'No tienes permiso para crear eventos para este negocio.', variant: 'destructive' });
+                setIsOwner(false);
+                router.push('/dashboard/mis-negocios');
+                return;
+            }
+
+            setIsOwner(true);
             setBusinessName(businessData.businessName);
             form.setValue('location', businessData.address || '');
             form.setValue('contactPhone', businessData.phone || '');
+        } else {
+             toast({ title: 'Error', description: 'Negocio no encontrado.', variant: 'destructive' });
+             router.push('/dashboard/mis-negocios');
         }
     }
     fetchBusinessInfo();
-  }, [businessId, form]);
+  }, [businessId, form, user, router, toast]);
 
   async function onSubmit(data: EventFormData) {
     if (!user) {
@@ -153,6 +166,9 @@ export default function CreateEventPage() {
         reservationInfo: data.requiresReservation ? data.reservationInfo : null,
         capacityType: data.capacityType,
         createdAt: serverTimestamp(),
+        // Metadata útil para queries y auditoría
+        businessId: businessId,
+        createdBy: user.uid,
       };
 
       await addDoc(collection(db, 'businesses', businessId, 'events'), eventData);
@@ -162,11 +178,17 @@ export default function CreateEventPage() {
         description: 'Tu evento ha sido publicado exitosamente.',
       });
       router.push(`/dashboard/mis-negocios/${businessId}`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating event:', error);
+      const code = error?.code || 'unknown';
+      const msg =
+        code === 'permission-denied'
+          ? 'Permiso denegado por las reglas de seguridad. Asegúrate de que las reglas para la subcolección `events` estén configuradas correctamente en tu archivo firestore.rules.'
+          : 'Hubo un problema al crear tu evento. Inténtalo de nuevo.';
+
       toast({
-        title: 'Error',
-        description: 'Hubo un problema al crear tu evento. Inténtalo de nuevo.',
+        title: 'Error al Publicar',
+        description: `${msg} (código: ${code})`,
         variant: 'destructive',
       });
     } finally {
@@ -174,13 +196,19 @@ export default function CreateEventPage() {
     }
   }
 
-  if (authLoading) {
+  if (authLoading || isOwner === null) {
       return (
         <div className="flex h-64 items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin" />
+            <span className="ml-4">Verificando permisos...</span>
         </div>
       )
   }
+
+  if (isOwner === false) {
+      return null; // O un mensaje de "no tienes permiso"
+  }
+
 
   return (
     <Card className="w-full max-w-3xl mx-auto">
@@ -600,5 +628,3 @@ export default function CreateEventPage() {
     </Card>
   );
 }
-
-    
