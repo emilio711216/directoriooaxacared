@@ -1,7 +1,11 @@
 // src/lib/firebase/admin.ts
 import 'server-only';
+import { config } from 'dotenv';
 import { getApps, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+
+// Forzar la carga de variables desde .env.local
+config({ path: '.env.local' });
 
 const hasSA =
   !!process.env.FIREBASE_PROJECT_ID &&
