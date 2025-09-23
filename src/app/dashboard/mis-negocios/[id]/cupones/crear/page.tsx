@@ -38,12 +38,12 @@ import { couponSchema, type CouponFormData } from '@/schemas/coupon.schema';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { useState, useEffect } from 'react';
-import { doc, getDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import Link from 'next/link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-
+import { createCouponAction } from '../../actions';
 
 export default function CreateCouponPage() {
   const { user, loading: authLoading } = useAuth();
@@ -112,38 +112,17 @@ export default function CreateCouponPage() {
     }
     setLoading(true);
     try {
-        const businessDoc = await getDoc(doc(db, 'businesses', businessId));
-        if (!businessDoc.exists() || businessDoc.data()?.ownerId !== user.uid) {
-            throw new Error('Permiso denegado.');
+        const result = await createCouponAction(businessId, user.uid, businessName, data);
+
+        if (result.success) {
+            toast({
+                title: '¡Cupón Creado!',
+                description: 'Tu cupón ha sido publicado exitosamente.',
+            });
+            router.push(`/dashboard/mis-negocios/${businessId}`);
+        } else {
+             throw new Error(result.error || 'Ocurrió un error desconocido.');
         }
-
-        const couponData = {
-            businessId: businessId,
-            businessName: businessDoc.data()?.businessName || '',
-            createdBy: user.uid,
-            createdAt: serverTimestamp(),
-            
-            title: data.title,
-            description: data.description,
-            code: data.code || null,
-            validUntil: data.validUntil,
-
-            discountType: data.discountType,
-            discountValue: data.discountValue,
-            
-            isLimited: data.isLimited,
-            quantity: data.isLimited ? data.quantity : null,
-            claimed: 0,
-        };
-
-        const couponRef = collection(db, 'businesses', businessId, 'coupons');
-        await addDoc(couponRef, couponData);
-
-        toast({
-            title: '¡Cupón Creado!',
-            description: 'Tu cupón ha sido publicado exitosamente.',
-        });
-        router.push(`/dashboard/mis-negocios/${businessId}`);
 
     } catch (error: any) {
       console.error('Error creating coupon:', error);
@@ -370,14 +349,6 @@ export default function CreateCouponPage() {
                             )}
                         />
                     )}
-                    
-                    <Alert>
-                        <Info className="h-4 w-4" />
-                        <AlertDescription>
-                            Una vez creado, un cupón no puede ser editado. Para hacer cambios, deberás eliminar el actual y crear uno nuevo.
-                        </AlertDescription>
-                    </Alert>
-
                 </CardContent>
                 <CardFooter className="flex justify-end gap-4">
                     <Button type="button" variant="outline" asChild>

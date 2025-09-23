@@ -1,4 +1,3 @@
-
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -68,7 +67,6 @@ export default function EditEventPage() {
 
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
-  const [isOwner, setIsOwner] = useState<boolean | null>(null);
   
   const form = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
@@ -99,11 +97,9 @@ export default function EditEventPage() {
 
             if (!businessDocSnap.exists() || businessDocSnap.data().ownerId !== user.uid) {
                 toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este evento.', variant: 'destructive' });
-                setIsOwner(false);
                 router.push('/dashboard/mis-negocios');
                 return;
             }
-            setIsOwner(true);
 
             const eventDocRef = doc(db, 'businesses', businessId, 'events', eventId);
             const eventDocSnap = await getDoc(eventDocRef);
@@ -184,10 +180,6 @@ export default function EditEventPage() {
       )
   }
   
-  if (isOwner === false) {
-      return null;
-  }
-
   return (
     <Card className="w-full max-w-3xl mx-auto">
         <CardHeader>
@@ -627,5 +619,3 @@ export default function EditEventPage() {
     </Card>
   );
 }
-
-    
