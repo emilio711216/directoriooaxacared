@@ -137,14 +137,12 @@ export default function CreateEventPage() {
         ...restOfData,
         startDate: startDateTime,
         endDate: endDateTime,
-        ownerId: user.uid,
-        businessId: businessId,
         createdAt: serverTimestamp(),
       };
       
       // If capacity is unlimited, don't save the capacity field
       if (eventData.isUnlimitedCapacity) {
-        delete (eventData as Partial<typeof eventData>).capacity;
+        (eventData as Partial<typeof eventData>).capacity = undefined;
       }
 
       await addDoc(collection(db, 'businesses', businessId, 'events'), eventData);
