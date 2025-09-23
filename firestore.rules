@@ -1,60 +1,34 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /* --- Helpers --- */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Verifica si el usuario autenticado es el dueño del documento de negocio padre.
     function isBusinessOwner(businessId) {
-      return isSignedIn() && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
     }
 
-    /* --- User Profiles --- */
     match /users/{userId} {
-      // Cualquiera puede leer perfiles (ajustar si es necesario)
       allow read: if true;
-      
-      // Un usuario solo puede crear, actualizar o eliminar su propio perfil.
-      allow write: if isSignedIn() && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    /* --- Businesses & Subcollections --- */
     match /businesses/{businessId} {
-      // Cualquiera puede leer la información de los negocios.
       allow read: if true;
+      allow write: if isBusinessOwner(businessId);
 
-      // Un usuario autenticado solo puede crear un negocio si se asigna a sí mismo como ownerId.
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-
-      // Solo el dueño del negocio puede actualizarlo o eliminarlo.
-      // Se añade una validación para asegurar que el ownerId no se pueda cambiar.
-      allow update, delete: if isBusinessOwner(businessId);
-      allow update: if request.resource.data.ownerId == resource.data.ownerId;
-
-      /* --- Subcollections (Events, Coupons, Jobs, etc.) --- */
-      match /{subCollection}/{docId} {
-        // Cualquiera puede leer los documentos en las subcolecciones.
+      // Subcollections
+      match /{subcollection}/{docId} {
         allow read: if true;
-
-        // El dueño del negocio puede crear, actualizar y eliminar documentos
-        // en las subcolecciones 'events', 'coupons', y ahora también 'jobs'.
-        allow create, update, delete: if isBusinessOwner(businessId) && (subCollection in ['events', 'coupons', 'jobs']);
+        // Business owner can do anything to their own subcollections
+        allow write: if isBusinessOwner(businessId) && (subcollection == 'events' || subcollection == 'coupons' || subcollection == 'jobs');
       }
-      
-      /* --- Review Tags Subcollection --- */
-      match /reviewTags/{userId}_{tagId} {
-          // Cualquiera puede leer los tags.
+
+      // Special rule for reviewTags to prevent multiple votes from the same user
+      match /reviewTags/{userId} {
           allow read: if true;
-
-          // Un usuario autenticado puede crear un tag (votar) si el documento no existe para él.
-          allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-
-          // Un usuario autenticado solo puede eliminar su propio tag (quitar voto).
-          allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+          // User can create their own vote, and can update/delete it.
+          allow write: if request.auth != null && request.auth.uid == userId;
       }
     }
   }
