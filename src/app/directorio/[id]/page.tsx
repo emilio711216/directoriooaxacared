@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
@@ -149,9 +149,6 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                     </div>
                 </div>
             </div>
-            <div className="flex-shrink-0">
-                <ShareButtons businessName={business.name} businessId={business.id} />
-            </div>
         </div>
       </section>
       
@@ -288,6 +285,14 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                             ))}
                         </div>
                     )}
+
+                    <div className="space-y-2 pt-4 border-t">
+                        <h4 className="font-semibold flex items-center gap-2">
+                            <Share2 size={16}/>
+                            <span>Compartir</span>
+                        </h4>
+                        <ShareButtons businessName={business.name} businessId={business.id} />
+                    </div>
                 </CardContent>
            </Card>
             <Card>
@@ -313,3 +318,5 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
+
+    
