@@ -8,9 +8,11 @@ export const eventSchema = z.object({
   startDate: z.date({
     required_error: "La fecha de inicio es obligatoria.",
   }),
+  startTime: z.string({ required_error: "La hora de inicio es obligatoria." }).regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Formato de hora inválido."),
   endDate: z.date({
     required_error: "La fecha de finalización es obligatoria.",
   }),
+  endTime: z.string({ required_error: "La hora de fin es obligatoria." }).regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Formato de hora inválido."),
   imageUrl: z.string().url({ message: "Por favor, introduce una URL de imagen válida." }).optional().or(z.literal('')),
   cost: z.coerce.number().min(0, { message: "El costo no puede ser negativo." }).default(0),
   isFree: z.boolean().default(false),
@@ -18,9 +20,20 @@ export const eventSchema = z.object({
   contactEmail: z.string().email("Debe ser un email válido.").optional().or(z.literal('')),
   requiresReservation: z.boolean().default(false),
   reservationInfo: z.string().optional(),
-}).refine((data) => data.endDate >= data.startDate, {
-  message: "La fecha de finalización no puede ser anterior a la fecha de inicio.",
-  path: ["endDate"],
+}).refine((data) => {
+    if (!data.startDate || !data.endDate) return true;
+    const startDateTime = new Date(data.startDate);
+    const [startHours, startMinutes] = data.startTime.split(':').map(Number);
+    startDateTime.setHours(startHours, startMinutes);
+
+    const endDateTime = new Date(data.endDate);
+    const [endHours, endMinutes] = data.endTime.split(':').map(Number);
+    endDateTime.setHours(endHours, endMinutes);
+
+    return endDateTime >= startDateTime;
+}, {
+  message: "La fecha y hora de finalización no pueden ser anteriores a la de inicio.",
+  path: ["endDate"], // O puedes ponerlo en endTime
 }).superRefine((data, ctx) => {
     if (data.requiresReservation && (!data.reservationInfo || data.reservationInfo.trim().length < 5)) {
         ctx.addIssue({

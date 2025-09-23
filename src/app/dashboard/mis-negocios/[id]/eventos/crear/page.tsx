@@ -59,7 +59,9 @@ export default function CreateEventPage() {
       eventName: '',
       description: '',
       startDate: new Date(),
+      startTime: '10:00',
       endDate: new Date(),
+      endTime: '12:00',
       imageUrl: '',
       cost: 0,
       isFree: false,
@@ -92,6 +94,7 @@ export default function CreateEventPage() {
             setBusinessName(businessData.businessName);
             // Pre-fill location with business address
             form.setValue('location', businessData.address || '');
+            form.setValue('contactPhone', businessData.phone || '');
         }
     }
     fetchBusinessInfo();
@@ -109,8 +112,22 @@ export default function CreateEventPage() {
 
     setLoading(true);
     try {
+      const { startDate, startTime, endDate, endTime, ...restOfData } = data;
+
+      // Combine date and time into a single Date object for start
+      const startDateTime = new Date(startDate);
+      const [startHours, startMinutes] = startTime.split(':').map(Number);
+      startDateTime.setHours(startHours, startMinutes, 0, 0);
+
+      // Combine date and time into a single Date object for end
+      const endDateTime = new Date(endDate);
+      const [endHours, endMinutes] = endTime.split(':').map(Number);
+      endDateTime.setHours(endHours, endMinutes, 0, 0);
+
       await addDoc(collection(db, 'businesses', businessId, 'events'), {
-        ...data,
+        ...restOfData,
+        startDate: startDateTime,
+        endDate: endDateTime,
         ownerId: user.uid,
         businessId: businessId,
         createdAt: serverTimestamp(),
@@ -142,7 +159,7 @@ export default function CreateEventPage() {
   }
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full max-w-3xl mx-auto">
         <CardHeader>
             <CardTitle>Crear Nuevo Evento</CardTitle>
             <CardDescription>
@@ -202,87 +219,118 @@ export default function CreateEventPage() {
                         )}
                     />
 
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <FormField
-                            control={form.control}
-                            name="startDate"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-col">
-                                <FormLabel>Fecha de Inicio</FormLabel>
-                                <Popover>
-                                    <PopoverTrigger asChild>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                        {/* Start Date and Time */}
+                        <div className="grid grid-cols-2 gap-2">
+                             <FormField
+                                control={form.control}
+                                name="startDate"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col justify-end">
+                                    <FormLabel>Fecha de Inicio</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button
+                                            variant={'outline'}
+                                            className={cn(
+                                                'pl-3 text-left font-normal',
+                                                !field.value && 'text-muted-foreground'
+                                            )}
+                                            >
+                                            {field.value ? (
+                                                format(field.value, 'PPP', { locale: es })
+                                            ) : (
+                                                <span>Elige una fecha</span>
+                                            )}
+                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar
+                                            mode="single"
+                                            selected={field.value}
+                                            onSelect={field.onChange}
+                                            disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
+                                            initialFocus
+                                        />
+                                        </PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="startTime"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col justify-end">
+                                    <FormLabel>Hora de Inicio</FormLabel>
                                     <FormControl>
-                                        <Button
-                                        variant={'outline'}
-                                        className={cn(
-                                            'w-full pl-3 text-left font-normal',
-                                            !field.value && 'text-muted-foreground'
-                                        )}
-                                        >
-                                        {field.value ? (
-                                            format(field.value, 'PPP', { locale: es })
-                                        ) : (
-                                            <span>Elige una fecha</span>
-                                        )}
-                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                        </Button>
+                                        <Input type="time" {...field} />
                                     </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar
-                                        mode="single"
-                                        selected={field.value}
-                                        onSelect={field.onChange}
-                                        disabled={(date) => date < new Date(new Date().setHours(0,0,0,0))}
-                                        initialFocus
-                                    />
-                                    </PopoverContent>
-                                </Popover>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-
-                         <FormField
-                            control={form.control}
-                            name="endDate"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-col">
-                                <FormLabel>Fecha de Finalización</FormLabel>
-                                <Popover>
-                                    <PopoverTrigger asChild>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
+                        
+                         {/* End Date and Time */}
+                        <div className="grid grid-cols-2 gap-2">
+                             <FormField
+                                control={form.control}
+                                name="endDate"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col justify-end">
+                                    <FormLabel>Fecha de Fin</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button
+                                            variant={'outline'}
+                                            className={cn(
+                                                'pl-3 text-left font-normal',
+                                                !field.value && 'text-muted-foreground'
+                                            )}
+                                            >
+                                            {field.value ? (
+                                                format(field.value, 'PPP', { locale: es })
+                                            ) : (
+                                                <span>Elige una fecha</span>
+                                            )}
+                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar
+                                            mode="single"
+                                            selected={field.value}
+                                            onSelect={field.onChange}
+                                            disabled={(date) => date < (form.getValues('startDate') || new Date())}
+                                            initialFocus
+                                        />
+                                        </PopoverContent>
+                                    </Popover>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="endTime"
+                                render={({ field }) => (
+                                    <FormItem className="flex flex-col justify-end">
+                                    <FormLabel>Hora de Fin</FormLabel>
                                     <FormControl>
-                                        <Button
-                                        variant={'outline'}
-                                        className={cn(
-                                            'w-full pl-3 text-left font-normal',
-                                            !field.value && 'text-muted-foreground'
-                                        )}
-                                        >
-                                        {field.value ? (
-                                            format(field.value, 'PPP', { locale: es })
-                                        ) : (
-                                            <span>Elige una fecha</span>
-                                        )}
-                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                        </Button>
+                                        <Input type="time" {...field} />
                                     </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar
-                                        mode="single"
-                                        selected={field.value}
-                                        onSelect={field.onChange}
-                                        disabled={(date) => date < (form.getValues('startDate') || new Date())}
-                                        initialFocus
-                                    />
-                                    </PopoverContent>
-                                </Popover>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
                     </div>
                      <FormField
                         control={form.control}
@@ -305,7 +353,7 @@ export default function CreateEventPage() {
                             name="cost"
                             render={({ field }) => (
                                 <FormItem className="flex-grow">
-                                <FormLabel>Costo de Entrada</FormLabel>
+                                <FormLabel>Costo de Entrada (MXN)</FormLabel>
                                 <FormControl>
                                     <Input type="number" placeholder="0.00" {...field} disabled={isFree} />
                                 </FormControl>
@@ -334,7 +382,7 @@ export default function CreateEventPage() {
                     </div>
                     
                     <div>
-                         <h3 className="text-md font-medium mb-4">Información Adicional (Opcional)</h3>
+                         <h3 className="text-md font-medium mb-4">Información de Contacto del Evento</h3>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                              <FormField
                                 control={form.control}
