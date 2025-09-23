@@ -50,6 +50,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { updateEventAction } from './actions';
+
 
 const hourOptions = Array.from({ length: 24 }, (_, i) => {
     const hour = i.toString().padStart(2, '0');
@@ -120,7 +122,6 @@ export default function EditEventPage() {
                     startTime: format(startDate, 'HH:00'),
                     endDate: endDate,
                     endTime: format(endDate, 'HH:00'),
-                    // Ensure optional string fields are not null to prevent uncontrolled -> controlled error
                     imageUrl: data.imageUrl || '',
                     eventUrl: data.eventUrl || '',
                     contactPhone: data.contactPhone || '',
@@ -144,40 +145,29 @@ export default function EditEventPage() {
   }, [businessId, eventId, user, authLoading, router, toast, form]);
 
   async function onSubmit(data: EventFormData) {
-    if (!user || !businessId || !eventId) return;
-
     setLoading(true);
     try {
-      const startDateTime = new Date(data.startDate);
-      const [startHours, startMinutes] = data.startTime.split(':').map(Number);
-      startDateTime.setHours(startHours, startMinutes, 0, 0);
+        const result = await updateEventAction({
+            businessId,
+            eventId,
+            formData: data
+        });
 
-      const endDateTime = new Date(data.endDate);
-      const [endHours, endMinutes] = data.endTime.split(':').map(Number);
-      endDateTime.setHours(endHours, endMinutes, 0, 0);
+        if (result.success) {
+             toast({
+                title: '¡Evento Actualizado!',
+                description: 'Tu evento ha sido guardado exitosamente.',
+            });
+            router.push(`/dashboard/mis-negocios/${businessId}`);
+        } else {
+            throw new Error(result.error || 'Ocurrió un error desconocido.');
+        }
 
-      const eventData = {
-        ...data,
-        startDate: startDateTime,
-        endDate: endDateTime,
-        cost: data.isFree ? 0 : data.cost,
-        location: data.modality === 'presencial' ? data.location : null,
-        eventUrl: data.modality === 'virtual' ? data.eventUrl : null,
-      };
-
-      const eventRef = doc(db, 'businesses', businessId, 'events', eventId);
-      await updateDoc(eventRef, eventData);
-
-      toast({
-        title: '¡Evento Actualizado!',
-        description: 'Tu evento ha sido guardado exitosamente.',
-      });
-      router.push(`/dashboard/mis-negocios/${businessId}`);
     } catch (error: any) {
       console.error('Error updating event:', error);
       toast({
         title: 'Error al Actualizar',
-        description: 'Hubo un problema al guardar los cambios.',
+        description: error.message || 'Hubo un problema al guardar los cambios.',
         variant: 'destructive',
       });
     } finally {
@@ -283,6 +273,7 @@ export default function EditEventPage() {
                                 <Textarea
                                 placeholder="La dirección de tu negocio, o una ubicación específica para el evento."
                                 {...field}
+                                value={field.value || ''}
                                 />
                             </FormControl>
                             <FormDescription>Por defecto, se usa la dirección de tu negocio.</FormDescription>
@@ -298,7 +289,7 @@ export default function EditEventPage() {
                             <FormItem>
                             <FormLabel>Enlace del Evento Virtual</FormLabel>
                             <FormControl>
-                                <Input type="url" placeholder="https://zoom.us/j/1234567890" {...field} />
+                                <Input type="url" placeholder="https://zoom.us/j/1234567890" {...field} value={field.value || ''} />
                             </FormControl>
                             <FormDescription>Pega aquí el enlace para acceder al evento (Zoom, Meet, YouTube, etc.).</FormDescription>
                             <FormMessage />
