@@ -59,8 +59,6 @@ export default function Header() {
   const oportunidadesOptions = ['Autos', 'Bienes Raices', 'Otros'].sort();
 
   const comunidadOptions = [
-      {label: 'Eventos', href: '/comunidad/eventos'},
-      {label: 'Cupones', href: '/comunidad/cupones'},
       {label: 'Empleos', href: '/comunidad/empleos'},
   ].sort((a,b) => a.label.localeCompare(b.label));
 

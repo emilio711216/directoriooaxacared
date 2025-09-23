@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, CalendarClock, Ticket } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
@@ -26,8 +26,6 @@ import { PLANES, PlanId } from '@/config/plans';
 import ReviewTagger from './review-tagger';
 import ViewTracker from './view-tracker';
 import ShareButtons from './share-buttons';
-import EventCard from '@/components/event-card';
-import CouponCard from '@/components/coupon-card';
 
 
 const XIcon = () => (
@@ -49,33 +47,6 @@ async function getBusiness(id: string) {
 
   if (docSnap.exists()) {
     const data = docSnap.data();
-
-    // Fetch events subcollection
-    const eventsQuery = query(collection(db, 'businesses', id, 'events'), orderBy('startDate', 'asc'));
-    const eventsSnapshot = await getDocs(eventsQuery);
-    const events = eventsSnapshot.docs.map(doc => {
-        const eventData = doc.data();
-        return {
-            id: doc.id,
-            ...eventData,
-            startDate: eventData.startDate instanceof Timestamp ? eventData.startDate.toDate().toISOString() : null,
-            endDate: eventData.endDate instanceof Timestamp ? eventData.endDate.toDate().toISOString() : null,
-            createdAt: eventData.createdAt instanceof Timestamp ? eventData.createdAt.toDate().toISOString() : null,
-        }
-    });
-
-    // Fetch coupons subcollection
-    const couponsQuery = query(collection(db, 'businesses', id, 'coupons'), where('validUntil', '>=', new Date()));
-    const couponsSnapshot = await getDocs(couponsQuery);
-    const coupons = couponsSnapshot.docs.map(doc => {
-        const couponData = doc.data();
-        return {
-            id: doc.id,
-            ...couponData,
-            validUntil: couponData.validUntil instanceof Timestamp ? couponData.validUntil.toDate().toISOString() : null,
-            createdAt: couponData.createdAt instanceof Timestamp ? couponData.createdAt.toDate().toISOString() : null,
-        }
-    });
 
     // Simulamos un rating para la UI
     const mockRating = (data.businessName.length % 4) + 1.5;
@@ -106,8 +77,6 @@ async function getBusiness(id: string) {
         coverImageUrl: data.coverImageUrl || null,
         galleryImageUrls: data.galleryImageUrls || [],
         planId: (data.planId as PlanId) || 'gratis',
-        events: events,
-        coupons: coupons,
     };
   } else {
     return null;
@@ -198,38 +167,6 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                     )}
                 </CardContent>
             </Card>
-
-            {business.coupons && business.coupons.length > 0 && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Ticket className="text-primary" />
-                            <span>Cupones Disponibles</span>
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {business.coupons.map((coupon: any) => (
-                           <CouponCard key={coupon.id} coupon={coupon} />
-                        ))}
-                    </CardContent>
-                </Card>
-            )}
-
-            {business.events && business.events.length > 0 && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <CalendarClock className="text-primary" />
-                            <span>Próximos Eventos</span>
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {business.events.map((event: any) => (
-                           <EventCard key={event.id} event={event} />
-                        ))}
-                    </CardContent>
-                </Card>
-            )}
 
             {business.galleryImageUrls && business.galleryImageUrls.length > 0 && (
                  <Card>

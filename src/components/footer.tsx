@@ -54,16 +54,6 @@ export default function Footer() {
                   Oportunidades
                 </Link>
               </li>
-              <li>
-                <Link href="/comunidad/eventos" className="text-sm text-muted-foreground hover:text-primary">
-                  Eventos
-                </Link>
-              </li>
-               <li>
-                <Link href="/comunidad/cupones" className="text-sm text-muted-foreground hover:text-primary">
-                  Cupones
-                </Link>
-              </li>
                <li>
                 <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
                   Empleos
