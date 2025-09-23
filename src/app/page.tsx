@@ -33,7 +33,7 @@ async function getFeaturedBusinesses(): Promise<Business[]> {
              id: doc.id,
              name: data.businessName || 'Nombre no disponible',
              description: data.description || 'Descripción no disponible.',
-             category: CATEGORIAS_OAX.find(c => c.value === data.categoryId)?.label || data.categoryId || 'Sin categoría',
+             category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
              image: 'business-1', // Placeholder image, can be improved later
              rating: (data.businessName.length % 4) + 1.5, // Mock rating

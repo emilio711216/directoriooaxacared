@@ -13,7 +13,7 @@ import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Ins
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
-import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
+import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
 import StarRating from '@/components/star-rating';
 import {
   Carousel,
@@ -59,7 +59,7 @@ async function getBusiness(id: string) {
         id: docSnap.id,
         name: data.businessName || 'Nombre no disponible',
         description: data.description || '',
-        category: CATEGORY_OPTIONS.find(c => c.value === data.categoryId)?.label || data.categoryId || 'Sin categoría',
+        category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
         tags: data.tags || [],
         address: data.address || '',
         latitude: data.latitude || 0,
@@ -284,7 +284,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                                 <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 text-muted-foreground ${link.color}`}>
                                     <link.icon />
                                     <span>{link.label}</span>
-                                a>
+                                </a>
                             ))}
                         </div>
                     )}

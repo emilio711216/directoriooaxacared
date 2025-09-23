@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { collection, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { regions, municipalities } from '@/lib/data';
-import { CATEGORY_OPTIONS } from '@/lib/data/categorias-oax';
+import { CATEGORY_OPTIONS, CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
 import BusinessCard from '@/components/business-card';
 import {
   Select,
@@ -50,7 +50,7 @@ export default function DirectorioPage() {
              id: doc.id,
              name: data.businessName || 'Nombre no disponible',
              description: data.description || 'Descripción no disponible.',
-             category: CATEGORY_OPTIONS.find(c => c.value === data.categoryId)?.label || data.categoryId || 'Sin categoría',
+             category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
              image: 'business-1',
              rating: (data.businessName.length % 4) + 1.5, // Mock rating
