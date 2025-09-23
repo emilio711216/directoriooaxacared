@@ -25,6 +25,7 @@ import {
 import { PLANES, PlanId } from '@/config/plans';
 import ReviewTagger from './review-tagger';
 import ViewTracker from './view-tracker';
+import ShareButtons from './share-buttons';
 
 
 const XIcon = () => (
@@ -121,30 +122,35 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
             priority
           />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-        <div className="relative z-10 flex h-full flex-row items-end p-8 gap-6">
-            {business.logoUrl && (
-                <div className="relative h-32 w-32 rounded-md border-4 border-background shadow-lg overflow-hidden flex-shrink-0 -mb-10">
-                    <Image
-                        src={business.logoUrl}
-                        alt={`Logo de ${business.name}`}
-                        fill
-                        className="object-cover"
-                    />
+        <div className="relative z-10 flex h-full flex-col items-end justify-between p-8 gap-6 md:flex-row">
+            <div className="flex flex-row items-end gap-6 w-full">
+                {business.logoUrl && (
+                    <div className="relative h-32 w-32 rounded-md border-4 border-background shadow-lg overflow-hidden flex-shrink-0 -mb-10">
+                        <Image
+                            src={business.logoUrl}
+                            alt={`Logo de ${business.name}`}
+                            fill
+                            className="object-cover"
+                        />
+                    </div>
+                )}
+                <div className="flex flex-col">
+                    <Badge variant="secondary" className="mb-2 text-md self-start">
+                        {business.category}
+                    </Badge>
+                    <h1 className="font-headline text-5xl font-bold tracking-tight text-white shadow-black [text-shadow:0_2px_4px_var(--tw-shadow-color)]">
+                        {business.name}
+                    </h1>
+                    <div className="flex items-center gap-4 mt-2">
+                        <StarRating rating={business.rating} />
+                        <span className="text-sm text-white/90">
+                            ({business.reviewsCount} reseñas)
+                        </span>
+                    </div>
                 </div>
-            )}
-            <div className="flex flex-col">
-                <Badge variant="secondary" className="mb-2 text-md self-start">
-                    {business.category}
-                </Badge>
-                <h1 className="font-headline text-5xl font-bold tracking-tight text-white shadow-black [text-shadow:0_2px_4px_var(--tw-shadow-color)]">
-                    {business.name}
-                </h1>
-                <div className="flex items-center gap-4 mt-2">
-                    <StarRating rating={business.rating} />
-                    <span className="text-sm text-white/90">
-                        ({business.reviewsCount} reseñas)
-                    </span>
-                </div>
+            </div>
+            <div className="flex-shrink-0">
+                <ShareButtons businessName={business.name} businessId={business.id} />
             </div>
         </div>
       </section>
@@ -278,7 +284,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                                 <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 text-muted-foreground ${link.color}`}>
                                     <link.icon />
                                     <span>{link.label}</span>
-                                </a>
+                                a>
                             ))}
                         </div>
                     )}
@@ -307,5 +313,3 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
     </div>
   );
 }
-
-    
