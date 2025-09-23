@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { jobSchema, type JobFormData } from '@/schemas/job.schema';
+import { jobSchema, type JobFormData, jobBenefitsOptions } from '@/schemas/job.schema';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams } from 'next/navigation';
@@ -33,6 +33,7 @@ import { PLANES, PlanId } from '@/config/plans';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 const jobTypeLabels: Record<JobFormData['jobType'], string> = {
@@ -59,7 +60,7 @@ function JobForm() {
             jobType: undefined,
             salary: '',
             requirements: '',
-            benefits: '',
+            benefits: [],
             location: '',
             contactInfo: '',
         },
@@ -200,18 +201,50 @@ function JobForm() {
                          <FormField
                             control={form.control}
                             name="benefits"
-                            render={({ field }) => (
+                            render={() => (
                                 <FormItem>
-                                <FormLabel>Beneficios (Opcional)</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Enumera las prestaciones y beneficios que ofreces, ej. 'Seguro médico', 'Vales de despensa', 'Horario flexible'."
-                                        className="min-h-[100px]"
-                                        {...field}
-                                    />
-                                </FormControl>
-                                 <FormDescription>Atrae a los mejores candidatos detallando lo que ofreces.</FormDescription>
-                                <FormMessage />
+                                    <div className="mb-4">
+                                        <FormLabel className="text-base">Beneficios</FormLabel>
+                                        <FormDescription>
+                                            Selecciona los beneficios que ofreces. Esto atrae a más candidatos.
+                                        </FormDescription>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {jobBenefitsOptions.map((item) => (
+                                            <FormField
+                                                key={item.id}
+                                                control={form.control}
+                                                name="benefits"
+                                                render={({ field }) => {
+                                                    return (
+                                                        <FormItem
+                                                            key={item.id}
+                                                            className="flex flex-row items-start space-x-3 space-y-0"
+                                                        >
+                                                            <FormControl>
+                                                                <Checkbox
+                                                                    checked={field.value?.includes(item.id)}
+                                                                    onCheckedChange={(checked) => {
+                                                                        return checked
+                                                                        ? field.onChange([...(field.value || []), item.id])
+                                                                        : field.onChange(
+                                                                            field.value?.filter(
+                                                                                (value) => value !== item.id
+                                                                            )
+                                                                            )
+                                                                    }}
+                                                                />
+                                                            </FormControl>
+                                                            <FormLabel className="font-normal">
+                                                                {item.label}
+                                                            </FormLabel>
+                                                        </FormItem>
+                                                    )
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                    <FormMessage />
                                 </FormItem>
                             )}
                         />
