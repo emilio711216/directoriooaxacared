@@ -105,7 +105,7 @@ export default function CreateCouponPage() {
         }
     }
     fetchBusinessInfo();
-  }, [businessId, form, user, router, toast]);
+  }, [businessId, user, router, toast]);
 
   async function onSubmit(data: CouponFormData) {
     if (!user) {
@@ -372,3 +372,5 @@ export default function CreateCouponPage() {
     </Card>
   );
 }
+
+    
