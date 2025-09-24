@@ -32,6 +32,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import {
   Select,
@@ -73,7 +74,7 @@ const dayNameToIndex: { [key: string]: number } = {
 const bookingFormSchema = z.object({
   clientName: z.string().min(2, { message: 'Tu nombre es requerido.' }),
   clientEmail: z.string().email({ message: 'Por favor, introduce un email válido.' }),
-  clientPhone: z.string().optional(),
+  clientPhone: z.string().min(10, { message: 'Por favor, introduce un número de teléfono de 10 dígitos.' }),
   appointmentType: z.string().optional(),
   referralSource: z.string().optional(),
   notes: z.string().max(500, { message: 'Las notas no pueden exceder los 500 caracteres.' }).optional(),
@@ -337,8 +338,9 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                         )}/>
                         <FormField control={form.control} name="clientPhone" render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Teléfono (Opcional)</FormLabel>
+                                <FormLabel>Teléfono</FormLabel>
                                 <FormControl><Input type="tel" placeholder="Tu número de teléfono" {...field} /></FormControl>
+                                <FormDescription>Es importante para confirmar tu cita.</FormDescription>
                                 <FormMessage />
                             </FormItem>
                         )}/>

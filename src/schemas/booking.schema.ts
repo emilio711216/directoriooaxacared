@@ -10,7 +10,7 @@ export const bookingSchema = z.object({
   clientId: z.string(),
   clientName: z.string(),
   clientEmail: z.string().email(),
-  clientPhone: z.string().optional(),
+  clientPhone: z.string().min(10, "El número de teléfono es requerido."),
   referralSource: z.string().optional(),
   
   bookingDate: z.date(),
