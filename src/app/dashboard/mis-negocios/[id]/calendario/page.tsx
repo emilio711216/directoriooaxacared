@@ -1,0 +1,352 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Switch } from '@/components/ui/switch';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Loader2, AlertTriangle, CalendarDays } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter, useParams } from 'next/navigation';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { PLANES, PlanId } from '@/config/plans';
+import Link from 'next/link';
+
+const calendarSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  slotDuration: z.coerce.number().min(15).max(240).default(30),
+  workingHours: z.array(z.object({
+    day: z.string(),
+    isOpen: z.boolean(),
+    open: z.string(),
+    close: z.string(),
+  })).length(7),
+});
+
+type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
+
+const defaultHours = [
+    { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Jueves', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Viernes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Sábado', isOpen: false, open: '', close: '' },
+    { day: 'Domingo', isOpen: false, open: '', close: '' },
+];
+
+function DayRow({ control, index }: { control: any; index: number }) {
+  const isOpen = control.getValues(`workingHours.${index}.isOpen`);
+
+  return (
+    <div className="grid grid-cols-3 items-center gap-4 rounded-md border p-4 md:grid-cols-4">
+      <FormLabel className="col-span-3 font-semibold md:col-span-1">
+        {control.getValues(`workingHours.${index}.day`)}
+      </FormLabel>
+
+      <FormField
+        control={control}
+        name={`workingHours.${index}.isOpen`}
+        render={({ field }) => (
+          <FormItem className="flex items-center justify-end gap-x-4">
+            <FormLabel>{field.value ? 'Abierto' : 'Cerrado'}</FormLabel>
+            <FormControl>
+              <Switch checked={field.value} onCheckedChange={field.onChange} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={control}
+        name={`workingHours.${index}.open`}
+        render={({ field }) => (
+          <FormItem>
+            <FormControl>
+              <Input type="time" {...field} disabled={!isOpen} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+
+      <FormField
+        control={control}
+        name={`workingHours.${index}.close`}
+        render={({ field }) => (
+          <FormItem>
+            <FormControl>
+              <Input type="time" {...field} disabled={!isOpen} />
+            </FormControl>
+          </FormItem>
+        )}
+      />
+    </div>
+  );
+}
+
+
+function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFormData }) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const params = useParams();
+  const businessId = params.id as string;
+  const router = useRouter();
+
+  const methods = useForm<CalendarSettingsFormData>({
+    resolver: zodResolver(calendarSettingsSchema),
+    defaultValues: initialData,
+  });
+
+  const { control, handleSubmit } = methods;
+  
+  const { fields } = useFieldArray({
+    control,
+    name: 'workingHours',
+  });
+
+  const onSubmit = async (data: CalendarSettingsFormData) => {
+    setIsSubmitting(true);
+    try {
+      const businessRef = doc(db, 'businesses', businessId);
+      await updateDoc(businessRef, {
+        calendarSettings: data,
+      });
+      toast({
+        title: '¡Configuración Guardada!',
+        description: 'Tu calendario de citas ha sido actualizado.',
+      });
+      router.push(`/dashboard/mis-negocios/${businessId}`);
+    } catch (error) {
+      console.error('Error updating calendar settings:', error);
+      toast({
+        title: 'Error',
+        description: 'No se pudo guardar la configuración.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+     <FormProvider {...methods}>
+      <Form {...methods}>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Configuración del Calendario</CardTitle>
+              <CardDescription>
+                Activa y ajusta tu disponibilidad para que los clientes puedan
+                agendar citas o reservaciones.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <FormField
+                control={control}
+                name="enabled"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">
+                        Activar calendario de citas
+                      </FormLabel>
+                      <FormDescription>
+                        Permite que los usuarios vean tu disponibilidad y
+                        agenden citas desde tu perfil.
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={control}
+                name="slotDuration"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Duración de cada cita</FormLabel>
+                    <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecciona la duración" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            <SelectItem value="15">15 minutos</SelectItem>
+                            <SelectItem value="30">30 minutos</SelectItem>
+                            <SelectItem value="45">45 minutos</SelectItem>
+                            <SelectItem value="60">1 hora</SelectItem>
+                            <SelectItem value="90">1 hora y 30 minutos</SelectItem>
+                            <SelectItem value="120">2 horas</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormDescription>Define cuánto tiempo dura cada espacio para citas en tu calendario.</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Horario Laboral para Citas</CardTitle>
+              <CardDescription>
+                Define los días y horas en los que estás disponible para
+                recibir citas.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+               {fields.map((field, index) => (
+                <DayRow key={field.id} control={control} index={index} />
+              ))}
+            </CardContent>
+          </Card>
+          
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => router.back()}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Guardar Configuración
+            </Button>
+          </div>
+
+        </form>
+      </Form>
+     </FormProvider>
+  );
+}
+
+function CalendarPage() {
+  const { user, loading: authLoading } = useAuth();
+  const params = useParams();
+  const businessId = params.id as string;
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [initialData, setInitialData] = useState<CalendarSettingsFormData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isAllowed, setIsAllowed] = useState(false);
+
+  useEffect(() => {
+    if (authLoading || !user || !businessId) return;
+
+    async function verifyPlanAndGetData() {
+      try {
+        const businessRef = doc(db, 'businesses', businessId);
+        const businessSnap = await getDoc(businessRef);
+        if (!businessSnap.exists() || businessSnap.data().ownerId !== user.uid) {
+          toast({
+            title: 'No autorizado',
+            description: 'No tienes permiso para acceder a este negocio.',
+            variant: 'destructive',
+          });
+          router.push('/dashboard');
+          return;
+        }
+
+        const businessData = businessSnap.data();
+        const planId = (businessData.planId as PlanId) || 'gratis';
+        const plan = PLANES[planId];
+
+        if (!plan.features.calendario) {
+          setIsAllowed(false);
+        } else {
+          setIsAllowed(true);
+          setInitialData(businessData.calendarSettings || {
+            enabled: false,
+            slotDuration: 30,
+            workingHours: defaultHours,
+          });
+        }
+      } catch (error) {
+        console.error('Error verifying plan:', error);
+        toast({
+          title: 'Error de verificación',
+          description: 'No se pudo verificar tu plan.',
+          variant: 'destructive',
+        });
+        router.push(`/dashboard/mis-negocios/${businessId}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    verifyPlanAndGetData();
+  }, [user, authLoading, businessId, router, toast]);
+
+  if (loading || authLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAllowed) {
+    return (
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="text-destructive" />
+            <span>Función no disponible</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+           <p>La función de calendario de citas no está incluida en tu plan actual. Para activarla, considera mejorar tu plan.</p>
+          <div className="mt-6 flex justify-center gap-4">
+            <Button variant="outline" asChild>
+              <Link href={`/dashboard/mis-negocios/${businessId}`}>
+                Volver al Panel
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href={`/planes?businessId=${businessId}`}>Ver Planes</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return initialData ? <CalendarSettingsForm initialData={initialData} /> : null;
+}
+
+export default CalendarPage;
+

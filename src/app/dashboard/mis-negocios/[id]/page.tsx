@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -89,7 +90,7 @@ export default function ManageBusinessPage() {
 
   const actionButtons = [
       { label: 'Cambiar de Plan', icon: ArrowUpCircle, href: `/planes?businessId=${business.id}`, disabled: false, tooltip: 'Explora otros planes y mejora tu visibilidad.' },
-      { label: 'Calendario', icon: CalendarDays, href: '#', disabled: !plan.features.calendario, tooltip: !plan.features.calendario ? 'Gestiona tus citas. Mejora tu plan para habilitar.' : 'Gestiona tu calendario de citas.' },
+      { label: 'Calendario', icon: CalendarDays, href: `/dashboard/mis-negocios/${business.id}/calendario`, disabled: !plan.features.calendario, tooltip: !plan.features.calendario ? 'Gestiona tus citas. Mejora tu plan para habilitar.' : 'Gestiona tu calendario de citas.' },
       { label: 'Publicar Empleo', icon: Briefcase, href: `/dashboard/mis-negocios/${business.id}/empleos/crear`, disabled: plan.features.maxVacantes === 0, tooltip: plan.features.maxVacantes === 0 ? 'Busca talento. Mejora tu plan para habilitar.' : 'Publica una nueva oferta de empleo.' },
       { label: 'Crear Cupón', icon: Ticket, href: `/dashboard/mis-negocios/${business.id}/cupones/crear`, disabled: plan.features.maxCupones === 0, tooltip: plan.features.maxCupones === 0 ? 'Ofrece descuentos. Mejora tu plan para habilitar.' : 'Crea un nuevo cupón de descuento.' },
       { label: 'Crear Evento', icon: CalendarPlus, href: `/dashboard/mis-negocios/${business.id}/eventos/crear`, disabled: plan.features.maxEventos === 0, tooltip: plan.features.maxEventos === 0 ? 'Promociona eventos. Mejora tu plan para habilitar.' : 'Crea un nuevo evento o promoción.' },

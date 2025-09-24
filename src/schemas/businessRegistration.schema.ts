@@ -11,6 +11,18 @@ const professionalInfoSchema = z.object({
   isOrganization: z.boolean().default(false),
 });
 
+const calendarSettingsSchema = z.object({
+  enabled: z.boolean().default(false),
+  slotDuration: z.number().min(15).max(240).default(30), // Duración en minutos
+  workingHours: z.array(z.object({
+    day: z.string(),
+    isOpen: z.boolean(),
+    open: z.string(),
+    close: z.string(),
+  })).optional(),
+});
+
+
 export const businessRegistrationSchema = z.object({
   planId: z.custom<PlanId>(val => Object.keys(PLANES).includes(val as string), {
     message: "Plan inválido",
@@ -56,6 +68,7 @@ export const businessRegistrationSchema = z.object({
   truequeDescription: z.string().optional(),
 
   professionalInfo: professionalInfoSchema.optional(),
+  calendarSettings: calendarSettingsSchema.optional(),
   
   termsAccepted: z.boolean().refine(val => val === true, {
     message: 'Debes aceptar los términos y condiciones para continuar.',
