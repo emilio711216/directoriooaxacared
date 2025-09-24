@@ -313,16 +313,26 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
             )}
 
             {/* Booking Calendar */}
-            {business.calendarSettings?.enabled && (
+            {business.calendarSettings?.type && business.calendarSettings.type !== 'disabled' && (
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <BookMarked className="text-primary" />
-                            <span>Agendar una Cita</span>
+                            <span>
+                                {business.calendarSettings.type === 'appointments'
+                                    ? 'Agendar una Cita'
+                                    : 'Hacer una Reservación'}
+                            </span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <BookingCalendar calendarSettings={business.calendarSettings} />
+                        {business.calendarSettings.type === 'appointments' ? (
+                            <BookingCalendar calendarSettings={business.calendarSettings} />
+                        ) : (
+                            <div className="text-center p-4">
+                                <p>Funcionalidad de reservas próximamente.</p>
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             )}

@@ -41,7 +41,7 @@ import { PLANES, PlanId } from '@/config/plans';
 import Link from 'next/link';
 
 const calendarSettingsSchema = z.object({
-  enabled: z.boolean().default(false),
+  type: z.enum(['disabled', 'appointments', 'reservations']).default('disabled'),
   slotDuration: z.coerce.number().min(15).max(240).default(30),
   workingHours: z.array(z.object({
     day: z.string(),
@@ -133,12 +133,14 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
     defaultValues: initialData,
   });
 
-  const { control, handleSubmit } = methods;
+  const { control, handleSubmit, watch } = methods;
   
   const { fields } = useFieldArray({
     control,
     name: 'workingHours',
   });
+
+  const calendarType = watch('type');
 
   const onSubmit = async (data: CalendarSettingsFormData) => {
     setIsSubmitting(true);
@@ -179,71 +181,77 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
             <CardContent className="space-y-6">
               <FormField
                 control={control}
-                name="enabled"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">
-                        Activar calendario de citas
-                      </FormLabel>
-                      <FormDescription>
-                        Permite que los usuarios vean tu disponibilidad y
-                        agenden citas desde tu perfil.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={control}
-                name="slotDuration"
+                name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Duración de cada cita</FormLabel>
-                    <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
+                    <FormLabel>Tipo de Calendario</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                             <SelectTrigger>
-                                <SelectValue placeholder="Selecciona la duración" />
+                                <SelectValue placeholder="Selecciona un tipo de calendario" />
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                            <SelectItem value="15">15 minutos</SelectItem>
-                            <SelectItem value="30">30 minutos</SelectItem>
-                            <SelectItem value="45">45 minutos</SelectItem>
-                            <SelectItem value="60">1 hora</SelectItem>
-                            <SelectItem value="90">1 hora y 30 minutos</SelectItem>
-                            <SelectItem value="120">2 horas</SelectItem>
+                            <SelectItem value="disabled">Desactivado</SelectItem>
+                            <SelectItem value="appointments">Citas (para servicios, consultas...)</SelectItem>
+                            <SelectItem value="reservations">Reservas (para mesas, espacios...)</SelectItem>
                         </SelectContent>
                     </Select>
-                    <FormDescription>Define cuánto tiempo dura cada espacio para citas en tu calendario.</FormDescription>
+                    <FormDescription>Elige el tipo de agendamiento que ofreces.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+
+              {calendarType === 'appointments' && (
+                <>
+                  <FormField
+                    control={control}
+                    name="slotDuration"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Duración de cada cita</FormLabel>
+                        <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona la duración" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <SelectItem value="15">15 minutos</SelectItem>
+                                <SelectItem value="30">30 minutos</SelectItem>
+                                <SelectItem value="45">45 minutos</SelectItem>
+                                <SelectItem value="60">1 hora</SelectItem>
+                                <SelectItem value="90">1 hora y 30 minutos</SelectItem>
+                                <SelectItem value="120">2 horas</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormDescription>Define cuánto tiempo dura cada espacio para citas en tu calendario.</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Horario Laboral para Citas</CardTitle>
-              <CardDescription>
-                Define los días y horas en los que estás disponible para
-                recibir citas.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-               {fields.map((field, index) => (
-                <DayRow key={field.id} control={control} index={index} />
-              ))}
-            </CardContent>
-          </Card>
+          {calendarType === 'appointments' && (
+            <Card>
+                <CardHeader>
+                <CardTitle>Horario Laboral para Citas</CardTitle>
+                <CardDescription>
+                    Define los días y horas en los que estás disponible para
+                    recibir citas.
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                {fields.map((field, index) => (
+                    <DayRow key={field.id} control={control} index={index} />
+                ))}
+                </CardContent>
+            </Card>
+          )}
           
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => router.back()}>
@@ -298,7 +306,7 @@ function CalendarPage() {
         } else {
           setIsAllowed(true);
           setInitialData(businessData.calendarSettings || {
-            enabled: false,
+            type: 'disabled',
             slotDuration: 30,
             workingHours: defaultHours,
           });
