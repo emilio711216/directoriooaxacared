@@ -135,7 +135,8 @@ function useBusiness(id: string) {
                         planId: (data.planId as PlanId) || 'gratis',
                         jobs,
                         coupons,
-                        events
+                        events,
+                        ownerId: data.ownerId || null,
                     });
                 }
             } catch (error) {
@@ -343,7 +344,9 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
             </Card>
              <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><ThumbsUp className="text-primary" /><span>Opiniones de la Comunidad</span></CardTitle></CardHeader>
-                <CardContent><ReviewTagger businessId={business.id} /></CardContent>
+                <CardContent>
+                    <ReviewTagger businessId={business.id} ownerId={business.ownerId} />
+                </CardContent>
             </Card>
         </div>
 
@@ -555,3 +558,5 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     </div>
   );
 }
+
+    

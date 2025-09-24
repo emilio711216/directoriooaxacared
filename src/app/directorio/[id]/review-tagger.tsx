@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useTransition } from 'react';
@@ -17,9 +18,10 @@ import { collection, query, where, onSnapshot } from 'firebase/firestore';
 
 interface ReviewTaggerProps {
   businessId: string;
+  ownerId?: string | null;
 }
 
-export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
+export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -67,7 +69,16 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
         title: 'Inicia Sesión',
         description: 'Debes iniciar sesión para dejar tu opinión.',
         variant: 'destructive',
-        action: <Button asChild><Link href="/acceso">Iniciar Sesión</Link></Button>
+        action: <Button asChild><Link href={`/acceso?redirect=/directorio/${businessId}`}>Iniciar Sesión</Link></Button>
+      });
+      return;
+    }
+    
+    if (user.uid === ownerId) {
+       toast({
+        title: 'Acción no permitida',
+        description: 'No puedes opinar sobre tu propio negocio.',
+        variant: 'destructive',
       });
       return;
     }
@@ -121,15 +132,20 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
     );
   }
 
-  if (!user) {
+  const isOwner = user?.uid === ownerId;
+
+  if (!user || isOwner) {
     return (
       <div className="text-center p-4 border-2 border-dashed rounded-lg bg-secondary/30">
         <p className="text-muted-foreground">
-          ¿Te gustó este lugar?{' '}
-          <Link href={`/acceso?redirect=/directorio/${businessId}`} className="font-bold text-primary hover:underline">
-            Inicia sesión
-          </Link>{' '}
-          para dejar tu opinión.
+          {isOwner 
+           ? "Como propietario, no puedes dejar opiniones en tu propio negocio."
+           : <>¿Te gustó este lugar?{' '}
+              <Link href={`/acceso?redirect=/directorio/${businessId}`} className="font-bold text-primary hover:underline">
+                Inicia sesión
+              </Link>{' '}
+              para dejar tu opinión.</>
+          }
         </p>
       </div>
     );
@@ -165,3 +181,5 @@ export default function ReviewTagger({ businessId }: ReviewTaggerProps) {
     </div>
   );
 }
+
+    
