@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { add, format, isBefore, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
@@ -33,6 +33,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface CalendarSettings {
   slotDuration: number;
@@ -42,6 +49,7 @@ interface CalendarSettings {
     open: string;
     close: string;
   }[];
+  appointmentTypes?: { value: string }[];
 }
 
 interface BookingCalendarProps {
@@ -63,7 +71,11 @@ const dayNameToIndex: { [key: string]: number } = {
 const bookingFormSchema = z.object({
   clientName: z.string().min(2, { message: 'Tu nombre es requerido.' }),
   clientEmail: z.string().email({ message: 'Por favor, introduce un email válido.' }),
+  appointmentType: z.string().optional(),
   notes: z.string().max(500, { message: 'Las notas no pueden exceder los 500 caracteres.' }).optional(),
+}).refine(data => {
+    // This validation logic will be applied conditionally in the component
+    return true;
 });
 
 type BookingFormData = z.infer<typeof bookingFormSchema>;
@@ -109,24 +121,38 @@ export default function BookingCalendar({ calendarSettings, businessId, business
   
   const { user } = useAuth();
   const { toast } = useToast();
+  
+  const hasAppointmentTypes = (calendarSettings.appointmentTypes?.length || 0) > 0;
+
+  const dynamicBookingSchema = bookingFormSchema.refine(data => {
+    if (hasAppointmentTypes) {
+        return !!data.appointmentType;
+    }
+    return true;
+  }, {
+      message: 'Debes seleccionar un tipo de cita.',
+      path: ['appointmentType'],
+  });
 
   const form = useForm<BookingFormData>({
-    resolver: zodResolver(bookingFormSchema),
+    resolver: zodResolver(dynamicBookingSchema),
     defaultValues: {
       clientName: user?.displayName || '',
       clientEmail: user?.email || '',
+      appointmentType: '',
       notes: '',
     },
   });
    
   // Update form defaults when user logs in/out
-  useState(() => {
+  useEffect(() => {
     form.reset({
       clientName: user?.displayName || '',
       clientEmail: user?.email || '',
+      appointmentType: '',
       notes: '',
     });
-  });
+  }, [user, form]);
 
   const selectedDayWorkingHours = date ? calendarSettings.workingHours.find(
     (wh) => dayNameToIndex[wh.day] === date.getDay()
@@ -178,6 +204,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
           clientEmail: data.clientEmail,
           bookingDate,
           slotTime: selectedSlot,
+          appointmentType: data.appointmentType || 'Cita general',
           status: 'pending',
           notes: data.notes || '',
           createdAt: serverTimestamp(),
@@ -249,6 +276,30 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                  </SheetHeader>
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        {hasAppointmentTypes && (
+                            <FormField
+                                control={form.control}
+                                name="appointmentType"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Tipo de Cita</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Selecciona el tipo de servicio" />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent>
+                                                {calendarSettings.appointmentTypes?.map(type => (
+                                                    <SelectItem key={type.value} value={type.value}>{type.value}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )}
                         <FormField control={form.control} name="clientName" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Nombre</FormLabel>
@@ -284,4 +335,3 @@ export default function BookingCalendar({ calendarSettings, businessId, business
     </>
   );
 }
-

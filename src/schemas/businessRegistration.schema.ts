@@ -20,6 +20,7 @@ const calendarSettingsSchema = z.object({
     open: z.string(),
     close: z.string(),
   })).optional(),
+  appointmentTypes: z.array(z.object({ value: z.string().min(1, "El nombre del tipo de cita no puede estar vacío.") })).optional(),
 });
 
 

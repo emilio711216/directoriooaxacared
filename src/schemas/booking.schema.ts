@@ -13,6 +13,7 @@ export const bookingSchema = z.object({
   
   bookingDate: z.date(),
   slotTime: z.string().regex(/^\d{2}:\d{2}$/), // "HH:mm"
+  appointmentType: z.string().optional(), // Nuevo campo
   
   status: z.enum(['pending', 'confirmed', 'cancelled', 'completed']).default('pending'),
   notes: z.string().optional(),

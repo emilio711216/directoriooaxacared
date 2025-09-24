@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Loader2, AlertTriangle, CalendarDays } from 'lucide-react';
+import { Loader2, AlertTriangle, CalendarDays, PlusCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams } from 'next/navigation';
 import { db } from '@/lib/firebase';
@@ -49,6 +49,9 @@ const calendarSettingsSchema = z.object({
     open: z.string(),
     close: z.string(),
   })).length(7),
+  appointmentTypes: z.array(z.object({
+      value: z.string().min(1, "El tipo de cita no puede estar vacío.")
+  })).optional()
 });
 
 type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
@@ -118,6 +121,55 @@ function DayRow({ control, index }: { control: any; index: number }) {
       />
     </div>
   );
+}
+
+function AppointmentTypesManager({ control }: { control: any }) {
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "appointmentTypes",
+    });
+
+    return (
+        <div className="space-y-4">
+            <FormLabel>Tipos de Cita</FormLabel>
+            <FormDescription>
+                Define los diferentes servicios o tipos de cita que ofreces.
+            </FormDescription>
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex items-center gap-2">
+                    <FormField
+                        control={control}
+                        name={`appointmentTypes.${index}.value`}
+                        render={({ field }) => (
+                            <FormItem className="flex-grow">
+                                <FormControl>
+                                    <Input {...field} placeholder={`Ej. Consulta General`} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(index)}
+                    >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                </div>
+            ))}
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => append({ value: "" })}
+            >
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Añadir Tipo de Cita
+            </Button>
+        </div>
+    );
 }
 
 
@@ -204,7 +256,7 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
               />
 
               {calendarType === 'appointments' && (
-                <>
+                <div className="space-y-6 pt-4 border-t">
                   <FormField
                     control={control}
                     name="slotDuration"
@@ -231,7 +283,8 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                       </FormItem>
                     )}
                   />
-                </>
+                  <AppointmentTypesManager control={control} />
+                </div>
               )}
             </CardContent>
           </Card>
@@ -309,6 +362,7 @@ function CalendarPage() {
             type: 'disabled',
             slotDuration: 30,
             workingHours: defaultHours,
+            appointmentTypes: [],
           });
         }
       } catch (error) {
