@@ -250,7 +250,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <FormField control={form.control} name="jobType" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Tipo de Puesto</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                             <SelectContent>
                                                 {Object.entries(jobTypeLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
@@ -262,7 +262,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <FormField control={form.control} name="modality" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Modalidad</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                             <SelectContent>
                                                  {Object.entries(modalityLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
@@ -274,7 +274,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <FormField control={form.control} name="seniority" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Seniority</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                             <SelectContent>
                                                  {Object.entries(seniorityLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
@@ -286,7 +286,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <FormField control={form.control} name="shift" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Turno</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                             <SelectContent>
                                                  {Object.entries(shiftLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
@@ -333,7 +333,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <FormField control={form.control} name="paymentType" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Tipo de Pago</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value}>
                                             <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                             <SelectContent>
                                                 {Object.entries(paymentTypeLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
@@ -423,6 +423,9 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )}/>
+                             {form.formState.errors.contactInfo?.message && (
+                                <p className="text-sm text-destructive">{form.formState.errors.contactInfo.message as string}</p>
+                            )}
                         </div>
 
                         <div className="flex justify-end gap-2 pt-4">
@@ -579,7 +582,6 @@ function JobFormPageContent({ jobId }: { jobId: string | null }) {
     return <JobForm initialData={initialData} jobId={jobId || undefined} />;
 }
 
-
 export default function JobFormPage() {
     const searchParams = useSearchParams();
     const jobId = searchParams.get('jobId');
@@ -595,5 +597,3 @@ export default function JobFormPage() {
         </Suspense>
     )
 }
-
-    
