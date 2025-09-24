@@ -29,7 +29,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp, updateDoc } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
 import { Loader2, AlertTriangle, PlusCircle, Trash2, Calendar as CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -102,7 +102,12 @@ function ReplicableInput({ name, control, label, placeholder }: { name: "skills"
     );
 }
 
-function JobForm() {
+interface JobFormProps {
+    initialData?: JobFormData;
+    jobId?: string;
+}
+
+function JobForm({ initialData, jobId }: JobFormProps) {
     const { toast } = useToast();
     const { user } = useAuth();
     const router = useRouter();
@@ -110,9 +115,11 @@ function JobForm() {
     const businessId = params.id as string;
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const isEditMode = !!initialData && !!jobId;
+
     const form = useForm<JobFormData>({
         resolver: zodResolver(jobSchema),
-        defaultValues: {
+        defaultValues: initialData || {
             title: '',
             description: '',
             category: '',
@@ -149,22 +156,30 @@ function JobForm() {
                 ...data,
                 skills: data.skills.map(s => s.value),
                 responsibilities: data.responsibilities.map(r => r.value),
+                tags: data.tags?.map(t => t.trim()).filter(t => t) || [],
                 businessId: businessId,
                 createdBy: user.uid,
-                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
             }
 
             if (data.expiresAt) {
                 jobData.expiresAt = Timestamp.fromDate(data.expiresAt);
             }
 
-            await addDoc(collection(db, `businesses/${businessId}/jobs`), jobData);
+            if (isEditMode) {
+                const jobRef = doc(db, `businesses/${businessId}/jobs`, jobId);
+                await updateDoc(jobRef, jobData);
+                toast({ title: 'Éxito', description: 'La oferta de empleo ha sido actualizada.' });
+            } else {
+                jobData.createdAt = serverTimestamp();
+                await addDoc(collection(db, `businesses/${businessId}/jobs`), jobData);
+                toast({ title: 'Éxito', description: 'La oferta de empleo ha sido publicada.' });
+            }
             
-            toast({ title: 'Éxito', description: 'La oferta de empleo ha sido publicada.' });
             router.push(`/dashboard/mis-negocios/${businessId}`);
         } catch (error: any) {
-            console.error("Error creating job posting: ", error);
-            toast({ title: 'Error', description: 'No se pudo publicar la oferta de empleo.', variant: 'destructive' });
+            console.error("Error saving job posting: ", error);
+            toast({ title: 'Error', description: 'No se pudo guardar la oferta de empleo.', variant: 'destructive' });
         } finally {
             setIsSubmitting(false);
         }
@@ -173,7 +188,7 @@ function JobForm() {
     return (
          <Card className="max-w-4xl mx-auto">
             <CardHeader>
-                <CardTitle>Publicar Nueva Oferta de Empleo</CardTitle>
+                <CardTitle>{isEditMode ? 'Editar Oferta de Empleo' : 'Publicar Nueva Oferta de Empleo'}</CardTitle>
                 <CardDescription>Completa los detalles de la vacante que ofreces.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -414,7 +429,7 @@ function JobForm() {
                             <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Publicar Oferta
+                                {isEditMode ? 'Guardar Cambios' : 'Publicar Oferta'}
                             </Button>
                         </div>
                     </form>
@@ -522,7 +537,8 @@ function CreateJobPage() {
     }
 
     return <JobForm />;
-
 }
 
 export default CreateJobPage;
+
+    
