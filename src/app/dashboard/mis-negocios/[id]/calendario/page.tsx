@@ -40,10 +40,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PLANES, PlanId } from '@/config/plans';
 import Link from 'next/link';
 import { Textarea } from '@/components/ui/textarea';
-import { businessRegistrationSchema } from '@/schemas/businessRegistration.schema';
-
-// We extract just the calendar settings part from the main schema
-const calendarSettingsSchema = businessRegistrationSchema.shape.calendarSettings;
+import { calendarSettingsSchema } from '@/schemas/businessRegistration.schema';
 
 type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
 

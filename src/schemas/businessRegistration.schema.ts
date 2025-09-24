@@ -11,7 +11,7 @@ const professionalInfoSchema = z.object({
   isOrganization: z.boolean().default(false),
 });
 
-const calendarSettingsSchema = z.object({
+export const calendarSettingsSchema = z.object({
   type: z.enum(['disabled', 'appointments', 'reservations']).default('disabled'),
   // Appointment settings
   slotDuration: z.number().min(15).max(240).default(30), // Duración en minutos
