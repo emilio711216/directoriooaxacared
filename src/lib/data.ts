@@ -457,7 +457,7 @@ export const municipalities: Municipality[] = [
   { id: 'san_jeronimo_tlacochahuaya', name: 'San Jerónimo Tlacochahuaya', regionId: 'valles_centrales' },
   { id: 'san_jose_del_progreso', name: 'San José del Progreso', regionId: 'valles_centrales' },
   { id: 'san_jose_etla', name: 'San José Etla', regionId: 'valles_centrales' },
-  { id: 'san_juan_bautista_atlatlahuca', name: 'San Juan Bautista Atatlahuca', regionId: 'valles_centrales' },
+  { id: 'san_juan_bautista_atlatlahuca', name: 'San Juan Bautista Atlatlahuca', regionId: 'valles_centrales' },
   { id: 'san_juan_bautista_jayacatlan', name: 'San Juan Bautista Jayacatlán', regionId: 'valles_centrales' },
   { id: 'san_juan_bautista_la_raya', name: 'San Juan Bautista la Raya', regionId: 'valles_centrales' },
   { id: 'san_juan_chilateca', name: 'San Juan Chilateca', regionId: 'valles_centrales' },
@@ -573,3 +573,4 @@ export const businesses: Business[] = [];
 
 
     
+
