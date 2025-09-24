@@ -40,21 +40,10 @@ import { useToast } from '@/hooks/use-toast';
 import { PLANES, PlanId } from '@/config/plans';
 import Link from 'next/link';
 import { Textarea } from '@/components/ui/textarea';
+import { businessRegistrationSchema } from '@/schemas/businessRegistration.schema';
 
-const calendarSettingsSchema = z.object({
-  type: z.enum(['disabled', 'appointments', 'reservations']).default('disabled'),
-  slotDuration: z.coerce.number().min(15).max(240).default(30),
-  workingHours: z.array(z.object({
-    day: z.string(),
-    isOpen: z.boolean(),
-    open: z.string(),
-    close: z.string(),
-  })).length(7),
-  appointmentTypes: z.array(z.object({
-      value: z.string().min(1, "El tipo de cita no puede estar vacío.")
-  })).optional(),
-  paymentPolicy: z.string().max(500, "La política de pago es muy larga.").optional(),
-});
+// We extract just the calendar settings part from the main schema
+const calendarSettingsSchema = businessRegistrationSchema.shape.calendarSettings;
 
 type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
 
@@ -205,7 +194,7 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
       });
       toast({
         title: '¡Configuración Guardada!',
-        description: 'Tu calendario de citas ha sido actualizado.',
+        description: 'Tu calendario ha sido actualizado.',
       });
       router.push(`/dashboard/mis-negocios/${businessId}`);
     } catch (error) {
@@ -310,16 +299,65 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
 
                 </div>
               )}
+               {calendarType === 'reservations' && (
+                <div className="space-y-6 pt-4 border-t">
+                    <FormField
+                        control={control}
+                        name="reservationDuration"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Duración por Reserva</FormLabel>
+                            <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Selecciona la duración de una reserva" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="60">1 hora</SelectItem>
+                                    <SelectItem value="90">1 hora y 30 minutos</SelectItem>
+                                    <SelectItem value="120">2 horas</SelectItem>
+                                    <SelectItem value="150">2 horas y 30 minutos</SelectItem>
+                                    <SelectItem value="180">3 horas</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormDescription>Define cuánto tiempo dura una reserva estándar en tu establecimiento.</FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={control}
+                        name="reservationPolicy"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Política de Reservas (Opcional)</FormLabel>
+                            <FormControl>
+                            <Textarea
+                                placeholder="Ej. Hay 15 minutos de tolerancia. Después de ese tiempo, la mesa se libera. En grupos mayores a 6 personas se requiere un anticipo."
+                                className="min-h-[100px]"
+                                {...field}
+                            />
+                            </FormControl>
+                            <FormDescription>
+                            Esta información se mostrará al cliente antes de que confirme su reserva.
+                            </FormDescription>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                </div>
+               )}
             </CardContent>
           </Card>
 
-          {calendarType === 'appointments' && (
+          {calendarType !== 'disabled' && (
             <Card>
                 <CardHeader>
-                <CardTitle>Horario Laboral para Citas</CardTitle>
+                <CardTitle>Horario Laboral para {calendarType === 'appointments' ? 'Citas' : 'Reservas'}</CardTitle>
                 <CardDescription>
                     Define los días y horas en los que estás disponible para
-                    recibir citas.
+                    recibir {calendarType === 'appointments' ? 'citas' : 'reservas'}.
                 </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -382,12 +420,16 @@ function CalendarPage() {
           setIsAllowed(false);
         } else {
           setIsAllowed(true);
-          setInitialData(businessData.calendarSettings || {
-            type: 'disabled',
-            slotDuration: 30,
-            workingHours: defaultHours,
-            appointmentTypes: [],
-            paymentPolicy: '',
+          // Ensure all expected fields have default values
+          const settings = businessData.calendarSettings || {};
+          setInitialData({
+            type: settings.type || 'disabled',
+            slotDuration: settings.slotDuration || 30,
+            workingHours: settings.workingHours || defaultHours,
+            appointmentTypes: settings.appointmentTypes || [],
+            paymentPolicy: settings.paymentPolicy || '',
+            reservationDuration: settings.reservationDuration || 120,
+            reservationPolicy: settings.reservationPolicy || '',
           });
         }
       } catch (error) {

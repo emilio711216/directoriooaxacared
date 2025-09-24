@@ -13,15 +13,20 @@ const professionalInfoSchema = z.object({
 
 const calendarSettingsSchema = z.object({
   type: z.enum(['disabled', 'appointments', 'reservations']).default('disabled'),
+  // Appointment settings
   slotDuration: z.number().min(15).max(240).default(30), // Duración en minutos
+  appointmentTypes: z.array(z.object({ value: z.string().min(1, "El nombre del tipo de cita no puede estar vacío.") })).optional(),
+  paymentPolicy: z.string().max(500, "La política de pago es muy larga.").optional(),
+  // Reservation settings
+  reservationDuration: z.number().min(30).max(300).default(120),
+  reservationPolicy: z.string().max(500, "La política de reservas es muy larga.").optional(),
+  // General settings
   workingHours: z.array(z.object({
     day: z.string(),
     isOpen: z.boolean(),
     open: z.string(),
     close: z.string(),
   })).optional(),
-  appointmentTypes: z.array(z.object({ value: z.string().min(1, "El nombre del tipo de cita no puede estar vacío.") })).optional(),
-  paymentPolicy: z.string().max(500, "La política de pago es muy larga.").optional(),
 });
 
 
