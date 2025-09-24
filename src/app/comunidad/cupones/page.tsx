@@ -144,7 +144,7 @@ export default function CouponsPage() {
                                 <div>
                                     <Link href={`/directorio/${coupon.businessId}`} className="text-sm font-medium hover:underline flex items-center gap-1"><Building size={14}/>{coupon.businessName}</Link>
                                     <CardTitle className="mt-1 text-lg">
-                                        <button onClick={() => setSelectedCoupon(coupon)} className="text-left hover:underline">{coupon.title}</button>
+                                        {coupon.title}
                                     </CardTitle>
                                 </div>
                            </div>
@@ -152,12 +152,10 @@ export default function CouponsPage() {
                         <CardContent>
                             <p className="text-sm text-muted-foreground mb-4 h-20 overflow-hidden">{coupon.description}</p>
                             <div className="flex justify-between items-center">
-                                {coupon.code ? 
-                                    <Badge variant="secondary" className="text-md font-mono">{coupon.code}</Badge> : <div></div>
-                                }
                                 {coupon.discountValue && 
                                     <Badge variant="default" className="text-lg">{coupon.discountValue}{coupon.discountType === 'percentage' && '%'}</Badge>
                                 }
+                                <Button onClick={() => setSelectedCoupon(coupon)} variant="outline" size="sm">Ver Detalles</Button>
                             </div>
                         </CardContent>
                          <div className="p-4 pt-0 text-center">
