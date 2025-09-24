@@ -63,9 +63,9 @@ export const jobSchema = z.object({
   // --- Metadatos ---
   status: z.enum(['draft', 'active', 'closed']).default('active'),
   tags: z.array(z.string()).optional(),
-}).refine(data => data.applyUrl || data.applyEmail || data.contactInfo, {
+}).refine(data => !!data.applyUrl || !!data.applyEmail || !!data.contactInfo, {
   message: 'Debes proporcionar al menos un método de postulación (URL, Email o Instrucciones de Contacto).',
-  path: ['contactInfo'], 
+  path: ['contactInfo'], // Mantenerlo en contactInfo es común para que el error aparezca en un lugar visible
 });
 
 
