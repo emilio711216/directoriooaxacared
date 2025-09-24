@@ -161,52 +161,73 @@ function AppointmentTypesManager({ control }: { control: any }) {
 }
 
 function ReservationTypesManager({ control }: { control: any }) {
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name: "reservationTypes",
-    });
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'reservationTypes',
+  });
 
-    return (
-        <div className="space-y-4">
-            <FormLabel>Tipos de Reserva</FormLabel>
-            <FormDescription>
-                Define los diferentes tipos de reserva que ofreces (ej. Mesa para 2, Salón, Cata).
-            </FormDescription>
-            {fields.map((field, index) => (
-                <div key={field.id} className="flex items-center gap-2">
-                    <FormField
-                        control={control}
-                        name={`reservationTypes.${index}.value`}
-                        render={({ field }) => (
-                            <FormItem className="flex-grow">
-                                <FormControl>
-                                    <Input {...field} placeholder={`Ej. Mesa para 2 personas`} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => remove(index)}
-                    >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                </div>
-            ))}
+  return (
+    <div className="space-y-4">
+      <FormLabel>Tipos de Reserva</FormLabel>
+      <FormDescription>
+        Define los diferentes tipos de reserva que ofreces (ej. Mesa para 2, Salón de Fiestas) y su duración.
+      </FormDescription>
+      {fields.map((field, index) => (
+        <div
+          key={field.id}
+          className="grid grid-cols-1 md:grid-cols-3 items-center gap-2 border p-3 rounded-md"
+        >
+          <FormField
+            control={control}
+            name={`reservationTypes.${index}.name`}
+            render={({ field }) => (
+              <FormItem className="md:col-span-2">
+                <FormLabel className="text-xs">Nombre del tipo de reserva</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="Ej. Mesa para 2 personas" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={control}
+            name={`reservationTypes.${index}.duration`}
+            render={({ field }) => (
+              <FormItem>
+                 <FormLabel className="text-xs">Duración (minutos)</FormLabel>
+                <FormControl>
+                  <Input type="number" {...field} placeholder="Ej. 120" step="30" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="md:col-span-3 flex justify-end">
             <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => append({ value: "" })}
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => remove(index)}
+              className="text-destructive hover:text-destructive"
             >
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Añadir Tipo de Reserva
+              <Trash2 className="mr-2 h-4 w-4" />
+              Eliminar
             </Button>
+          </div>
         </div>
-    );
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => append({ name: '', duration: 120 })}
+      >
+        <PlusCircle className="mr-2 h-4 w-4" />
+        Añadir Tipo de Reserva
+      </Button>
+    </div>
+  );
 }
 
 
@@ -299,7 +320,7 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                     name="slotDuration"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Duración de cada cita</FormLabel>
+                        <FormLabel>Duración de cada cita (en minutos)</FormLabel>
                         <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
                             <FormControl>
                                 <SelectTrigger>
@@ -352,7 +373,7 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                         name="reservationDuration"
                         render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Duración por Reserva</FormLabel>
+                            <FormLabel>Duración por Defecto para Reservas (minutos)</FormLabel>
                             <Select onValueChange={(value) => field.onChange(Number(value))} defaultValue={String(field.value)}>
                                 <FormControl>
                                     <SelectTrigger>
@@ -367,7 +388,7 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                                     <SelectItem value="180">3 horas</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <FormDescription>Define cuánto tiempo dura una reserva estándar en tu establecimiento.</FormDescription>
+                            <FormDescription>Esta será la duración si un tipo de reserva no tiene una específica.</FormDescription>
                             <FormMessage />
                         </FormItem>
                         )}

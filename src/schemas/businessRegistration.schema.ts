@@ -19,7 +19,10 @@ export const calendarSettingsSchema = z.object({
   paymentPolicy: z.string().max(500, "La política de pago es muy larga.").optional(),
   // Reservation settings
   reservationDuration: z.number().min(30).max(300).default(120),
-  reservationTypes: z.array(z.object({ value: z.string().min(1, "El nombre del tipo de reserva no puede estar vacío.") })).optional(),
+  reservationTypes: z.array(z.object({ 
+    name: z.string().min(1, "El nombre del tipo de reserva no puede estar vacío."),
+    duration: z.number().min(30, "La duración debe ser de al menos 30 minutos.").default(120),
+   })).optional(),
   reservationPolicy: z.string().max(500, "La política de reservas es muy larga.").optional(),
   // General settings
   workingHours: z.array(z.object({
