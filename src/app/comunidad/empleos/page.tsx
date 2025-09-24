@@ -62,8 +62,8 @@ export default async function JobsPage() {
     return (
         <div className="container mx-auto px-4 py-12">
             <Card className="mb-8 bg-gradient-to-r from-primary/10 to-transparent border-l-4 border-primary">
-                <CardHeader>
-                    <div className="flex items-center gap-4">
+                <CardHeader className="text-center">
+                    <div className="flex items-center justify-center gap-4">
                         <Briefcase className="h-10 w-10 text-primary" />
                         <div>
                              <CardTitle className="text-3xl font-headline">Bolsa de Trabajo de la Comunidad</CardTitle>

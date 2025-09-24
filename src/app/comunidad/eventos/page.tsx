@@ -48,8 +48,8 @@ export default async function EventsPage() {
     return (
         <div className="container mx-auto px-4 py-12">
             <Card className="mb-8 bg-gradient-to-r from-blue-500/10 to-transparent border-l-4 border-blue-500">
-                <CardHeader>
-                    <div className="flex items-center gap-4">
+                <CardHeader className="text-center">
+                    <div className="flex items-center justify-center gap-4">
                         <CalendarIcon className="h-10 w-10 text-blue-500" />
                         <div>
                              <CardTitle className="text-3xl font-headline">Agenda de Eventos de la Comunidad</CardTitle>

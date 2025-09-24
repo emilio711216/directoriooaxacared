@@ -48,8 +48,8 @@ export default async function CouponsPage() {
     return (
         <div className="container mx-auto px-4 py-12">
             <Card className="mb-8 bg-gradient-to-r from-amber-500/10 to-transparent border-l-4 border-amber-500">
-                <CardHeader>
-                    <div className="flex items-center gap-4">
+                <CardHeader className="text-center">
+                    <div className="flex items-center justify-center gap-4">
                         <Ticket className="h-10 w-10 text-amber-500" />
                         <div>
                              <CardTitle className="text-3xl font-headline">Cupones y Ofertas de la Comunidad</CardTitle>

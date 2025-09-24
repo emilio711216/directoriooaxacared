@@ -1,3 +1,10 @@
 {
-  "apphosting": { "backendId": "directorio-oaxaca-red", "rootDir": "." }
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "apphosting": {
+    "backendId": "directorio-oaxaca-red",
+    "rootDir": "."
+  }
 }
