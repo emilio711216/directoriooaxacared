@@ -96,7 +96,12 @@ function useBusiness(id: string) {
                     const couponsSnapshot = await getDocs(couponsQuery);
                     const coupons = couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
-                    const eventsQuery = query(collection(db, `businesses/${businessId}/events`), where('status', '==', 'active'), where('startDate', '>', Timestamp.now()), orderBy('startDate', 'asc'));
+                    const eventsQuery = query(
+                        collection(db, `businesses/${businessId}/events`), 
+                        where('status', '==', 'active'),
+                        where('startDate', '>', Timestamp.now()),
+                        orderBy('startDate', 'asc')
+                    );
                     const eventsSnapshot = await getDocs(eventsQuery);
                     const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
