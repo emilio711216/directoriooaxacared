@@ -3,55 +3,29 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function to check ownership
-    function isOwner(userId, resource) {
-      return userId == resource.data.ownerId;
-    }
+    // Regla global: permitir la lectura pública de todos los documentos.
+    // Esto es necesario para que las páginas públicas como el directorio y la comunidad funcionen.
+    allow read: if true;
 
-    // Reglas para la colección 'users'
-    match /users/{userId} {
-      // Cualquiera puede leer perfiles de usuario (si se necesita en el futuro)
-      allow read: if true;
-      // Solo el usuario autenticado puede crear o actualizar su propio perfil
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Reglas para la colección 'businesses'
-    match /businesses/{businessId} {
-      // CUALQUIERA puede leer la información de un negocio individual.
-      // Esto permite que las páginas de detalle del directorio sean públicas.
-      allow get: if true;
-      
-      // La consulta del listado principal de negocios debe ser pública.
-      allow list: if true;
-
-      // Para ESCRIBIR (crear, actualizar, borrar) en un negocio,
-      // el usuario debe estar autenticado y ser el propietario del negocio.
-      allow write: if request.auth != null && (
-        (request.resource.data.ownerId == request.auth.uid) || // Para crear
-        (isOwner(request.auth.uid, resource)) // Para actualizar/borrar
-      );
-      
-      // Reglas para subcolecciones
-      match /{subcollection}/{docId} {
-        // CUALQUIERA puede leer documentos de subcolecciones (jobs, events, coupons, reviewTags)
-        allow get: if true;
-
-        // Para ESCRIBIR en subcolecciones, el usuario debe ser el propietario del negocio.
-        allow write: if request.auth != null && isOwner(request.auth.uid, get(/databases/$(database)/documents/businesses/$(businessId)));
-      }
-    }
+    // Reglas de escritura (crear, actualizar, borrar)
     
-    // REGLAS PARA COLLECTION GROUP QUERIES (LA CLAVE DEL PROBLEMA)
-    // Estas reglas permiten las consultas públicas en las páginas de la comunidad.
-    match /{path=**}/jobs/{jobId} {
-      allow list: if true; // Permite a CUALQUIERA listar empleos de todos los negocios.
+    // Usuarios: Solo los usuarios pueden crear su propio documento. Nadie puede escribir en el documento de otro.
+    match /users/{userId} {
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update, delete: if request.auth != null && request.auth.uid == userId;
     }
-    match /{path=**}/coupons/{couponId} {
-      allow list: if true; // Permite a CUALQUIERA listar cupones de todos los negocios.
-    }
-    match /{path=**}/events/{eventId} {
-      allow list: if true; // Permite a CUALQUIERA listar eventos de todos los negocios.
+
+    // Negocios: Cualquier usuario autenticado puede crear un negocio.
+    // Solo el propietario puede actualizarlo o borrarlo.
+    match /businesses/{businessId} {
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      
+      // Reglas para subcolecciones (jobs, coupons, events, reviewTags)
+      // Solo el propietario del negocio puede escribir en estas subcolecciones.
+      match /{subcollection}/{docId} {
+        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
     }
   }
 }
