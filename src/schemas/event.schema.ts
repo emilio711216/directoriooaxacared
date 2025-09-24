@@ -42,6 +42,7 @@ export const eventSchema = z.object({
   // Campos de contacto
   contactName: z.string().optional(),
   contactDetails: z.string().optional(),
+  status: z.enum(['active', 'draft', 'cancelled']).default('active'),
 
 }).refine(data => {
     if (!data.isOnline) {
