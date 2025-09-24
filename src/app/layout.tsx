@@ -1,5 +1,6 @@
 
 import type { Metadata } from 'next';
+import { Alegreya } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/contexts/auth-context';
 import MainLayout from '@/components/main-layout';
@@ -14,6 +15,12 @@ try {
   // process.exit(1);
 }
 
+const alegreya = Alegreya({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-alegreya',
+});
+
 export const metadata: Metadata = {
   title: 'OAXACA RED | El Directorio',
   description:
@@ -26,19 +33,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="es" className={`${alegreya.variable}`}>
       <body className="font-body antialiased">
         <AuthProvider>
           <MainLayout>{children}</MainLayout>
