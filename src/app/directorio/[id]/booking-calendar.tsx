@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Info } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -40,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface CalendarSettings {
   slotDuration: number;
@@ -50,6 +51,7 @@ interface CalendarSettings {
     close: string;
   }[];
   appointmentTypes?: { value: string }[];
+  paymentPolicy?: string;
 }
 
 interface BookingCalendarProps {
@@ -71,7 +73,9 @@ const dayNameToIndex: { [key: string]: number } = {
 const bookingFormSchema = z.object({
   clientName: z.string().min(2, { message: 'Tu nombre es requerido.' }),
   clientEmail: z.string().email({ message: 'Por favor, introduce un email válido.' }),
+  clientPhone: z.string().optional(),
   appointmentType: z.string().optional(),
+  referralSource: z.string().optional(),
   notes: z.string().max(500, { message: 'Las notas no pueden exceder los 500 caracteres.' }).optional(),
 }).refine(data => {
     // This validation logic will be applied conditionally in the component
@@ -139,7 +143,9 @@ export default function BookingCalendar({ calendarSettings, businessId, business
     defaultValues: {
       clientName: user?.displayName || '',
       clientEmail: user?.email || '',
+      clientPhone: '',
       appointmentType: '',
+      referralSource: '',
       notes: '',
     },
   });
@@ -149,7 +155,9 @@ export default function BookingCalendar({ calendarSettings, businessId, business
     form.reset({
       clientName: user?.displayName || '',
       clientEmail: user?.email || '',
+      clientPhone: '',
       appointmentType: '',
+      referralSource: '',
       notes: '',
     });
   }, [user, form]);
@@ -202,6 +210,8 @@ export default function BookingCalendar({ calendarSettings, businessId, business
           clientId: user.uid,
           clientName: data.clientName,
           clientEmail: data.clientEmail,
+          clientPhone: data.clientPhone,
+          referralSource: data.referralSource,
           bookingDate,
           slotTime: selectedSlot,
           appointmentType: data.appointmentType || 'Cita general',
@@ -276,6 +286,17 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                  </SheetHeader>
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+                        {calendarSettings.paymentPolicy && (
+                          <Alert>
+                            <Info className="h-4 w-4" />
+                            <AlertTitle>Política de Pago</AlertTitle>
+                            <AlertDescription>
+                              {calendarSettings.paymentPolicy}
+                            </AlertDescription>
+                          </Alert>
+                        )}
+
                         {hasAppointmentTypes && (
                             <FormField
                                 control={form.control}
@@ -311,6 +332,20 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                             <FormItem>
                                 <FormLabel>Email</FormLabel>
                                 <FormControl><Input type="email" placeholder="tu@email.com" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                        <FormField control={form.control} name="clientPhone" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Teléfono (Opcional)</FormLabel>
+                                <FormControl><Input type="tel" placeholder="Tu número de teléfono" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}/>
+                         <FormField control={form.control} name="referralSource" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>¿Cómo te enteraste de nosotros? (Opcional)</FormLabel>
+                                <FormControl><Input placeholder="Ej. Facebook, un amigo, etc." {...field} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}/>

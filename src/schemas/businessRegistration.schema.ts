@@ -21,6 +21,7 @@ const calendarSettingsSchema = z.object({
     close: z.string(),
   })).optional(),
   appointmentTypes: z.array(z.object({ value: z.string().min(1, "El nombre del tipo de cita no puede estar vacío.") })).optional(),
+  paymentPolicy: z.string().max(500, "La política de pago es muy larga.").optional(),
 });
 
 

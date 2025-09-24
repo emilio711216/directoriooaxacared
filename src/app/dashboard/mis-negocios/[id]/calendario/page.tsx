@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Loader2, AlertTriangle, CalendarDays, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, AlertTriangle, CalendarDays, PlusCircle, Trash2, Info } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams } from 'next/navigation';
 import { db } from '@/lib/firebase';
@@ -39,6 +39,7 @@ import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { PLANES, PlanId } from '@/config/plans';
 import Link from 'next/link';
+import { Textarea } from '@/components/ui/textarea';
 
 const calendarSettingsSchema = z.object({
   type: z.enum(['disabled', 'appointments', 'reservations']).default('disabled'),
@@ -51,7 +52,8 @@ const calendarSettingsSchema = z.object({
   })).length(7),
   appointmentTypes: z.array(z.object({
       value: z.string().min(1, "El tipo de cita no puede estar vacío.")
-  })).optional()
+  })).optional(),
+  paymentPolicy: z.string().max(500, "La política de pago es muy larga.").optional(),
 });
 
 type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
@@ -284,6 +286,28 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                     )}
                   />
                   <AppointmentTypesManager control={control} />
+
+                  <FormField
+                    control={control}
+                    name="paymentPolicy"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Política de Cita y Pago (Opcional)</FormLabel>
+                         <FormControl>
+                          <Textarea
+                            placeholder="Ej. Se requiere un anticipo del 50% para confirmar la cita. El costo de la consulta es de $500 MXN..."
+                            className="min-h-[100px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Esta información se mostrará al cliente antes de que confirme su cita.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
                 </div>
               )}
             </CardContent>
@@ -363,6 +387,7 @@ function CalendarPage() {
             slotDuration: 30,
             workingHours: defaultHours,
             appointmentTypes: [],
+            paymentPolicy: '',
           });
         }
       } catch (error) {

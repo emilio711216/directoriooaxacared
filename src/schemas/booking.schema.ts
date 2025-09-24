@@ -10,6 +10,8 @@ export const bookingSchema = z.object({
   clientId: z.string(),
   clientName: z.string(),
   clientEmail: z.string().email(),
+  clientPhone: z.string().optional(),
+  referralSource: z.string().optional(),
   
   bookingDate: z.date(),
   slotTime: z.string().regex(/^\d{2}:\d{2}$/), // "HH:mm"
