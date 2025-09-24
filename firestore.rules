@@ -1,67 +1,64 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Regla para la colección de usuarios
+    // ========== USERS ==========
     match /users/{userId} {
-      // Cualquiera puede crear su propio perfil de usuario
-      allow create: if request.auth != null;
-      // Solo el propio usuario puede leer o actualizar su perfil
+      // Crear perfil sólo si está autenticado
+      allow create: if request.auth != null && request.auth.uid == userId;
+      // Leer/actualizar sólo el propio usuario
       allow read, update: if request.auth != null && request.auth.uid == userId;
+      // (Opcional) borrar por el propio usuario
+      allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para la colección de negocios
-    match /businesses/{businessId} {
-      // Lectura pública de negocios individuales
-      allow get: if true;
-      
-      // Permitir la consulta (list) de la colección de negocios
-      // si la consulta no tiene filtros o si solo filtra por campos públicos
-      allow list: if true;
+    // Helper: verifica dueño del negocio
+    function isBusinessOwner(businessId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
 
-      // Un usuario autenticado puede crear un negocio si es el dueño
-      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      
-      // El dueño del negocio puede actualizarlo o borrarlo
-      allow update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      
-      // Reglas para subcolecciones (empleos, cupones, etc.)
-      // Estas reglas se aplican cuando se accede a la subcolección a través del negocio
-      // ej: /businesses/{businessId}/jobs/{jobId}
+    // ========== BUSINESSES Y SUBCOLECCIONES ==========
+    match /businesses/{businessId} {
+      // Lectura pública del negocio (para mostrar ficha y para los getDoc en comunidad)
+      allow read: if true;
+
+      // Crear sólo si el ownerId coincide con el auth.uid
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid;
+
+      // Actualizar/borrar sólo el dueño
+      allow update, delete: if isBusinessOwner(businessId);
+
+      // Subcolecciones (jobs, coupons, events, etc.) ACCESO DIRECTO POR RUTA
       match /{subcollection}/{docId} {
-        // Lectura pública de subcolecciones individuales
-        allow get: if true;
-        
-        // El dueño del negocio puede crear, actualizar y borrar documentos en subcolecciones
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+        // Lectura pública (para deep links, y por si en algún sitio no usas collectionGroup)
+        allow read: if true;
+
+        // Escritura sólo dueño del negocio
+        allow create, update, delete: if isBusinessOwner(businessId);
       }
     }
-    
-    // REGLAS PARA COLLECTION GROUP
-    // Estas reglas son cruciales para las páginas de la comunidad que consultan
-    // en todas las subcolecciones de 'jobs', 'coupons', etc. a la vez.
-    
+
+    // ========== COLLECTION GROUP REGLAS PÚBLICAS ==========
+    // Importante: usar READ (no sólo list) para evitar bloqueos tempranos
     match /{path=**}/jobs/{jobId} {
-      // Permitir la lectura pública (list) en el collection group "jobs"
-      allow list: if true;
-    }
-    
-    match /{path=**}/coupons/{couponId} {
-      // Permitir la lectura pública (list) en el collection group "coupons"
-      allow list: if true;
-    }
-    
-    match /{path=**}/events/{eventId} {
-      // Permitir la lectura pública (list) en el collection group "events"
-      allow list: if true;
+      allow read: if true; // páginas /comunidad/empleos
+      // NO definimos write aquí; se gestiona por la regla anterior bajo /businesses/{businessId}
     }
 
+    match /{path=**}/coupons/{couponId} {
+      allow read: if true; // páginas /comunidad/cupones
+    }
+
+    match /{path=**}/events/{eventId} {
+      allow read: if true; // páginas /comunidad/eventos
+    }
+
+    // (Opcional) reviewTags públicos de lectura
     match /{path=**}/reviewTags/{tagId} {
-      // Cualquiera puede leer los tags.
-      allow get, list: if true;
-      // Solo usuarios autenticados pueden crear/borrar sus propios tags.
+      allow read: if true;
       allow write: if request.auth != null;
     }
   }
