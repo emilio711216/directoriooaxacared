@@ -56,14 +56,14 @@ export const jobSchema = z.object({
   responsibilities: z.array(z.object({ value: z.string() })).min(1, 'Debes añadir al menos una responsabilidad.'),
 
   // --- Postulación ---
-  applyUrl: z.string().url('Debe ser una URL válida.').optional().or(z.literal('')).transform(e => e === "" ? undefined : e),
-  applyEmail: z.string().email('Debe ser un correo electrónico válido.').optional().or(z.literal('')).transform(e => e === "" ? undefined : e),
-  contactInfo: z.string().optional().transform(e => e === "" ? undefined : e),
+  applyUrl: z.string().url('Debe ser una URL válida.').optional().or(z.literal('')),
+  applyEmail: z.string().email('Debe ser un correo electrónico válido.').optional().or(z.literal('')),
+  contactInfo: z.string().optional(),
   
   // --- Metadatos ---
   status: z.enum(['draft', 'active', 'closed']).default('active'),
   tags: z.array(z.string()).optional(),
-}).refine(data => data.applyUrl || data.applyEmail || data.contactInfo, {
+}).refine(data => !!data.applyUrl || !!data.applyEmail || !!data.contactInfo, {
   message: 'Debes proporcionar al menos un método de postulación (URL, Email o Instrucciones de Contacto).',
   path: ['contactInfo'], 
 });
