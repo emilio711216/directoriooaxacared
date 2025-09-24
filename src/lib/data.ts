@@ -359,7 +359,6 @@ export const municipalities: Municipality[] = [
   { id: 'coatecas_altas', name: 'Coatecas Altas', regionId: 'sierra_sur' },
   { id: 'constancia_del_rosario', name: 'Constancia del Rosario', regionId: 'sierra_sur' },
   { id: 'heroica_ciudad_de_ejutla_de_crespo', name: 'Heroica Ciudad de Ejutla de Crespo', regionId: 'sierra_sur' },
-  { id: 'la_cienegia_zegache', name: 'La Ciénega de Zimatlán', regionId: 'sierra_sur' },
   { id: 'la_compania', name: 'La Compañía', regionId: 'sierra_sur' },
   { id: 'la_reforma', name: 'La Reforma', regionId: 'sierra_sur' },
   { id: 'miahuatlan_de_porfirio_diaz', name: 'Miahuatlán de Porfirio Díaz', regionId: 'sierra_sur' },
@@ -562,5 +561,11 @@ export const businesses: Business[] = [];
 
 
 
+
+    
+
+
+
+    
 
     

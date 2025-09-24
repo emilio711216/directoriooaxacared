@@ -1,3 +1,4 @@
+
 {
   "name": "nextn",
   "version": "0.1.0",
@@ -57,14 +58,14 @@
     "patch-package": "8.0.0",
     "qrcode.react": "3.1.0",
     "react": "18.3.1",
-    "react-dom": "18.3.1",
     "react-day-picker": "8.10.1",
+    "react-dom": "18.3.0",
     "react-hook-form": "7.52.1",
     "react-map-gl": "7.1.7",
     "recharts": "2.12.7",
     "tailwind-merge": "2.4.0",
     "tailwindcss-animate": "1.0.7",
-    "zod": "3.23.8"
+    "zod": "3.24.1"
   },
   "devDependencies": {
     "@types/mapbox-gl": "3.1.0",
