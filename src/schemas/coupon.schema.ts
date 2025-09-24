@@ -23,7 +23,7 @@ export const couponSchema = z.object({
   // --- Ubicación / Alcance ---
   isOnline: z.boolean().default(false),
   redeemUrl: z.string().url('Debe ser una URL válida.').optional().or(z.literal('')),
-  location: z.string().optional().describe('Dirección física donde es válido'),
+  location: z.string().optional(),
   
   // --- Extras ---
   tags: z.array(z.string()).optional(),
