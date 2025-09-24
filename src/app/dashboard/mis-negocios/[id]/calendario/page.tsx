@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -64,12 +64,20 @@ const defaultHours = [
 ];
 
 function DayRow({ control, index }: { control: any; index: number }) {
-  const isOpen = control.getValues(`workingHours.${index}.isOpen`);
+  const isOpen = useWatch({
+    control,
+    name: `workingHours.${index}.isOpen`,
+  });
+
+  const dayName = useWatch({
+    control,
+    name: `workingHours.${index}.day`,
+  });
 
   return (
     <div className="grid grid-cols-3 items-center gap-4 rounded-md border p-4 md:grid-cols-4">
       <FormLabel className="col-span-3 font-semibold md:col-span-1">
-        {control.getValues(`workingHours.${index}.day`)}
+        {dayName}
       </FormLabel>
 
       <FormField
@@ -349,4 +357,3 @@ function CalendarPage() {
 }
 
 export default CalendarPage;
-
