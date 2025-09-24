@@ -1,4 +1,7 @@
 
+'use client';
+
+import { useEffect, useState } from 'react';
 import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notFound } from 'next/navigation';
@@ -9,7 +12,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, Briefcase, Ticket, Calendar as CalendarIcon, ExternalLink } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, Briefcase, Ticket, Calendar as CalendarIcon, ExternalLink, AlignLeft, CheckSquare, Handshake, Scissors, Tag } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
@@ -27,9 +30,21 @@ import { PLANES, PlanId } from '@/config/plans';
 import ReviewTagger from './review-tagger';
 import ViewTracker from './view-tracker';
 import ShareButtons from './share-buttons';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+} from '@/components/ui/sheet';
+import { Separator } from '@/components/ui/separator';
+import { jobBenefitsOptions } from '@/schemas/job.schema';
+
 
 const XIcon = () => (
   <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
@@ -55,82 +70,120 @@ const convertTimestamps = (data: any) => {
   return convertedData;
 };
 
-async function getBusiness(id: string) {
-  const docRef = doc(db, 'businesses', id);
-  const docSnap = await getDoc(docRef);
+// Se mueve la obtención de datos a un hook de cliente
+function useBusiness(id: string) {
+    const [business, setBusiness] = useState<any | null>(null);
+    const [loading, setLoading] = useState(true);
 
-  if (docSnap.exists()) {
-    const data = docSnap.data();
-    const businessId = docSnap.id;
+    useEffect(() => {
+        if (!id) return;
+        async function getBusiness() {
+            setLoading(true);
+            try {
+                const docRef = doc(db, 'businesses', id);
+                const docSnap = await getDoc(docRef);
 
-    // Fetch jobs
-    const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
-    const jobsSnapshot = await getDocs(jobsQuery);
-    const jobs = jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    const businessId = docSnap.id;
 
-    // Fetch coupons
-    const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), where('status', '==', 'active'), where('expiresAt', '>', Timestamp.now()), orderBy('expiresAt', 'asc'));
-    const couponsSnapshot = await getDocs(couponsQuery);
-    const coupons = couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
+                    const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
+                    const jobsSnapshot = await getDocs(jobsQuery);
+                    const jobs = jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
-    // Fetch events
-    const eventsQuery = query(collection(db, `businesses/${businessId}/events`), where('status', '==', 'active'), where('startDate', '>', Timestamp.now()), orderBy('startDate', 'asc'));
-    const eventsSnapshot = await getDocs(eventsQuery);
-    const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
+                    const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), where('status', '==', 'active'), where('expiresAt', '>', Timestamp.now()), orderBy('expiresAt', 'asc'));
+                    const couponsSnapshot = await getDocs(couponsQuery);
+                    const coupons = couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
-    const mockRating = (data.businessName?.length % 4) + 1.5;
+                    const eventsQuery = query(collection(db, `businesses/${businessId}/events`), where('status', '==', 'active'), where('startDate', '>', Timestamp.now()), orderBy('startDate', 'asc'));
+                    const eventsSnapshot = await getDocs(eventsQuery);
+                    const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
-    return {
-        id: businessId,
-        name: data.businessName || 'Nombre no disponible',
-        description: data.description || '',
-        category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
-        tags: data.tags || [],
-        address: data.address || '',
-        latitude: data.latitude || 0,
-        longitude: data.longitude || 0,
-        hours: data.hours || [],
-        services: data.services || [],
-        paymentMethods: data.paymentMethods || [],
-        rating: mockRating,
-        reviewsCount: Math.floor(mockRating * 13),
-        phone: data.phone || null,
-        website: data.website || null,
-        whatsapp: data.whatsapp || null,
-        telegram: data.telegram || null,
-        facebook: data.facebook || null,
-        instagram: data.instagram || null,
-        x: data.x || null,
-        tiktok: data.tiktok || null,
-        logoUrl: data.logoUrl || null,
-        coverImageUrl: data.coverImageUrl || null,
-        galleryImageUrls: data.galleryImageUrls || [],
-        planId: (data.planId as PlanId) || 'gratis',
-        jobs,
-        coupons,
-        events
-    };
-  } else {
-    return null;
-  }
+                    const mockRating = (data.businessName?.length % 4) + 1.5;
+
+                    setBusiness({
+                        id: businessId,
+                        name: data.businessName || 'Nombre no disponible',
+                        description: data.description || '',
+                        category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
+                        tags: data.tags || [],
+                        address: data.address || '',
+                        latitude: data.latitude || 0,
+                        longitude: data.longitude || 0,
+                        hours: data.hours || [],
+                        services: data.services || [],
+                        paymentMethods: data.paymentMethods || [],
+                        rating: mockRating,
+                        reviewsCount: Math.floor(mockRating * 13),
+                        phone: data.phone || null,
+                        website: data.website || null,
+                        whatsapp: data.whatsapp || null,
+                        telegram: data.telegram || null,
+                        facebook: data.facebook || null,
+                        instagram: data.instagram || null,
+                        x: data.x || null,
+                        tiktok: data.tiktok || null,
+                        logoUrl: data.logoUrl || null,
+                        coverImageUrl: data.coverImageUrl || null,
+                        galleryImageUrls: data.galleryImageUrls || [],
+                        planId: (data.planId as PlanId) || 'gratis',
+                        jobs,
+                        coupons,
+                        events
+                    });
+                }
+            } catch (error) {
+                console.error("Error fetching business:", error);
+            } finally {
+                setLoading(false);
+            }
+        }
+        getBusiness();
+    }, [id]);
+
+    return { business, loading };
 }
 
-export default async function BusinessDetailPage({ params }: { params: { id: string } }) {
-  const business = await getBusiness(params.id);
+
+export default function BusinessDetailPage({ params }: { params: { id: string } }) {
+  const { business, loading } = useBusiness(params.id);
+  const [selectedJob, setSelectedJob] = useState<any | null>(null);
+  const [selectedCoupon, setSelectedCoupon] = useState<any | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
+
+
+  if (loading) {
+    return (
+        <div className="container mx-auto px-4 py-12">
+            <Skeleton className="h-72 w-full rounded-lg mb-8" />
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
+                <div className="md:col-span-2 space-y-8">
+                     <Skeleton className="h-48 w-full" />
+                     <Skeleton className="h-48 w-full" />
+                </div>
+                <div className="space-y-6">
+                    <Skeleton className="h-96 w-full" />
+                </div>
+             </div>
+        </div>
+    );
+  }
 
   if (!business) {
     notFound();
   }
   
   const plan = PLANES[business.planId];
-
   const coverImage = business.coverImageUrl || defaultCoverImage;
-  
   const tabs = [
       { name: 'Empleos', data: business.jobs, icon: Briefcase },
       { name: 'Cupones', data: business.coupons, icon: Ticket },
       { name: 'Eventos', data: business.events, icon: CalendarIcon },
   ].filter(tab => tab.data && tab.data.length > 0);
+
+  const getBenefitLabel = (benefitId: string) => {
+    return jobBenefitsOptions.find(opt => opt.id === benefitId)?.label || benefitId;
+  }
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -194,9 +247,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                                             {job.jobType && <p className="text-sm text-muted-foreground capitalize">{job.jobType.replace('-', ' ')}</p>}
                                             {job.salary && <p className="text-sm font-medium text-primary">{job.salary}</p>}
                                         </div>
-                                        <Button variant="outline" size="sm" asChild>
-                                            <Link href={`/comunidad/empleos#${job.id}`}>Ver Más <ExternalLink className="ml-2 h-4 w-4"/></Link>
-                                        </Button>
+                                        <Button variant="outline" size="sm" onClick={() => setSelectedJob(job)}>Ver Más</Button>
                                     </div>
                                 )) : <p className="text-muted-foreground text-center py-4">Este negocio no tiene vacantes activas.</p>}
                             </CardContent>
@@ -209,15 +260,13 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                             <CardHeader><CardTitle>Cupones y Promociones</CardTitle></CardHeader>
                             <CardContent className="space-y-4">
                                 {business.coupons?.length > 0 ? business.coupons.map((coupon: any) => (
-                                    <div key={coupon.id} className="p-4 rounded-md border bg-card/50">
-                                        <div className="flex justify-between items-start">
-                                            <div>
-                                                <h3 className="font-semibold">{coupon.title || 'Cupón sin título'}</h3>
-                                                {coupon.description && <p className="text-sm text-muted-foreground">{coupon.description}</p>}
-                                                {coupon.expiresAt && <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">Expira: {format(coupon.expiresAt, "d 'de' LLLL 'de' yyyy", { locale: es })}</p>}
-                                            </div>
-                                            {coupon.code && <Badge variant="secondary" className="font-mono text-md h-fit">{coupon.code}</Badge>}
+                                    <div key={coupon.id} className="p-4 rounded-md border bg-card/50 flex justify-between items-start">
+                                        <div>
+                                            <h3 className="font-semibold">{coupon.title || 'Cupón sin título'}</h3>
+                                            {coupon.description && <p className="text-sm text-muted-foreground">{coupon.description}</p>}
+                                            {coupon.expiresAt && <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">Expira: {format(coupon.expiresAt, "d 'de' LLLL 'de' yyyy", { locale: es })}</p>}
                                         </div>
+                                        <Button variant="outline" size="sm" onClick={() => setSelectedCoupon(coupon)}>Ver Detalles</Button>
                                     </div>
                                 )) : <p className="text-muted-foreground text-center py-4">Este negocio no tiene cupones activos.</p>}
                             </CardContent>
@@ -236,10 +285,7 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
                                             {event.location && <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1"><MapPin size={14}/> {event.location}</p>}
                                             {event.startDate && <p className="text-sm text-primary font-medium flex items-center gap-2 mt-1"><CalendarIcon size={14}/> {format(event.startDate, "d 'de' LLLL, h:mm a", { locale: es })}</p>}
                                         </div>
-                                        {event.url && 
-                                            <Button variant="outline" size="sm" asChild>
-                                                <a href={event.url} target="_blank" rel="noopener noreferrer">Ver Más <ExternalLink className="ml-2 h-4 w-4"/></a>
-                                            </Button>}
+                                        <Button variant="outline" size="sm" onClick={() => setSelectedEvent(event)}>Ver Detalles</Button>
                                     </div>
                                 )) : <p className="text-muted-foreground text-center py-4">Este negocio no tiene eventos próximos.</p>}
                             </CardContent>
@@ -320,6 +366,172 @@ export default async function BusinessDetailPage({ params }: { params: { id: str
            </Card>
         </div>
       </div>
+      
+      {/* Job Details Sheet */}
+      <Sheet open={!!selectedJob} onOpenChange={(isOpen) => !isOpen && setSelectedJob(null)}>
+        <SheetContent className="w-full max-w-lg overflow-y-auto">
+            {selectedJob && (
+                <>
+                    <SheetHeader className="mb-6">
+                        <SheetTitle className="text-2xl font-headline">{selectedJob.title}</SheetTitle>
+                        <SheetDescription className="space-y-1">
+                            <div className="flex items-center gap-2 text-sm">
+                                <Building size={14} />
+                                <span>{business.name}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                                <MapPin size={14} />
+                                <span>{selectedJob.location}</span>
+                            </div>
+                        </SheetDescription>
+                    </SheetHeader>
+                    <div className="space-y-6">
+                        <div>
+                            <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Info size={18}/> Salario y Jornada</h4>
+                            <div className="flex flex-wrap gap-2">
+                                 {selectedJob.jobType && <Badge variant="secondary" className="capitalize text-base py-1">{selectedJob.jobType.replace('-', ' ')}</Badge>}
+                                {selectedJob.salary && <Badge variant="outline" className="text-base py-1">{selectedJob.salary}</Badge>}
+                            </div>
+                        </div>
+                        <Separator/>
+                        <div>
+                            <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><AlignLeft size={18}/> Descripción del Puesto</h4>
+                            <p className="text-muted-foreground whitespace-pre-wrap">{selectedJob.description}</p>
+                        </div>
+                         <Separator/>
+                        <div>
+                            <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><CheckSquare size={18}/> Requisitos</h4>
+                            <p className="text-muted-foreground whitespace-pre-wrap">{selectedJob.requirements}</p>
+                        </div>
+                        {selectedJob.benefits && selectedJob.benefits.length > 0 && (
+                            <>
+                             <Separator/>
+                             <div>
+                                <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Handshake size={18}/> Beneficios</h4>
+                                <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                                   {selectedJob.benefits.map((benefit: string) => (
+                                       <li key={benefit}>{getBenefitLabel(benefit)}</li>
+                                   ))}
+                                </ul>
+                             </div>
+                            </>
+                        )}
+                         <Separator/>
+                        <div>
+                            <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Briefcase size={18}/> Cómo aplicar</h4>
+                            <p className="text-muted-foreground whitespace-pre-wrap">{selectedJob.contactInfo}</p>
+                        </div>
+                    </div>
+                </>
+            )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Coupon Details Sheet */}
+      <Sheet open={!!selectedCoupon} onOpenChange={(isOpen) => !isOpen && setSelectedCoupon(null)}>
+          <SheetContent className="w-full max-w-lg overflow-y-auto">
+              {selectedCoupon && (
+                  <>
+                      <SheetHeader className="mb-6 text-center">
+                          {business.logoUrl && <div className="flex justify-center mb-4"><Image src={business.logoUrl} alt={`Logo de ${business.name}`} width={80} height={80} className="rounded-lg object-cover" /></div>}
+                          <SheetTitle className="text-2xl font-headline">{selectedCoupon.title}</SheetTitle>
+                          <SheetDescription>
+                              Ofrecido por <span className="font-bold text-primary">{business.name}</span>
+                          </SheetDescription>
+                      </SheetHeader>
+                       <div className="space-y-6">
+                          <div className="text-center">
+                               {selectedCoupon.discountValue && 
+                                  <Badge variant="default" className="text-2xl h-auto py-2 px-4">{selectedCoupon.discountValue}{selectedCoupon.discountType === 'percentage' && '%'}</Badge>
+                              }
+                          </div>
+                          <Separator/>
+                          <div>
+                              <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Info size={18}/> Descripción</h4>
+                              <p className="text-muted-foreground whitespace-pre-wrap">{selectedCoupon.description}</p>
+                          </div>
+                          {selectedCoupon.code && (
+                               <>
+                                  <Separator/>
+                                  <div>
+                                      <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Tag size={18}/> Código de Descuento</h4>
+                                      <p className="text-center font-mono text-2xl p-4 bg-secondary rounded-lg">{selectedCoupon.code}</p>
+                                      <p className="text-xs text-center text-muted-foreground mt-2">Muestra este código en el establecimiento para validarlo.</p>
+                                  </div>
+                               </>
+                          )}
+                          {selectedCoupon.terms && (
+                               <>
+                                  <Separator/>
+                                  <div>
+                                      <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Scissors size={18}/> Términos y Condiciones</h4>
+                                      <p className="text-muted-foreground whitespace-pre-wrap text-sm">{selectedCoupon.terms}</p>
+                                  </div>
+                               </>
+                          )}
+                          {selectedCoupon.expiresAt && (
+                              <>
+                                  <Separator/>
+                                  <div>
+                                      <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Clock size={18}/> Validez</h4>
+                                      <p className="text-muted-foreground">Este cupón es válido hasta el <span className="font-bold">{format(selectedCoupon.expiresAt, "d 'de' LLLL, yyyy", { locale: es })}</span>.</p>
+                                  </div>
+                              </>
+                          )}
+                       </div>
+                  </>
+              )}
+          </SheetContent>
+      </Sheet>
+
+      {/* Event Details Sheet */}
+       <Sheet open={!!selectedEvent} onOpenChange={(isOpen) => !isOpen && setSelectedEvent(null)}>
+          <SheetContent className="w-full max-w-lg overflow-y-auto">
+              {selectedEvent && (
+                  <>
+                      <SheetHeader className="mb-6">
+                          <SheetTitle className="text-2xl font-headline">{selectedEvent.title}</SheetTitle>
+                          <SheetDescription>
+                              Organizado por <span className="font-bold text-primary">{business.name}</span>
+                          </SheetDescription>
+                      </SheetHeader>
+                      <div className="space-y-6">
+                          <div>
+                              <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Clock size={18}/> Fecha y Hora</h4>
+                              <p className="text-muted-foreground">
+                                  Inicia: <span className="font-medium">{format(selectedEvent.startDate, "PPPP, h:mm a", { locale: es })}</span>
+                              </p>
+                              {selectedEvent.endDate && (
+                                   <p className="text-muted-foreground">
+                                      Termina: <span className="font-medium">{format(selectedEvent.endDate, "PPPP, h:mm a", { locale: es })}</span>
+                                  </p>
+                              )}
+                          </div>
+                          <Separator/>
+                          <div>
+                              <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><MapPin size={18}/> Ubicación</h4>
+                              <p className="text-muted-foreground">{selectedEvent.location}</p>
+                              {selectedEvent.isOnline && <Badge className="mt-2">Evento en Línea</Badge>}
+                          </div>
+                          <Separator/>
+                           <div>
+                              <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Info size={18}/> Sobre el evento</h4>
+                              <p className="text-muted-foreground whitespace-pre-wrap">{selectedEvent.description}</p>
+                          </div>
+
+                          {selectedEvent.url && (
+                              <SheetFooter className="mt-8">
+                                  <Button asChild className="w-full">
+                                      <a href={selectedEvent.url} target="_blank" rel="noopener noreferrer">Más Información / Registro <ExternalLink className="ml-2 h-4 w-4"/></a>
+                                  </Button>
+                              </SheetFooter>
+                          )}
+                      </div>
+                  </>
+              )}
+          </SheetContent>
+       </Sheet>
+
     </div>
   );
 }
