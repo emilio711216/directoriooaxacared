@@ -22,7 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
-import { QRCode } from 'qrcode.react';
+import QRCode from 'qrcode.react';
 
 const convertTimestamp = (timestamp: any) => {
     if (timestamp instanceof Timestamp) {

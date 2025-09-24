@@ -44,7 +44,7 @@ import {
 } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
 import { jobBenefitsOptions } from '@/schemas/job.schema';
-import { QRCode } from 'qrcode.react';
+import QRCode from 'qrcode.react';
 
 
 const XIcon = () => (
