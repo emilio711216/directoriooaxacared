@@ -184,6 +184,12 @@ export default function ManageBusinessPage() {
     });
   };
 
+  const handleEditClick = () => {
+    toast({
+      title: 'Función en desarrollo',
+      description: 'La capacidad de editar publicaciones estará disponible próximamente.',
+    });
+  };
 
   if (loading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   if (error) notFound();
@@ -201,9 +207,9 @@ export default function ManageBusinessPage() {
   ]
   
   const managementTabs = [
-      { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" collectionName="jobs" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-      { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" collectionName="coupons" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-      { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" collectionName="events" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
+      { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" collectionName="jobs" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} onEdit={handleEditClick} isPending={isPending} /> },
+      { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" collectionName="coupons" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} onEdit={handleEditClick} isPending={isPending} /> },
+      { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" collectionName="events" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} onEdit={handleEditClick} isPending={isPending} /> },
   ];
 
   return (
@@ -327,10 +333,11 @@ type ManagementListProps = {
   collectionName: string;
   onUpdateStatus: (collectionName: string, itemId: string, newStatus: string) => void;
   onDelete: (collectionName: string, itemId: string) => void;
+  onEdit: (collectionName: string, itemId: string) => void;
   isPending: boolean;
 };
 
-function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete, isPending }: ManagementListProps) {
+function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete, onEdit, isPending }: ManagementListProps) {
     if (items.length === 0) {
         return <p className="text-muted-foreground text-center py-4">No has publicado ningún {type} todavía.</p>;
     }
@@ -370,7 +377,14 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                         </div>
                         <div className="flex gap-1 sm:gap-2">
                              <TooltipProvider>
-                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" disabled><Edit className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Editar (Próximamente)</p></TooltipContent></Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button variant="ghost" size="icon" onClick={() => onEdit(collectionName, item.id)}>
+                                            <Edit className="h-4 w-4" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>Editar</p></TooltipContent>
+                                </Tooltip>
                                 
                                 {item.status === 'active' ? (
                                     <Tooltip>
@@ -417,5 +431,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         </div>
     );
 }
+
+    
 
     
