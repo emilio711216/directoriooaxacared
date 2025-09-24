@@ -221,6 +221,9 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                     </div>
                 </div>
             </div>
+             <div className="flex-shrink-0">
+                <ShareButtons businessName={business.name} businessId={business.id} />
+            </div>
         </div>
       </section>
       
@@ -363,7 +366,6 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                     {business.website && (
                       <div className="flex items-center gap-2 text-muted-foreground"><Globe size={16} className="text-sky-500" /><a href={business.website} target="_blank" rel="noopener noreferrer" className="hover:text-sky-600 truncate">{business.website}</a></div>
                     )}
-                    <div className="space-y-2 pt-4 border-t"><h4 className="font-semibold flex items-center gap-2"><Share2 size={16}/><span>Compartir</span></h4><ShareButtons businessName={business.name} businessId={business.id} /></div>
                 </CardContent>
            </Card>
             <Card>
@@ -558,5 +560,3 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     </div>
   );
 }
-
-    
