@@ -26,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { jobSchema, type JobFormData, jobBenefitsOptions } from '@/schemas/job.schema';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp, updateDoc } from 'firebase/firestore';
@@ -357,8 +357,8 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                                                 checked={field.value?.includes(item.id)}
                                                                 onCheckedChange={(checked) => {
                                                                     return checked
-                                                                    ? field.onChange([...(field.value || []), item.id])
-                                                                    : field.onChange(field.value?.filter((v) => v !== item.id))
+                                                                    ? form.setValue('benefits', [...(field.value || []), item.id])
+                                                                    : form.setValue('benefits', field.value?.filter((v) => v !== item.id))
                                                                 }}
                                                             />
                                                         </FormControl>
@@ -440,74 +440,97 @@ function JobForm({ initialData, jobId }: JobFormProps) {
 }
 
 // Wrapper to verify the plan before showing the form
-function CreateJobPage() {
+function JobFormPage() {
     const { user, loading: authLoading } = useAuth();
     const params = useParams();
-    const businessId = params.id as string;
+    const searchParams = useSearchParams();
     const router = useRouter();
+    const { toast } = useToast();
 
-    const [verificationState, setVerificationState] = useState<'loading' | 'allowed' | 'denied'>('loading');
+    const businessId = params.id as string;
+    const jobId = searchParams.get('jobId');
+    const isEditMode = !!jobId;
+
+    const [componentState, setComponentState] = useState<'loading' | 'allowed' | 'denied' | 'error'>('loading');
+    const [initialData, setInitialData] = useState<JobFormData | undefined>(undefined);
     const [planName, setPlanName] = useState('');
 
     useEffect(() => {
         if (authLoading || !user || !businessId) return;
 
-        async function verifyPlan() {
+        async function verifyAndFetchData() {
             try {
                 const businessRef = doc(db, 'businesses', businessId);
                 const businessSnap = await getDoc(businessRef);
                 if (!businessSnap.exists() || businessSnap.data().ownerId !== user.uid) {
+                    toast({ title: "No autorizado", variant: "destructive" });
                     router.push('/dashboard');
                     return;
                 }
-
-                const planId = businessSnap.data().planId as PlanId || 'gratis';
-                const plan = PLANES[planId];
-                setPlanName(plan.nombre);
-                const maxJobs = plan.features.maxVacantes;
-
-                if (maxJobs === 0) {
-                    setVerificationState('denied');
-                    return;
-                }
-
-                const thirtyDaysAgo = new Date();
-                thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-                const jobsQuery = query(
-                    collection(db, `businesses/${businessId}/jobs`),
-                    where('createdAt', '>=', Timestamp.fromDate(thirtyDaysAgo))
-                );
-
-                const querySnapshot = await getDocs(jobsQuery);
-                const recentPostsCount = querySnapshot.size;
                 
-                if (recentPostsCount >= maxJobs) {
-                     setVerificationState('denied');
+                if (isEditMode) {
+                    const jobRef = doc(db, `businesses/${businessId}/jobs`, jobId);
+                    const jobSnap = await getDoc(jobRef);
+                    if (!jobSnap.exists()) {
+                        toast({ title: "Oferta no encontrada", variant: "destructive" });
+                        router.push(`/dashboard/mis-negocios/${businessId}`);
+                        return;
+                    }
+                    const data = jobSnap.data();
+                    const sanitizedData = { ...data };
+                    if (sanitizedData.expiresAt instanceof Timestamp) {
+                        sanitizedData.expiresAt = sanitizedData.expiresAt.toDate();
+                    }
+                    sanitizedData.skills = (sanitizedData.skills || []).map((value: string) => ({ value }));
+                    sanitizedData.responsibilities = (sanitizedData.responsibilities || []).map((value: string) => ({ value }));
+                    setInitialData(sanitizedData as JobFormData);
+                    setComponentState('allowed');
                 } else {
-                     setVerificationState('allowed');
-                }
+                    const planId = businessSnap.data().planId as PlanId || 'gratis';
+                    const plan = PLANES[planId];
+                    setPlanName(plan.nombre);
+                    const maxJobs = plan.features.maxVacantes;
 
+                    if (maxJobs === 0) {
+                        setComponentState('denied');
+                        return;
+                    }
+
+                    const thirtyDaysAgo = new Date();
+                    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                    const jobsQuery = query(
+                        collection(db, `businesses/${businessId}/jobs`),
+                        where('createdAt', '>=', Timestamp.fromDate(thirtyDaysAgo))
+                    );
+
+                    const querySnapshot = await getDocs(jobsQuery);
+                    if (querySnapshot.size >= maxJobs) {
+                         setComponentState('denied');
+                    } else {
+                         setComponentState('allowed');
+                    }
+                }
             } catch (error) {
-                console.error("Error verifying plan for job posting:", error);
-                setVerificationState('denied');
+                console.error("Error verifying/fetching data:", error);
+                toast({ title: "Error", description: "No se pudo cargar la información.", variant: "destructive" });
+                setComponentState('error');
             }
         }
         
-        verifyPlan();
+        verifyAndFetchData();
 
-    }, [user, authLoading, businessId, router]);
+    }, [user, authLoading, businessId, jobId, isEditMode, router, toast]);
 
-
-    if (verificationState === 'loading') {
+    if (componentState === 'loading') {
         return (
             <div className="flex flex-col items-center justify-center h-64 gap-4">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-muted-foreground">Verificando tu plan...</p>
+                <p className="text-muted-foreground">{isEditMode ? 'Cargando oferta...' : 'Verificando tu plan...'}</p>
             </div>
-        )
+        );
     }
 
-    if (verificationState === 'denied') {
+    if (componentState === 'denied') {
         return (
              <Card className="max-w-2xl mx-auto">
                 <CardHeader>
@@ -533,12 +556,21 @@ function CreateJobPage() {
                     </div>
                 </CardContent>
             </Card>
-        )
+        );
+    }
+    
+    if (componentState === 'error') {
+         return (
+            <Card className="max-w-2xl mx-auto">
+                <CardHeader><CardTitle>Error</CardTitle></CardHeader>
+                <CardContent><p>No se pudo cargar la información. Por favor, intenta de nuevo.</p></CardContent>
+            </Card>
+        );
     }
 
-    return <JobForm />;
+    return <JobForm initialData={initialData} jobId={jobId || undefined} />;
 }
 
-export default CreateJobPage;
+export default JobFormPage;
 
     

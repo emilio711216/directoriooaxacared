@@ -355,6 +355,15 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         closed: 'bg-red-500'
     };
 
+    const getEditUrl = (itemId: string) => {
+        if (collectionName === 'jobs') {
+            return `/dashboard/mis-negocios/${businessId}/empleos/crear?jobId=${itemId}`;
+        }
+        // TODO: Add edit urls for coupons and events
+        return '#';
+    }
+
+
     return (
         <div className="space-y-3">
             {items.map(item => (
@@ -375,7 +384,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button variant="ghost" size="icon" asChild>
-                                            <Link href={`/dashboard/mis-negocios/${businessId}/${collectionName}/${item.id}/editar`}>
+                                            <Link href={getEditUrl(item.id)}>
                                                 <Edit className="h-4 w-4" />
                                             </Link>
                                         </Button>
