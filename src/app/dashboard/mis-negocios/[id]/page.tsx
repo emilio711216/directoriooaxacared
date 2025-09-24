@@ -479,9 +479,9 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                     </Tooltip>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
-                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar est{type === 'cita' || type === 'reserva' ? 'a solicitud' : 'a publicación'}?</AlertDialogTitle>
+                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar esta {type === 'cita' || type === 'reserva' ? 'solicitud' : 'publicación'}?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Esta acción es permanente y no se puede deshacer. La solicitud de "{getItemTitle(item)}" será eliminada para siempre.
+                                            Esta acción es permanente y no se puede deshacer. La {type === 'cita' || type === 'reserva' ? 'solicitud' : 'publicación'} de "{getItemTitle(item)}" será eliminada para siempre.
                                         </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
@@ -501,5 +501,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         </div>
     );
 }
+
+    
 
     

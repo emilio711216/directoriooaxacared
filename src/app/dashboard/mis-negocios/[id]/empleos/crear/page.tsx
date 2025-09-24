@@ -27,7 +27,7 @@ import { jobSchema, type JobFormData, jobBenefitsOptions } from '@/schemas/job.s
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp, updateDoc } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
@@ -440,7 +440,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
 }
 
 // Wrapper to verify the plan before showing the form
-function JobFormPage() {
+function JobFormPageContent() {
     const { user, loading: authLoading } = useAuth();
     const params = useParams();
     const searchParams = useSearchParams();
@@ -469,7 +469,7 @@ function JobFormPage() {
                 }
                 
                 if (isEditMode) {
-                    const jobRef = doc(db, `businesses/${businessId}/jobs`, jobId);
+                    const jobRef = doc(db, `businesses/${businessId}/jobs`, jobId as string);
                     const jobSnap = await getDoc(jobRef);
                     if (!jobSnap.exists()) {
                         toast({ title: "Oferta no encontrada", variant: "destructive" });
@@ -581,4 +581,18 @@ function JobFormPage() {
     return <JobForm initialData={initialData} jobId={jobId || undefined} />;
 }
 
-export default JobFormPage;
+
+export default function JobFormPage() {
+    return (
+        <Suspense fallback={
+            <div className="flex flex-col items-center justify-center h-64 gap-4">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="text-muted-foreground">Cargando...</p>
+            </div>
+        }>
+            <JobFormPageContent />
+        </Suspense>
+    )
+}
+
+    
