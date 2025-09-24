@@ -326,7 +326,7 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <FormField control={form.control} name="salary" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Salario</FormLabel>
-                                        <FormControl><Input placeholder="Ej. $10,000 - $12,000 MXN" {...field} /></FormControl>
+                                        <FormControl><Input placeholder="Ej. $10,000 - $12,000 MXN, A tratar, etc." {...field} /></FormControl>
                                         <FormMessage />
                                     </FormItem>
                                 )}/>
@@ -423,8 +423,8 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )}/>
-                             {form.formState.errors.contactInfo?.message && (
-                                <p className="text-sm text-destructive">{form.formState.errors.contactInfo.message as string}</p>
+                            {form.formState.errors.contactInfo?.message && (
+                                <p className="text-sm font-medium text-destructive">{form.formState.errors.contactInfo.message as string}</p>
                             )}
                         </div>
 
@@ -482,8 +482,10 @@ function JobFormPageContent({ jobId }: { jobId: string | null }) {
                     if (sanitizedData.expiresAt instanceof Timestamp) {
                         sanitizedData.expiresAt = sanitizedData.expiresAt.toDate();
                     }
+                    // Transform arrays of strings to arrays of objects for the form
                     sanitizedData.skills = (sanitizedData.skills || []).map((value: string) => ({ value }));
                     sanitizedData.responsibilities = (sanitizedData.responsibilities || []).map((value: string) => ({ value }));
+
                     setInitialData(sanitizedData as JobFormData);
                     setComponentState('allowed');
                 } else {
