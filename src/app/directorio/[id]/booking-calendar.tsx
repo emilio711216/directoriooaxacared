@@ -51,6 +51,7 @@ interface CalendarSettings {
   paymentPolicy?: string;
   // Reservations
   reservationDuration?: number;
+  reservationTypes?: { value: string }[];
   reservationPolicy?: string;
   // General
   workingHours: {
@@ -84,9 +85,6 @@ const bookingFormSchema = z.object({
   appointmentType: z.string().optional(),
   referralSource: z.string().optional(),
   notes: z.string().max(500, { message: 'Las notas no pueden exceder los 500 caracteres.' }).optional(),
-}).refine(data => {
-    // This validation logic will be applied conditionally in the component
-    return true;
 });
 
 type BookingFormData = z.infer<typeof bookingFormSchema>;
@@ -136,15 +134,16 @@ export default function BookingCalendar({ calendarSettings, businessId, business
   const { toast } = useToast();
   
   const isAppointmentMode = calendarSettings.type === 'appointments';
-  const hasAppointmentTypes = isAppointmentMode && (calendarSettings.appointmentTypes?.length || 0) > 0;
+  const currentTypes = isAppointmentMode ? calendarSettings.appointmentTypes : calendarSettings.reservationTypes;
+  const hasTypes = (currentTypes?.length || 0) > 0;
 
   const dynamicBookingSchema = bookingFormSchema.refine(data => {
-    if (hasAppointmentTypes) {
+    if (hasTypes) {
         return !!data.appointmentType;
     }
     return true;
   }, {
-      message: 'Debes seleccionar un tipo de cita.',
+      message: `Debes seleccionar un tipo de ${isAppointmentMode ? 'cita' : 'reserva'}.`,
       path: ['appointmentType'],
   });
 
@@ -225,7 +224,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
           referralSource: data.referralSource,
           bookingDate,
           slotTime: selectedSlot,
-          appointmentType: isAppointmentMode ? (data.appointmentType || 'Cita general') : 'Reservación',
+          appointmentType: data.appointmentType || (isAppointmentMode ? 'Cita general' : 'Reservación general'),
           status: 'pending',
           notes: data.notes || '',
           createdAt: serverTimestamp(),
@@ -309,21 +308,21 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                           </Alert>
                         )}
 
-                        {hasAppointmentTypes && (
+                        {hasTypes && (
                             <FormField
                                 control={form.control}
                                 name="appointmentType"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Tipo de Cita</FormLabel>
+                                        <FormLabel>Tipo de {isAppointmentMode ? 'Cita' : 'Reserva'}</FormLabel>
                                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                                             <FormControl>
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="Selecciona el tipo de servicio" />
+                                                    <SelectValue placeholder={`Selecciona el tipo de ${isAppointmentMode ? 'cita' : 'reserva'}`} />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent>
-                                                {calendarSettings.appointmentTypes?.map(type => (
+                                                {currentTypes?.map(type => (
                                                     <SelectItem key={type.value} value={type.value}>{type.value}</SelectItem>
                                                 ))}
                                             </SelectContent>

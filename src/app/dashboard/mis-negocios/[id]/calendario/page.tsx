@@ -160,6 +160,55 @@ function AppointmentTypesManager({ control }: { control: any }) {
     );
 }
 
+function ReservationTypesManager({ control }: { control: any }) {
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "reservationTypes",
+    });
+
+    return (
+        <div className="space-y-4">
+            <FormLabel>Tipos de Reserva</FormLabel>
+            <FormDescription>
+                Define los diferentes tipos de reserva que ofreces (ej. Mesa para 2, Salón, Cata).
+            </FormDescription>
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex items-center gap-2">
+                    <FormField
+                        control={control}
+                        name={`reservationTypes.${index}.value`}
+                        render={({ field }) => (
+                            <FormItem className="flex-grow">
+                                <FormControl>
+                                    <Input {...field} placeholder={`Ej. Mesa para 2 personas`} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(index)}
+                    >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                </div>
+            ))}
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => append({ value: "" })}
+            >
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Añadir Tipo de Reserva
+            </Button>
+        </div>
+    );
+}
+
 
 function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFormData }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -323,6 +372,7 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                         </FormItem>
                         )}
                     />
+                    <ReservationTypesManager control={control} />
                     <FormField
                         control={control}
                         name="reservationPolicy"
@@ -426,6 +476,7 @@ function CalendarPage() {
             appointmentTypes: settings.appointmentTypes || [],
             paymentPolicy: settings.paymentPolicy || '',
             reservationDuration: settings.reservationDuration || 120,
+            reservationTypes: settings.reservationTypes || [],
             reservationPolicy: settings.reservationPolicy || '',
           });
         }
