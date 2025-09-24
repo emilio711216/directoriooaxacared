@@ -440,15 +440,13 @@ function JobForm({ initialData, jobId }: JobFormProps) {
 }
 
 // Wrapper to verify the plan before showing the form
-function JobFormPageContent() {
+function JobFormPageContent({ jobId }: { jobId: string | null }) {
     const { user, loading: authLoading } = useAuth();
     const params = useParams();
-    const searchParams = useSearchParams();
     const router = useRouter();
     const { toast } = useToast();
 
     const businessId = params.id as string;
-    const jobId = searchParams.get('jobId');
     const isEditMode = !!jobId;
 
     const [componentState, setComponentState] = useState<'loading' | 'allowed' | 'denied' | 'error'>('loading');
@@ -583,6 +581,9 @@ function JobFormPageContent() {
 
 
 export default function JobFormPage() {
+    const searchParams = useSearchParams();
+    const jobId = searchParams.get('jobId');
+
     return (
         <Suspense fallback={
             <div className="flex flex-col items-center justify-center h-64 gap-4">
@@ -590,9 +591,7 @@ export default function JobFormPage() {
                 <p className="text-muted-foreground">Cargando...</p>
             </div>
         }>
-            <JobFormPageContent />
+            <JobFormPageContent jobId={jobId} />
         </Suspense>
     )
 }
-
-    
