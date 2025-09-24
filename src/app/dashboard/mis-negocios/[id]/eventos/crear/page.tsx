@@ -372,6 +372,12 @@ function CreateEventPage() {
 
     }, [user, authLoading, businessId, router, toast]);
 
+    const handleBuyPost = () => {
+        toast({
+            title: 'Función Próximamente',
+            description: 'La pasarela de pago para comprar publicaciones extra aún no está habilitada. Por favor, contacta a soporte.',
+        });
+    }
 
     if (verificationState === 'loading') {
         return (
@@ -395,15 +401,18 @@ function CreateEventPage() {
                     <Alert variant="destructive">
                         <AlertTitle>No puedes publicar más eventos.</AlertTitle>
                         <AlertDescription>
-                            Has alcanzado el límite de publicaciones de tu plan <span className="font-bold">{planName}</span> para el ciclo actual. Para promocionar más eventos, considera mejorar tu plan.
+                            Has alcanzado el límite de publicaciones de tu plan <span className="font-bold">{planName}</span> para el ciclo actual.
                         </AlertDescription>
                     </Alert>
-                    <div className="mt-6 flex justify-center gap-4">
+                    <div className="mt-6 flex flex-col sm:flex-row justify-center gap-4">
                          <Button variant="outline" asChild>
                            <Link href={`/dashboard/mis-negocios/${businessId}`}>Volver al Panel</Link>
                          </Button>
                          <Button asChild>
-                           <Link href={`/planes?businessId=${businessId}`}>Ver Planes</Link>
+                           <Link href={`/planes?businessId=${businessId}`}>Mejorar Plan</Link>
+                         </Button>
+                         <Button onClick={handleBuyPost} variant="secondary">
+                            Comprar 1 Publicación Extra ($100 MXN)
                          </Button>
                     </div>
                 </CardContent>
