@@ -28,6 +28,7 @@ import {
   PauseCircle,
   PlayCircle,
   AlertTriangle,
+  BookMarked,
 } from 'lucide-react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -82,6 +83,7 @@ export default function ManageBusinessPage() {
   const [jobs, setJobs] = useState<DocumentData[]>([]);
   const [coupons, setCoupons] = useState<DocumentData[]>([]);
   const [events, setEvents] = useState<DocumentData[]>([]);
+  const [bookings, setBookings] = useState<DocumentData[]>([]);
   
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -101,16 +103,19 @@ export default function ManageBusinessPage() {
           const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
           const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
           const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
+          const bookingsQuery = query(collection(db, 'businesses', businessId, 'bookings'), orderBy('bookingDate', 'desc'));
 
-          const [jobsSnapshot, couponsSnapshot, eventsSnapshot] = await Promise.all([
+          const [jobsSnapshot, couponsSnapshot, eventsSnapshot, bookingsSnapshot] = await Promise.all([
               getDocs(jobsQuery),
               getDocs(couponsQuery),
               getDocs(eventsQuery),
+              getDocs(bookingsQuery),
           ]);
 
           setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
           setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
           setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+          setBookings(bookingsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
 
       } else {
           setError(true);
@@ -152,8 +157,10 @@ export default function ManageBusinessPage() {
             if (collectionName === 'jobs') updater(setJobs);
             if (collectionName === 'coupons') updater(setCoupons);
             if (collectionName === 'events') updater(setEvents);
+            if (collectionName === 'bookings') updater(setBookings);
 
-            toast({ title: '¡Éxito!', description: `El estado de la publicación ha sido actualizado a "${newStatus}".` });
+
+            toast({ title: '¡Éxito!', description: `El estado ha sido actualizado a "${newStatus}".` });
         } catch (error) {
             console.error('Error updating status:', error);
             toast({ title: 'Error', description: 'No se pudo actualizar el estado.', variant: 'destructive' });
@@ -175,6 +182,7 @@ export default function ManageBusinessPage() {
             if (collectionName === 'jobs') updater(setJobs);
             if (collectionName === 'coupons') updater(setCoupons);
             if (collectionName === 'events') updater(setEvents);
+            if (collectionName === 'bookings') updater(setBookings);
 
             toast({ title: '¡Eliminado!', description: 'La publicación ha sido eliminada correctamente.' });
         } catch (error) {
@@ -200,10 +208,11 @@ export default function ManageBusinessPage() {
   ]
   
   const managementTabs = [
+      { name: 'Citas', count: bookings.length, content: <ManagementList items={bookings} type="cita" collectionName="bookings" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
       { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" collectionName="jobs" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
       { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" collectionName="coupons" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
       { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" collectionName="events" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-  ];
+  ].filter(tab => plan.features.calendario || tab.name !== 'Citas');
 
   return (
     <div className="grid gap-6">
@@ -228,9 +237,9 @@ export default function ManageBusinessPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
             <Card>
-                <CardHeader><CardTitle>Publicaciones</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Publicaciones y Citas</CardTitle></CardHeader>
                 <CardContent>
-                    <Tabs defaultValue="Empleos">
+                    <Tabs defaultValue={managementTabs[0].name}>
                         <TabsList>
                             {managementTabs.map(tab => (
                                 <TabsTrigger key={tab.name} value={tab.name}>{tab.name} <Badge className="ml-2">{tab.count}</Badge></TabsTrigger>
@@ -322,7 +331,7 @@ export default function ManageBusinessPage() {
 // Component to render the list of items for management
 type ManagementListProps = {
   items: DocumentData[];
-  type: 'empleo' | 'cupon' | 'evento';
+  type: 'empleo' | 'cupon' | 'evento' | 'cita';
   collectionName: string;
   onUpdateStatus: (collectionName: string, itemId: string, newStatus: string) => void;
   onDelete: (collectionName: string, itemId: string) => void;
@@ -343,7 +352,10 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         paused: 'Pausado',
         expired: 'Expirado',
         cancelled: 'Cancelado',
-        closed: 'Cerrado'
+        closed: 'Cerrado',
+        pending: 'Pendiente',
+        confirmed: 'Confirmada',
+        completed: 'Completada',
     };
     
     const statusColors: { [key: string]: string } = {
@@ -352,7 +364,10 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         paused: 'bg-gray-500',
         expired: 'bg-gray-500',
         cancelled: 'bg-red-500',
-        closed: 'bg-red-500'
+        closed: 'bg-red-500',
+        pending: 'bg-yellow-500',
+        confirmed: 'bg-blue-500',
+        completed: 'bg-green-500',
     };
 
     const getEditUrl = (itemId: string) => {
@@ -362,6 +377,22 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         // TODO: Add edit urls for coupons and events
         return '#';
     }
+    
+    const getItemTitle = (item: DocumentData) => {
+        if (type === 'cita') {
+            return item.clientName || 'Cita sin nombre';
+        }
+        return item.title || `${type} sin título`;
+    }
+    
+    const getItemDate = (item: DocumentData) => {
+        if (type === 'cita') {
+             return item.bookingDate ? `Cita para: ${format(item.bookingDate, "d MMM yyyy 'a las' HH:mm", { locale: es })}` : 'Fecha no disponible';
+        }
+        const created = item.createdAt ? `Creado: ${format(item.createdAt, "d MMM yyyy", { locale: es })}` : 'N/A';
+        const expires = item.expiresAt ? `Expira: ${format(item.expiresAt, "d MMM yyyy", { locale: es })}` : '';
+        return [created, expires].filter(Boolean).join(' • ');
+    }
 
 
     return (
@@ -370,17 +401,18 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                 <Card key={item.id} className="p-4">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h4 className="font-semibold">{item.title}</h4>
+                            <h4 className="font-semibold">{getItemTitle(item)}</h4>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <span className={`h-2 w-2 rounded-full ${statusColors[item.status] || 'bg-gray-400'}`}></span>
                                 <span className="capitalize">{statusLabels[item.status] || item.status}</span>
                                 &bull;
-                                <span>Creado: {item.createdAt ? format(item.createdAt, "d MMM yyyy", { locale: es }) : 'N/A'}</span>
-                                {item.expiresAt && <span>&bull; Expira: {format(item.expiresAt, "d MMM yyyy", { locale: es })}</span>}
+                                <span>{getItemDate(item)}</span>
                             </div>
+                            {type === 'cita' && <p className="text-sm text-muted-foreground">Tel: {item.clientPhone}</p>}
                         </div>
                         <div className="flex gap-1 sm:gap-2">
                              <TooltipProvider>
+                                {type !== 'cita' && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button variant="ghost" size="icon" asChild>
@@ -391,13 +423,14 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                     </TooltipTrigger>
                                     <TooltipContent><p>Editar</p></TooltipContent>
                                 </Tooltip>
+                                )}
                                 
-                                {item.status === 'active' ? (
+                                {item.status === 'active' && type !== 'cita' ? (
                                     <Tooltip>
                                         <TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'paused')} disabled={isPending}><PauseCircle className="h-4 w-4" /></Button></TooltipTrigger>
                                         <TooltipContent><p>Pausar</p></TooltipContent>
                                     </Tooltip>
-                                ) : (
+                                ) : type !== 'cita' && (
                                     <Tooltip>
                                         <TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'active')} disabled={isPending}><PlayCircle className="h-4 w-4" /></Button></TooltipTrigger>
                                         <TooltipContent><p>Reanudar</p></TooltipContent>
@@ -415,9 +448,9 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                     </Tooltip>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
-                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar esta publicación?</AlertDialogTitle>
+                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar est{type === 'cita' ? 'a cita' : 'a publicación'}?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Esta acción es permanente y no se puede deshacer. La publicación de "{item.title}" será eliminada para siempre.
+                                            Esta acción es permanente y no se puede deshacer. La {type} de "{getItemTitle(item)}" será eliminada para siempre.
                                         </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
