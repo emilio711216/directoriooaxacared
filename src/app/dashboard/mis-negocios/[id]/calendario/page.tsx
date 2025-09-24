@@ -197,7 +197,7 @@ function ReservationTypesManager({ control }: { control: any }) {
               <FormItem>
                  <FormLabel className="text-xs">Duración (minutos)</FormLabel>
                 <FormControl>
-                  <Input type="number" {...field} placeholder="Ej. 120" step="30" />
+                  <Input type="number" {...field} placeholder="Ej. 120" step="30" onChange={e => field.onChange(parseInt(e.target.value))} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -386,6 +386,8 @@ function CalendarSettingsForm({ initialData }: { initialData: CalendarSettingsFo
                                     <SelectItem value="120">2 horas</SelectItem>
                                     <SelectItem value="150">2 horas y 30 minutos</SelectItem>
                                     <SelectItem value="180">3 horas</SelectItem>
+                                    <SelectItem value="240">4 horas</SelectItem>
+                                    <SelectItem value="300">5 horas</SelectItem>
                                 </SelectContent>
                             </Select>
                             <FormDescription>Esta será la duración si un tipo de reserva no tiene una específica.</FormDescription>
