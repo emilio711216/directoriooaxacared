@@ -5,7 +5,7 @@ import { collectionGroup, getDocs, query, where, orderBy, Timestamp, getDoc } fr
 import { db } from '@/lib/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Ticket, Building, Globe, Info, Clock, Scissors, Tag } from 'lucide-react';
+import { Ticket, Building, Globe, Info, Clock, Scissors, Tag, QrCode } from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Separator } from '@/components/ui/separator';
+import { QRCode } from 'qrcode.react';
 
 const convertTimestamp = (timestamp: any) => {
     if (timestamp instanceof Timestamp) {
@@ -85,6 +86,13 @@ function useCoupons() {
 export default function CouponsPage() {
     const { coupons, loading } = useCoupons();
     const [selectedCoupon, setSelectedCoupon] = useState<any | null>(null);
+    const [pageUrl, setPageUrl] = useState('');
+
+    useEffect(() => {
+      // Ensure this runs only on the client
+      setPageUrl(window.location.origin);
+    }, []);
+
 
     if (loading) {
         return (
@@ -94,7 +102,7 @@ export default function CouponsPage() {
                         <div className="flex items-center justify-center gap-4">
                             <Ticket className="h-10 w-10 text-amber-500" />
                             <div>
-                                 <CardTitle className="text-3xl font-headline">Cupones y Ofertas de la Comunidad</CardTitle>
+                                 <CardTitle className="text-3xl font-headline text-center">Cupones y Ofertas de la Comunidad</CardTitle>
                                 <CardDescription className="text-lg">Aprovecha descuentos y promociones exclusivas de negocios locales.</CardDescription>
                             </div>
                         </div>
@@ -116,7 +124,7 @@ export default function CouponsPage() {
                     <div className="flex items-center justify-center gap-4">
                         <Ticket className="h-10 w-10 text-amber-500" />
                         <div>
-                             <CardTitle className="text-3xl font-headline">Cupones y Ofertas de la Comunidad</CardTitle>
+                             <CardTitle className="text-3xl font-headline text-center">Cupones y Ofertas de la Comunidad</CardTitle>
                             <CardDescription className="text-lg">Aprovecha descuentos y promociones exclusivas de negocios locales.</CardDescription>
                         </div>
                     </div>
@@ -199,6 +207,14 @@ export default function CouponsPage() {
                                         </div>
                                      </>
                                 )}
+                                 <Separator/>
+                                 <div>
+                                     <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><QrCode size={18}/> Código QR</h4>
+                                     <div className="p-4 bg-white rounded-lg flex justify-center">
+                                         <QRCode value={`${pageUrl}/directorio/${selectedCoupon.businessId}`} size={200} />
+                                     </div>
+                                     <p className="text-xs text-center text-muted-foreground mt-2">Escanea este código para ver la ficha del negocio.</p>
+                                 </div>
                                 {selectedCoupon.terms && (
                                      <>
                                         <Separator/>

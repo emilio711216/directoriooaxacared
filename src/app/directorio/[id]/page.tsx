@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, Briefcase, Ticket, Calendar as CalendarIcon, ExternalLink, AlignLeft, CheckSquare, Handshake, Scissors, Tag } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, Briefcase, Ticket, Calendar as CalendarIcon, ExternalLink, AlignLeft, CheckSquare, Handshake, Scissors, Tag, QrCode } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
@@ -44,6 +44,7 @@ import {
 } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
 import { jobBenefitsOptions } from '@/schemas/job.schema';
+import { QRCode } from 'qrcode.react';
 
 
 const XIcon = () => (
@@ -150,6 +151,12 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
   const [selectedJob, setSelectedJob] = useState<any | null>(null);
   const [selectedCoupon, setSelectedCoupon] = useState<any | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
+  const [pageUrl, setPageUrl] = useState('');
+
+    useEffect(() => {
+      // Ensure this runs only on the client
+      setPageUrl(window.location.origin);
+    }, []);
 
 
   if (loading) {
@@ -460,6 +467,14 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                                   </div>
                                </>
                           )}
+                          <Separator/>
+                          <div>
+                              <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><QrCode size={18}/> Código QR</h4>
+                              <div className="p-4 bg-white rounded-lg flex justify-center">
+                                  <QRCode value={`${pageUrl}/directorio/${business.id}`} size={200} />
+                              </div>
+                              <p className="text-xs text-center text-muted-foreground mt-2">Escanea este código para ver la ficha del negocio.</p>
+                          </div>
                           {selectedCoupon.terms && (
                                <>
                                   <Separator/>
