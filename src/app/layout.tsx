@@ -3,6 +3,16 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/contexts/auth-context';
 import MainLayout from '@/components/main-layout';
+import { verifyDatasets } from '@/lib/guards/verify-datasets';
+
+// Run data verification at build time
+try {
+  verifyDatasets();
+} catch (error) {
+  console.error(error);
+  // Optional: Decide if the build should fail if data is inconsistent
+  // process.exit(1);
+}
 
 export const metadata: Metadata = {
   title: 'OAXACA RED | El Directorio',

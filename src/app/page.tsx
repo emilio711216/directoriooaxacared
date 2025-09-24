@@ -48,8 +48,8 @@ export default function Home() {
           <h2 className="mb-12 text-center font-headline text-4xl font-bold text-foreground">
             Categorías Principales
           </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5">
-            {CATEGORIAS_OAX.map((category) => (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {CATEGORIAS_OAX.slice(0, 12).map((category) => (
               <CategoryCard key={category.slug} category={category} />
             ))}
           </div>
@@ -79,3 +79,5 @@ export default function Home() {
     </div>
   );
 }
+
+    

@@ -1,4 +1,5 @@
 
+
 // Tipos
 export type Subcat = { nombre: string; slug: string };
 export type Categoria = {
@@ -204,9 +205,9 @@ const ICONS_MAP: { [key: string]: string } = {
     'hogar-reparaciones': 'Wrench',
     'comercio': 'Store',
     'educacion': 'BookOpen',
-    'deportes': 'Bike', // Reemplazado por un ícono más genérico
+    'deportes': 'Bike',
     'transporte': 'Car',
-    'mascotas': 'Dog', // Reemplazado por un ícono más genérico
+    'mascotas': 'Dog',
     'empleos-oficios': 'Users',
     'tecnologia-comunicacion': 'Laptop',
     'construccion-inmuebles': 'Building',
@@ -249,5 +250,7 @@ export const getSubcategoryOptions = (catSlug: string) => {
 
 export const getSuggestedTagsByCategory = (catSlug: string) =>
   CATEGORIAS_OAX.find(c => c.slug === catSlug)?.tags ?? [];
+
+    
 
     

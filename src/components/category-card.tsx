@@ -26,6 +26,14 @@ const iconMap: { [key: string]: React.FC<React.SVGProps<SVGSVGElement>> } = {
   Wrench: LucideIcons.Wrench,
   Store: LucideIcons.Store,
   HelpCircle: LucideIcons.HelpCircle,
+  Briefcase: LucideIcons.Briefcase,
+  Bike: LucideIcons.Bike,
+  Dog: LucideIcons.Dog,
+  Users: LucideIcons.Users,
+  Laptop: LucideIcons.Laptop,
+  Building: LucideIcons.Building,
+  Scissors: LucideIcons.Scissors,
+  Megaphone: LucideIcons.Megaphone,
 };
 
 export default function CategoryCard({ category }: CategoryCardProps) {
@@ -34,7 +42,7 @@ export default function CategoryCard({ category }: CategoryCardProps) {
     : LucideIcons.HelpCircle;
 
   return (
-    <Link href="#" className="group">
+    <Link href={`/directorio?category=${category.slug}`} className="group">
       <Card className="transform transition-transform duration-300 ease-in-out group-hover:-translate-y-1 group-hover:shadow-lg">
         <CardContent className="flex flex-col items-center justify-center p-4 text-center">
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground">
@@ -46,3 +54,5 @@ export default function CategoryCard({ category }: CategoryCardProps) {
     </Link>
   );
 }
+
+    
