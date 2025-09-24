@@ -68,6 +68,7 @@ function CouponForm() {
     });
 
     const isOnline = form.watch('isOnline');
+    const discountType = form.watch('discountType');
 
     async function onSubmit(data: CouponFormData) {
         if (!user || !businessId) {
@@ -82,7 +83,7 @@ function CouponForm() {
                 businessId: businessId,
                 createdBy: user.uid,
                 createdAt: serverTimestamp(),
-                usedCount: 0, // Initial value
+                usedCount: 0,
             };
 
             if (data.expiresAt) {
@@ -192,7 +193,7 @@ function CouponForm() {
                                 <FormField control={form.control} name="discountValue" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Valor del Descuento</FormLabel>
-                                        <FormControl><Input placeholder="Ej. 20, 50, '2x1 en bebidas'" {...field} /></FormControl>
+                                        <FormControl><Input placeholder="Ej. 20, 50, '2x1 en bebidas'" {...field} disabled={discountType === 'free-shipping'} /></FormControl>
                                         <FormDescription className="text-xs">No aplica para "Envío gratis".</FormDescription>
                                         <FormMessage />
                                     </FormItem>
@@ -380,3 +381,5 @@ function CreateCouponPage() {
 }
 
 export default CreateCouponPage;
+
+    
