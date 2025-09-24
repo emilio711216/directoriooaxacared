@@ -326,17 +326,11 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        {business.calendarSettings.type === 'appointments' ? (
-                            <BookingCalendar 
-                                calendarSettings={business.calendarSettings} 
-                                businessId={business.id}
-                                businessOwnerId={business.ownerId}
-                            />
-                        ) : (
-                            <div className="text-center p-4">
-                                <p>Funcionalidad de reservas próximamente.</p>
-                            </div>
-                        )}
+                       <BookingCalendar 
+                            calendarSettings={business.calendarSettings} 
+                            businessId={business.id}
+                            businessOwnerId={business.ownerId}
+                        />
                     </CardContent>
                 </Card>
             )}

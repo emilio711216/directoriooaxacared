@@ -44,15 +44,21 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface CalendarSettings {
+  type: 'appointments' | 'reservations' | 'disabled';
+  // Appointments
   slotDuration: number;
+  appointmentTypes?: { value: string }[];
+  paymentPolicy?: string;
+  // Reservations
+  reservationDuration?: number;
+  reservationPolicy?: string;
+  // General
   workingHours: {
     day: string;
     isOpen: boolean;
     open: string;
     close: string;
   }[];
-  appointmentTypes?: { value: string }[];
-  paymentPolicy?: string;
 }
 
 interface BookingCalendarProps {
@@ -91,6 +97,8 @@ function generateTimeSlots(
   workingHours: CalendarSettings['workingHours'],
   slotDuration: number
 ): string[] {
+  if (!slotDuration) return [];
+
   const dayOfWeek = day.getDay();
   const daySettings = workingHours.find(
     (wh) => dayNameToIndex[wh.day] === dayOfWeek
@@ -127,7 +135,8 @@ export default function BookingCalendar({ calendarSettings, businessId, business
   const { user } = useAuth();
   const { toast } = useToast();
   
-  const hasAppointmentTypes = (calendarSettings.appointmentTypes?.length || 0) > 0;
+  const isAppointmentMode = calendarSettings.type === 'appointments';
+  const hasAppointmentTypes = isAppointmentMode && (calendarSettings.appointmentTypes?.length || 0) > 0;
 
   const dynamicBookingSchema = bookingFormSchema.refine(data => {
     if (hasAppointmentTypes) {
@@ -151,7 +160,6 @@ export default function BookingCalendar({ calendarSettings, businessId, business
     },
   });
    
-  // Update form defaults when user logs in/out
   useEffect(() => {
     form.reset({
       clientName: user?.displayName || '',
@@ -167,27 +175,29 @@ export default function BookingCalendar({ calendarSettings, businessId, business
     (wh) => dayNameToIndex[wh.day] === date.getDay()
   ) : null;
   
-  const timeSlots = date
+  const duration = isAppointmentMode ? calendarSettings.slotDuration : calendarSettings.reservationDuration;
+
+  const timeSlots = date && duration
     ? generateTimeSlots(
         date,
         calendarSettings.workingHours,
-        calendarSettings.slotDuration
+        duration
       )
     : [];
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate && isBefore(selectedDate, startOfDay(new Date()))) {
-        return; // Don't allow selecting past dates
+        return;
     }
     setDate(selectedDate);
-    setSelectedSlot(null); // Reset selected slot when date changes
+    setSelectedSlot(null);
   }
 
   const handleSlotSelect = (slot: string) => {
     if (!user) {
         toast({
             title: 'Necesitas iniciar sesión',
-            description: 'Para agendar una cita, por favor inicia sesión o crea una cuenta.',
+            description: `Para agendar un${isAppointmentMode ? 'a cita' : 'a reservación'}, por favor inicia sesión o crea una cuenta.`,
             variant: 'destructive',
             action: <Button asChild><Link href={`/acceso?redirect=/directorio/${businessId}`}>Iniciar Sesión</Link></Button>
         });
@@ -215,7 +225,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
           referralSource: data.referralSource,
           bookingDate,
           slotTime: selectedSlot,
-          appointmentType: data.appointmentType || 'Cita general',
+          appointmentType: isAppointmentMode ? (data.appointmentType || 'Cita general') : 'Reservación',
           status: 'pending',
           notes: data.notes || '',
           createdAt: serverTimestamp(),
@@ -223,7 +233,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
 
         toast({
             title: '¡Solicitud Enviada!',
-            description: 'Tu cita ha sido solicitada. Recibirás una notificación cuando el negocio la confirme.',
+            description: `Tu ${isAppointmentMode ? 'cita' : 'reservación'} ha sido solicitada. Recibirás una notificación cuando el negocio la confirme.`,
         });
         setSelectedSlot(null);
         form.reset();
@@ -232,7 +242,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         console.error('Error creating booking:', error);
         toast({
             title: 'Error',
-            description: 'No se pudo enviar tu solicitud de cita. Por favor, inténtalo de nuevo.',
+            description: `No se pudo enviar tu solicitud de ${isAppointmentMode ? 'cita' : 'reservación'}. Por favor, inténtalo de nuevo.`,
             variant: 'destructive',
         });
       } finally {
@@ -240,6 +250,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
       }
   }
 
+  const bookingPolicy = isAppointmentMode ? calendarSettings.paymentPolicy : calendarSettings.reservationPolicy;
 
   return (
     <>
@@ -280,20 +291,20 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         <Sheet open={!!selectedSlot} onOpenChange={(isOpen) => !isOpen && setSelectedSlot(null)}>
             <SheetContent className="w-full max-w-lg overflow-y-auto">
                  <SheetHeader className="mb-6">
-                    <SheetTitle className="text-2xl font-headline">Confirmar Cita</SheetTitle>
+                    <SheetTitle className="text-2xl font-headline">Confirmar {isAppointmentMode ? 'Cita' : 'Reservación'}</SheetTitle>
                     <SheetDescription>
-                        Estás a punto de solicitar una cita para el <span className="font-bold text-primary">{date ? format(date, "d 'de' MMMM", { locale: es }) : ''}</span> a las <span className="font-bold text-primary">{selectedSlot}</span>.
+                        Estás a punto de solicitar un espacio para el <span className="font-bold text-primary">{date ? format(date, "d 'de' MMMM", { locale: es }) : ''}</span> a las <span className="font-bold text-primary">{selectedSlot}</span>.
                     </SheetDescription>
                  </SheetHeader>
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
-                        {calendarSettings.paymentPolicy && (
+                        {bookingPolicy && (
                           <Alert>
                             <Info className="h-4 w-4" />
-                            <AlertTitle>Política de Pago</AlertTitle>
+                            <AlertTitle>Política de {isAppointmentMode ? 'Cita y Pago' : 'Reservas'}</AlertTitle>
                             <AlertDescription>
-                              {calendarSettings.paymentPolicy}
+                              {bookingPolicy}
                             </AlertDescription>
                           </Alert>
                         )}
@@ -340,7 +351,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                             <FormItem>
                                 <FormLabel>Teléfono</FormLabel>
                                 <FormControl><Input type="tel" placeholder="Tu número de teléfono" {...field} /></FormControl>
-                                <FormDescription>Es importante para confirmar tu cita.</FormDescription>
+                                <FormDescription>Es importante para confirmar tu {isAppointmentMode ? 'cita' : 'reservación'}.</FormDescription>
                                 <FormMessage />
                             </FormItem>
                         )}/>
@@ -354,7 +365,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                         <FormField control={form.control} name="notes" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Notas para el negocio (Opcional)</FormLabel>
-                                <FormControl><Textarea placeholder="Ej. 'Soy alérgico a...', 'Necesito una consulta sobre...'" {...field} /></FormControl>
+                                <FormControl><Textarea placeholder={isAppointmentMode ? "Ej. 'Soy alérgico a...', 'Necesito una consulta sobre...'" : "Ej. 'Mesa para 4 personas', 'Celebración de cumpleaños'"} {...field} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}/>
@@ -362,7 +373,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                             <Button type="button" variant="outline" onClick={() => setSelectedSlot(null)}>Cancelar</Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                Solicitar Cita
+                                Solicitar {isAppointmentMode ? 'Cita' : 'Reservación'}
                             </Button>
                         </SheetFooter>
                     </form>
