@@ -1,44 +1,56 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Reglas para la colección 'users'
-    // Los usuarios pueden leer su propio perfil y los administradores pueden leer cualquier perfil.
-    // Solo los usuarios pueden crear su propio perfil.
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId || (request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow update: if request.auth != null && request.auth.uid == userId;
+      // Cualquiera puede leer perfiles de usuario
+      allow read: if true;
+      // Solo el usuario autenticado puede escribir en su propio perfil
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para la colección 'businesses'
-    // Cualquiera puede leer (get, list) los negocios.
-    // Solo el propietario o un admin pueden crear, actualizar o eliminar.
+    // Reglas para la colección 'businesses' y sus subcolecciones
     match /businesses/{businessId} {
-      allow get, list: if true;
+      // Cualquiera puede leer la información de un negocio
+      allow read: if true;
+      // Solo el propietario del negocio puede actualizarlo
+      allow update: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      // Solo un usuario autenticado puede crear un negocio (el ownerId se valida en la lógica de la app)
       allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
-      
-      // Reglas para subcolecciones de negocios
-      // Cualquiera puede leerlas, solo el propietario/admin puede escribir.
-      match /{subcollection}/{docId} {
+
+      // Reglas para subcolecciones (aplican cuando se accede directamente a través del negocio)
+      match /jobs/{jobId} {
         allow read: if true;
-        allow write: if request.auth != null && (get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
+        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+      match /coupons/{couponId} {
+        allow read: if true;
+        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+      match /events/{eventId} {
+        allow read: if true;
+        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+       match /reviewTags/{tagId} {
+        allow read: if true;
+        allow create, delete: if request.auth != null;
       }
     }
 
-    // Reglas para `collectionGroup`
-    // Permiten que las páginas de la comunidad (Empleos, Cupones, Eventos)
-    // consulten todas las publicaciones activas sin necesidad de estar autenticado.
+    // REGLAS PARA COLLECTION GROUP QUERIES - ¡ESTA ES LA CORRECCIÓN!
+    // Permite que las páginas de comunidad (/comunidad/*) puedan listar todos los
+    // documentos de las subcolecciones de todos los negocios.
     match /{path=**}/jobs/{jobId} {
-      allow get, list: if true;
+      allow list: if true;
     }
-    match /{path=**}/coupons/{couponId} {
-      allow get, list: if true;
+     match /{path=**}/coupons/{couponId} {
+      allow list: if true;
     }
-    match /{path=**}/events/{eventId} {
-      allow get, list: if true;
+     match /{path=**}/events/{eventId} {
+      allow list: if true;
     }
   }
 }
