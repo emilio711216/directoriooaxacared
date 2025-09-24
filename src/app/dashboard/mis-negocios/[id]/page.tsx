@@ -29,6 +29,8 @@ import {
   PlayCircle,
   AlertTriangle,
   BookMarked,
+  CheckCircle,
+  XCircle,
 } from 'lucide-react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -343,7 +345,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
     const businessId = params.id as string;
 
     if (items.length === 0) {
-        return <p className="text-muted-foreground text-center py-4">No has publicado ningún {type} todavía.</p>;
+        return <p className="text-muted-foreground text-center py-4">No hay {type === 'cita' ? 'citas' : 'publicaciones'} por el momento.</p>;
     }
 
     const statusLabels: { [key: string]: string } = {
@@ -399,18 +401,41 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         <div className="space-y-3">
             {items.map(item => (
                 <Card key={item.id} className="p-4">
-                    <div className="flex justify-between items-start">
-                        <div>
+                    <div className="flex justify-between items-start gap-4">
+                        <div className="flex-grow">
                             <h4 className="font-semibold">{getItemTitle(item)}</h4>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
                                 <span className={`h-2 w-2 rounded-full ${statusColors[item.status] || 'bg-gray-400'}`}></span>
                                 <span className="capitalize">{statusLabels[item.status] || item.status}</span>
-                                &bull;
+                                <span>&bull;</span>
                                 <span>{getItemDate(item)}</span>
                             </div>
                             {type === 'cita' && <p className="text-sm text-muted-foreground">Tel: {item.clientPhone}</p>}
                         </div>
-                        <div className="flex gap-1 sm:gap-2">
+                        <div className="flex flex-col sm:flex-row gap-1 sm:gap-2 flex-shrink-0">
+                            {type === 'cita' && item.status === 'pending' && (
+                                <div className="flex gap-1">
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'confirmed')} disabled={isPending}>
+                                                    <CheckCircle className="h-5 w-5 text-green-600" />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent><p>Confirmar Cita</p></TooltipContent>
+                                        </Tooltip>
+                                         <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'cancelled')} disabled={isPending}>
+                                                    <XCircle className="h-5 w-5 text-red-600" />
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent><p>Cancelar Cita</p></TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </div>
+                            )}
+
                              <TooltipProvider>
                                 {type !== 'cita' && (
                                 <Tooltip>
