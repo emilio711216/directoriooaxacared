@@ -63,22 +63,20 @@ async function getBusiness(id: string) {
     const data = docSnap.data();
     const businessId = docSnap.id;
 
-    const plan = PLANES[(data.planId as PlanId) || 'gratis'];
-
     // Fetch jobs
-    const jobs = plan.features.maxEmpleos > 0 ? 
-      (await getDocs(query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc')))).docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })) 
-      : [];
+    const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
+    const jobsSnapshot = await getDocs(jobsQuery);
+    const jobs = jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
     // Fetch coupons
-    const coupons = plan.features.maxCupones > 0 ?
-      (await getDocs(query(collection(db, `businesses/${businessId}/coupons`), where('status', '==', 'active'), where('expiresAt', '>', Timestamp.now()), orderBy('expiresAt', 'asc')))).docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }))
-      : [];
+    const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), where('status', '==', 'active'), where('expiresAt', '>', Timestamp.now()), orderBy('expiresAt', 'asc'));
+    const couponsSnapshot = await getDocs(couponsQuery);
+    const coupons = couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
     // Fetch events
-    const events = plan.features.maxEventos > 0 ?
-      (await getDocs(query(collection(db, `businesses/${businessId}/events`), where('status', '==', 'active'), where('startDate', '>', Timestamp.now()), orderBy('startDate', 'asc')))).docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }))
-      : [];
+    const eventsQuery = query(collection(db, `businesses/${businessId}/events`), where('status', '==', 'active'), where('startDate', '>', Timestamp.now()), orderBy('startDate', 'asc'));
+    const eventsSnapshot = await getDocs(eventsQuery);
+    const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
     const mockRating = (data.businessName?.length % 4) + 1.5;
 

@@ -60,6 +60,8 @@ export default function Header() {
 
   const comunidadOptions = [
       {label: 'Empleos', href: '/comunidad/empleos'},
+      {label: 'Cupones', href: '/comunidad/cupones'},
+      {label: 'Eventos', href: '/comunidad/eventos'},
   ].sort((a,b) => a.label.localeCompare(b.label));
 
   const sabiasQueOptions = ['Programas Sociales', 'Escuelas', 'Otros'].sort();

@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import Logo from './logo';
 
@@ -45,18 +46,18 @@ export default function Footer() {
             </h3>
             <ul className="mt-4 space-y-2">
               <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Unete
+                <Link href="/comunidad/empleos" className="text-sm text-muted-foreground hover:text-primary">
+                  Empleos
                 </Link>
               </li>
               <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Oportunidades
+                <Link href="/comunidad/cupones" className="text-sm text-muted-foreground hover:text-primary">
+                  Cupones
                 </Link>
               </li>
                <li>
-                <Link href="#" className="text-sm text-muted-foreground hover:text-primary">
-                  Empleos
+                <Link href="/comunidad/eventos" className="text-sm text-muted-foreground hover:text-primary">
+                  Eventos
                 </Link>
               </li>
                <li>
