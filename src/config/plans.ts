@@ -119,9 +119,9 @@ export const PLANES: Record<PlanId, PlanDef> = {
     features: {
       categoriasPermitidas: 4,
       maxSubcategorias: 4,
-      maxEventos: 4,
-      maxCupones: 4,
-      maxVacantes: 4,
+      maxEventos: 2,
+      maxCupones: 2,
+      maxVacantes: 2,
       accesoRedesSociales: true,
       apareceEnBuscador: true,
       calendario: true,
