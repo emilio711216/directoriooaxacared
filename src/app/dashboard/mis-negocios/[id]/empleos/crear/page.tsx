@@ -35,7 +35,6 @@ import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 
-
 const jobTypeLabels: Record<JobFormData['jobType'], string> = {
     'full-time': 'Tiempo Completo',
     'part-time': 'Medio Tiempo',
@@ -307,9 +306,9 @@ function CreateJobPage() {
                 const planId = businessSnap.data().planId as PlanId || 'gratis';
                 const plan = PLANES[planId];
                 setPlanName(plan.nombre);
-                const maxVacantes = plan.features.maxVacantes;
+                const maxJobs = plan.features.maxEmpleos;
 
-                if (maxVacantes === 0) {
+                if (maxJobs === 0) {
                     setPostsLeft(0);
                     setVerificationState('denied');
                     return;
@@ -326,11 +325,11 @@ function CreateJobPage() {
                 const querySnapshot = await getDocs(jobsQuery);
                 const recentPostsCount = querySnapshot.size;
                 
-                if (recentPostsCount >= maxVacantes) {
+                if (recentPostsCount >= maxJobs) {
                      setPostsLeft(0);
                      setVerificationState('denied');
                 } else {
-                     setPostsLeft(maxVacantes - recentPostsCount);
+                     setPostsLeft(maxJobs - recentPostsCount);
                      setVerificationState('allowed');
                 }
 

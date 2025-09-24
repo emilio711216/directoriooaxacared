@@ -3,90 +3,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isBusinessOwner(businessId) {
-      return isSignedIn() &&
-        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-    }
-
-    // Helpers de validación mínimas (ajusta a tu esquema real)
-    function hasString(field) {
-      return request.resource.data[field] is string && request.resource.data[field].size() > 0;
-    }
-    function hasNumber(field) {
-      return request.resource.data[field] is number;
-    }
-
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if isSignedIn() && request.auth.uid == userId;
-    }
-
+    // Reglas para la colección 'businesses'
     match /businesses/{businessId} {
+      // Permitir la lectura pública de los datos del negocio
       allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if isBusinessOwner(businessId);
+      // Solo el propietario puede crear, actualizar o eliminar
+      allow write: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
 
-      // ------------------ EVENTS ------------------
-      match /events/{eventId} {
+      // Reglas para las subcolecciones de un negocio
+      match /{subcollection}/{docId} {
+        // La lectura de subcolecciones es pública (empleos, cupones, eventos)
         allow read: if true;
-
-        // Crear evento: solo dueño + campos mínimos
-        allow create: if isBusinessOwner(businessId)
-          && hasString('title')
-          && hasString('status') // p.ej. 'draft'|'published'
-          && request.resource.data.businessId == businessId;
-
-        // Actualizar/eliminar: solo dueño.
-        // Evitar que cambie businessId u ownerId (si lo guardas en el doc)
-        allow update, delete: if isBusinessOwner(businessId)
-          && (!('businessId' in request.resource.data) || request.resource.data.businessId == resource.data.businessId)
-          && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId);
+        // Solo el propietario del negocio puede escribir en las subcolecciones
+        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
       }
+    }
 
-      // ------------------ COUPONS ------------------
-      match /coupons/{couponId} {
-        allow read: if true;
-
-        allow create: if isBusinessOwner(businessId)
-          && hasString('title')
-          && hasString('code')
-          && hasNumber('discount') // por ejemplo %
-          && request.resource.data.businessId == businessId;
-
-        allow update, delete: if isBusinessOwner(businessId)
-          && (!('businessId' in request.resource.data) || request.resource.data.businessId == resource.data.businessId)
-          && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId);
-      }
-
-      // ------------------ JOBS ------------------
-      match /jobs/{jobId} {
-        allow read: if true;
-
-        // Crear empleo: solo dueño + validaciones mínimas
-        allow create: if isBusinessOwner(businessId)
-          && hasString('title')
-          && hasString('description')
-          && hasString('status') // p.ej. 'draft'|'open'|'closed'
-          && request.resource.data.businessId == businessId;
-
-        // Actualizar/eliminar empleo: solo dueño, sin cambiar autoría
-        allow update, delete: if isBusinessOwner(businessId)
-          && (!('businessId' in request.resource.data) || request.resource.data.businessId == resource.data.businessId)
-          && (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId);
-      }
-
-      // ------------------ REVIEW TAGS ------------------
-      match /reviewTags/{tagId} {
-        // Lectura pública y escritura por cualquier autenticado (votos/opiniones)
-        allow read: if true;
-        allow create, update: if isSignedIn();
-        // Opcional: evitar borrar (o permitir solo admin si implementas custom claims)
-        allow delete: if false;
-      }
+    // Reglas para la colección 'users'
+    match /users/{userId} {
+      // Cualquiera puede leer perfiles de usuario (si es necesario para la UI)
+      allow read: if true;
+      // Un usuario solo puede crear o modificar su propio perfil
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
