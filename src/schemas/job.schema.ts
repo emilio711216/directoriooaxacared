@@ -63,10 +63,19 @@ export const jobSchema = z.object({
   // --- Metadatos ---
   status: z.enum(['draft', 'active', 'closed']).default('active'),
   tags: z.array(z.string()).optional(),
-}).refine(data => !!data.applyUrl || !!data.applyEmail || !!data.contactInfo, {
-  message: 'Debes proporcionar al menos un método de postulación (URL, Email o Instrucciones de Contacto).',
-  path: ['contactInfo'], 
+}).refine(data => {
+    // This refine checks if at least one of the application methods is provided.
+    // It is truthy if any of the fields have a value.
+    return !!data.applyUrl || !!data.applyEmail || !!data.contactInfo;
+}, {
+    // If the check fails, this message is returned.
+    message: 'Debes proporcionar al menos un método de postulación (URL, Email o Instrucciones de Contacto).',
+    // The path indicates which field the error message should be attached to.
+    // Attaching it to 'contactInfo' is a common practice for a multi-field validation error.
+    path: ['contactInfo'], 
 });
 
 
 export type JobFormData = z.infer<typeof jobSchema>;
+
+    
