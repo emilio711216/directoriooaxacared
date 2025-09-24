@@ -16,7 +16,7 @@ export const couponSchema = z.object({
   discountType: z.enum(['percentage', 'fixed', 'other', 'free-shipping'], { 
     required_error: 'Debes seleccionar un tipo de descuento.' 
   }),
-  discountValue: z.string().min(1, 'Debes especificar el valor del descuento (ej. 20, 50, "2x1").'),
+  discountValue: z.string().optional(),
   conditions: z.string().max(500, 'Las condiciones son demasiado largas.').optional().describe('Ej. Mínimo de compra, productos aplicables...'),
   usageLimit: z.coerce.number().min(0, 'El límite de usos no puede ser negativo.').optional(),
 
@@ -28,6 +28,14 @@ export const couponSchema = z.object({
   // --- Extras ---
   tags: z.array(z.string()).optional(),
   restrictions: z.string().max(500, 'Las restricciones son demasiado largas.').optional().describe('Ej. No acumulable con otras promociones'),
+}).superRefine((data, ctx) => {
+    if (data.discountType !== 'free-shipping' && (!data.discountValue || data.discountValue.trim() === '')) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['discountValue'],
+            message: 'El valor del descuento es obligatorio para este tipo de promoción.',
+        });
+    }
 });
 
 export type CouponFormData = z.infer<typeof couponSchema>;
