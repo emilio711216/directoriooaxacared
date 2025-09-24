@@ -1,7 +1,8 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -30,18 +31,76 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { Loader2, AlertTriangle, PlusCircle, Trash2, Calendar as CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
-const jobTypeLabels: Record<JobFormData['jobType'], string> = {
-    'full-time': 'Tiempo Completo',
-    'part-time': 'Medio Tiempo',
-    contract: 'Contrato',
-    temporary: 'Temporal',
-    internship: 'Pasantía / Prácticas',
+const jobTypeLabels: Record<Extract<JobFormData, 'jobType'>['jobType'], string> = {
+    'tiempo-completo': 'Tiempo Completo',
+    'medio-tiempo': 'Medio Tiempo',
+    'temporal': 'Temporal',
+    'por-proyecto': 'Por Proyecto',
 };
+const modalityLabels: Record<Extract<JobFormData, 'modality'>['modality'], string> = {
+    'presencial': 'Presencial',
+    'remoto': 'Remoto',
+    'hibrido': 'Híbrido',
+};
+const seniorityLabels: Record<Extract<JobFormData, 'seniority'>['seniority'], string> = {
+    'junior': 'Junior / Principiante',
+    'semi-senior': 'Semi-Senior / Intermedio',
+    'senior': 'Senior / Experto',
+};
+const shiftLabels: Record<Extract<JobFormData, 'shift'>['shift'], string> = {
+    'matutino': 'Matutino',
+    'vespertino': 'Vespertino',
+    'nocturno': 'Nocturno',
+    'mixto': 'Mixto / Rolado',
+}
+const paymentTypeLabels: Record<Extract<JobFormData, 'paymentType'>['paymentType'], string> = {
+    'mensual': 'Mensual',
+    'quincenal': 'Quincenal',
+    'semanal': 'Semanal',
+    'por-hora': 'Por Hora',
+};
+
+function ReplicableInput({ name, control, label, placeholder }: { name: "skills" | "responsibilities"; control: any; label: string; placeholder: string; }) {
+    const { fields, append, remove } = useFieldArray({ control, name });
+
+    return (
+        <div className="space-y-4">
+            <FormLabel>{label}</FormLabel>
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex items-center gap-2">
+                    <FormField
+                        control={control}
+                        name={`${name}.${index}.value`}
+                        render={({ field }) => (
+                            <FormItem className="flex-grow">
+                                <FormControl>
+                                    <Input {...field} placeholder={`${placeholder} #${index + 1}`} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                </div>
+            ))}
+            <Button type="button" variant="outline" size="sm" onClick={() => append({ value: "" })}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Añadir
+            </Button>
+        </div>
+    );
+}
 
 function JobForm() {
     const { toast } = useToast();
@@ -56,12 +115,26 @@ function JobForm() {
         defaultValues: {
             title: '',
             description: '',
+            category: '',
+            status: 'active',
             jobType: undefined,
-            salary: '',
-            requirements: '',
-            benefits: [],
+            modality: undefined,
+            seniority: undefined,
+            shift: undefined,
+            positions: 1,
             location: '',
+            address: '',
+            salary: '',
+            paymentType: undefined,
+            benefits: [],
+            minExperience: '',
+            education: '',
+            skills: [],
+            responsibilities: [],
+            applyUrl: '',
+            applyEmail: '',
             contactInfo: '',
+            tags: [],
         },
     });
 
@@ -72,13 +145,21 @@ function JobForm() {
         }
         setIsSubmitting(true);
         try {
-            await addDoc(collection(db, `businesses/${businessId}/jobs`), {
+            const jobData: any = {
                 ...data,
+                skills: data.skills.map(s => s.value),
+                responsibilities: data.responsibilities.map(r => r.value),
                 businessId: businessId,
                 createdBy: user.uid,
                 createdAt: serverTimestamp(),
-                status: 'active',
-            });
+            }
+
+            if (data.expiresAt) {
+                jobData.expiresAt = Timestamp.fromDate(data.expiresAt);
+            }
+
+            await addDoc(collection(db, `businesses/${businessId}/jobs`), jobData);
+            
             toast({ title: 'Éxito', description: 'La oferta de empleo ha sido publicada.' });
             router.push(`/dashboard/mis-negocios/${businessId}`);
         } catch (error: any) {
@@ -90,182 +171,246 @@ function JobForm() {
     }
 
     return (
-         <Card className="max-w-3xl mx-auto">
+         <Card className="max-w-4xl mx-auto">
             <CardHeader>
                 <CardTitle>Publicar Nueva Oferta de Empleo</CardTitle>
                 <CardDescription>Completa los detalles de la vacante que ofreces.</CardDescription>
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                        <FormField
-                            control={form.control}
-                            name="title"
-                            render={({ field }) => (
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                        
+                        {/* Sección Esenciales */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                           <h3 className="text-lg font-semibold">Información Esencial</h3>
+                            <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem>
-                                <FormLabel>Título de la Vacante</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Ej. Cocinero, Desarrollador Web, Mesero" {...field} />
-                                </FormControl>
-                                <FormMessage />
+                                    <FormLabel>Título de la Vacante</FormLabel>
+                                    <FormControl><Input placeholder="Ej. Cocinero, Desarrollador Web" {...field} /></FormControl>
+                                    <FormMessage />
                                 </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="jobType"
-                            render={({ field }) => (
+                            )}/>
+                             <div className="grid md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="category" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Categoría / Área</FormLabel>
+                                        <FormControl><Input placeholder="Ej. Restaurante, Tecnología, Ventas" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="expiresAt" render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                        <FormLabel>Fecha de Expiración (Opcional)</FormLabel>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <FormControl>
+                                                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                        {field.value ? format(field.value, "PPP") : <span>Elige una fecha</span>}
+                                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                    </Button>
+                                                </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormDescription className="text-xs">La vacante se ocultará después de esta fecha.</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                             </div>
+                            <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem>
-                                <FormLabel>Tipo de Jornada</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Selecciona el tipo de jornada" />
-                                    </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                    {Object.entries(jobTypeLabels).map(([value, label]) => (
-                                        <SelectItem key={value} value={value}>{label}</SelectItem>
-                                    ))}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
+                                    <FormLabel>Descripción del Puesto</FormLabel>
+                                    <FormControl><Textarea placeholder="Describe las responsabilidades y el rol general." className="min-h-[120px]" {...field} /></FormControl>
+                                    <FormMessage />
                                 </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="location"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Ubicación</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Ej. Oaxaca de Juárez, Centro" {...field} />
-                                </FormControl>
-                                <FormDescription>La ciudad o zona donde se realizará el trabajo.</FormDescription>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                            )}/>
+                        </div>
 
-                        <FormField
-                            control={form.control}
-                            name="salary"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Salario (Opcional)</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Ej. $10,000 MXN mensuales, a tratar, por proyecto" {...field} />
-                                </FormControl>
-                                <FormDescription>Puedes especificar el salario o dejarlo como 'a tratar'.</FormDescription>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                        {/* Sección Puesto y Modalidad */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                           <h3 className="text-lg font-semibold">Puesto y Modalidad</h3>
+                           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <FormField control={form.control} name="jobType" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Tipo de Puesto</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                {Object.entries(jobTypeLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="modality" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Modalidad</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                 {Object.entries(modalityLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="seniority" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Seniority</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                 {Object.entries(seniorityLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="shift" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Turno</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                 {Object.entries(shiftLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                 <FormField control={form.control} name="positions" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Número de Vacantes</FormLabel>
+                                        <FormControl><Input type="number" min="1" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                           </div>
+                        </div>
 
-                        <FormField
-                            control={form.control}
-                            name="description"
-                            render={({ field }) => (
+                         {/* Sección Ubicación y Compensación */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                            <h3 className="text-lg font-semibold">Ubicación y Compensación</h3>
+                             <div className="grid md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="location" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Ciudad / Municipio</FormLabel>
+                                        <FormControl><Input placeholder="Ej. Oaxaca de Juárez" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="address" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Dirección (Opcional)</FormLabel>
+                                        <FormControl><Input placeholder="Ej. Colonia Reforma" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="salary" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Salario</FormLabel>
+                                        <FormControl><Input placeholder="Ej. $10,000 - $12,000 MXN" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="paymentType" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Tipo de Pago</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                {Object.entries(paymentTypeLabels).map(([val, lab]) => <SelectItem key={val} value={val}>{lab}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                             </div>
+                             <FormField control={form.control} name="benefits" render={() => (
                                 <FormItem>
-                                <FormLabel>Descripción del Puesto</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Describe las responsabilidades y actividades principales del puesto."
-                                        className="min-h-[120px]"
-                                        {...field}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="requirements"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Requisitos</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Lista la experiencia, habilidades o conocimientos necesarios para aplicar a la vacante."
-                                        className="min-h-[120px]"
-                                        {...field}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="benefits"
-                            render={() => (
-                                <FormItem>
-                                    <div className="mb-4">
-                                        <FormLabel className="text-base">Beneficios</FormLabel>
-                                        <FormDescription>
-                                            Selecciona los beneficios que ofreces. Esto atrae a más candidatos.
-                                        </FormDescription>
-                                    </div>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <FormLabel>Prestaciones y Beneficios</FormLabel>
+                                    <FormDescription>Selecciona los beneficios que ofreces.</FormDescription>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                                         {jobBenefitsOptions.map((item) => (
-                                            <FormField
-                                                key={item.id}
-                                                control={form.control}
-                                                name="benefits"
-                                                render={({ field }) => {
-                                                    return (
-                                                        <FormItem
-                                                            key={item.id}
-                                                            className="flex flex-row items-start space-x-3 space-y-0"
-                                                        >
-                                                            <FormControl>
-                                                                <Checkbox
-                                                                    checked={field.value?.includes(item.id)}
-                                                                    onCheckedChange={(checked) => {
-                                                                        return checked
-                                                                        ? field.onChange([...(field.value || []), item.id])
-                                                                        : field.onChange(
-                                                                            field.value?.filter(
-                                                                                (value) => value !== item.id
-                                                                            )
-                                                                            )
-                                                                    }}
-                                                                />
-                                                            </FormControl>
-                                                            <FormLabel className="font-normal">
-                                                                {item.label}
-                                                            </FormLabel>
-                                                        </FormItem>
-                                                    )
-                                                }}
+                                            <FormField key={item.id} control={form.control} name="benefits"
+                                                render={({ field }) => (
+                                                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                                        <FormControl>
+                                                            <Checkbox
+                                                                checked={field.value?.includes(item.id)}
+                                                                onCheckedChange={(checked) => {
+                                                                    return checked
+                                                                    ? field.onChange([...(field.value || []), item.id])
+                                                                    : field.onChange(field.value?.filter((v) => v !== item.id))
+                                                                }}
+                                                            />
+                                                        </FormControl>
+                                                        <FormLabel className="font-normal">{item.label}</FormLabel>
+                                                    </FormItem>
+                                                )}
                                             />
                                         ))}
                                     </div>
                                     <FormMessage />
                                 </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name="contactInfo"
-                            render={({ field }) => (
+                            )}/>
+                        </div>
+
+                        {/* Sección Requisitos y Responsabilidades */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                           <h3 className="text-lg font-semibold">Requisitos y Responsabilidades</h3>
+                            <div className="grid md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="education" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Escolaridad Mínima</FormLabel>
+                                        <FormControl><Input placeholder="Ej. Licenciatura, Preparatoria terminada" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="minExperience" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Experiencia Mínima (Opcional)</FormLabel>
+                                        <FormControl><Input placeholder="Ej. 2 años en puesto similar" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                            </div>
+                            <div className="grid md:grid-cols-2 gap-x-8 gap-y-6">
+                                <ReplicableInput name="skills" control={form.control} label="Habilidades / Competencias" placeholder="Ej. Proactividad" />
+                                <ReplicableInput name="responsibilities" control={form.control} label="Responsabilidades Clave" placeholder="Ej. Atender a clientes" />
+                            </div>
+                        </div>
+
+                         {/* Sección Postulación */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                             <h3 className="text-lg font-semibold">Información de Postulación</h3>
+                            <FormField control={form.control} name="applyUrl" render={({ field }) => (
                                 <FormItem>
-                                <FormLabel>Información de Contacto</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                        placeholder="Indica cómo deben aplicar los candidatos. Ej. 'Enviar CV a correo@ejemplo.com', 'Llamar al 951-123-4567', 'Presentarse en la dirección con solicitud elaborada'."
-                                        className="min-h-[100px]"
-                                        {...field}
-                                    />
-                                </FormControl>
-                                <FormDescription>Proporciona las instrucciones claras para la postulación.</FormDescription>
-                                <FormMessage />
+                                    <FormLabel>URL para Postularse (Opcional)</FormLabel>
+                                    <FormControl><Input type="url" placeholder="https://tuempresa.com/vacante" {...field} /></FormControl>
+                                    <FormMessage />
                                 </FormItem>
-                            )}
-                        />
-                        <div className="flex justify-end gap-2">
+                            )}/>
+                             <FormField control={form.control} name="applyEmail" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Email de Contacto (Opcional)</FormLabel>
+                                    <FormControl><Input type="email" placeholder="rh@tuempresa.com" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={form.control} name="contactInfo" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Otras Instrucciones de Contacto</FormLabel>
+                                    <FormControl><Textarea placeholder="Ej. 'Llamar al 951-123-4567 de 9am a 5pm' o 'Presentarse con solicitud elaborada en la dirección'." {...field} /></FormControl>
+                                    <FormDescription>Proporciona al menos un método de postulación.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-4">
                             <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -279,7 +424,7 @@ function JobForm() {
     );
 }
 
-// Wrapper para verificar los permisos del plan antes de mostrar el formulario
+// Wrapper to verify the plan before showing the form
 function CreateJobPage() {
     const { user, loading: authLoading } = useAuth();
     const params = useParams();
@@ -288,14 +433,12 @@ function CreateJobPage() {
 
     const [verificationState, setVerificationState] = useState<'loading' | 'allowed' | 'denied'>('loading');
     const [planName, setPlanName] = useState('');
-    const [postsLeft, setPostsLeft] = useState(0);
 
     useEffect(() => {
         if (authLoading || !user || !businessId) return;
 
         async function verifyPlan() {
             try {
-                // 1. Obtener el plan del negocio
                 const businessRef = doc(db, 'businesses', businessId);
                 const businessSnap = await getDoc(businessRef);
                 if (!businessSnap.exists() || businessSnap.data().ownerId !== user.uid) {
@@ -306,15 +449,13 @@ function CreateJobPage() {
                 const planId = businessSnap.data().planId as PlanId || 'gratis';
                 const plan = PLANES[planId];
                 setPlanName(plan.nombre);
-                const maxJobs = plan.features.maxEmpleos;
+                const maxJobs = plan.features.maxVacantes;
 
                 if (maxJobs === 0) {
-                    setPostsLeft(0);
                     setVerificationState('denied');
                     return;
                 }
 
-                // 2. Contar los empleos publicados en los últimos 30 días
                 const thirtyDaysAgo = new Date();
                 thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
                 const jobsQuery = query(
@@ -326,10 +467,8 @@ function CreateJobPage() {
                 const recentPostsCount = querySnapshot.size;
                 
                 if (recentPostsCount >= maxJobs) {
-                     setPostsLeft(0);
                      setVerificationState('denied');
                 } else {
-                     setPostsLeft(maxJobs - recentPostsCount);
                      setVerificationState('allowed');
                 }
 
