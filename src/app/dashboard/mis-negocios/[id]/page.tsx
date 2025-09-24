@@ -24,6 +24,8 @@ import {
   Briefcase,
   Ticket,      
   CalendarPlus, 
+  Trash2,
+  PauseCircle,
 } from 'lucide-react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -39,13 +41,32 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+// Helper to convert Timestamps from Firestore
+const convertTimestamps = (data: any) => {
+  const convertedData: { [key: string]: any } = { ...data };
+  for (const key in convertedData) {
+    if (convertedData[key] instanceof Timestamp) {
+      convertedData[key] = convertedData[key].toDate();
+    }
+  }
+  return convertedData;
+};
 
 
 export default function ManageBusinessPage() {
   const params = useParams();
   const router = useRouter();
   const businessId = params.id as string;
+  
   const [business, setBusiness] = useState<DocumentData | null>(null);
+  const [jobs, setJobs] = useState<DocumentData[]>([]);
+  const [coupons, setCoupons] = useState<DocumentData[]>([]);
+  const [events, setEvents] = useState<DocumentData[]>([]);
+  
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
@@ -54,14 +75,34 @@ export default function ManageBusinessPage() {
   useEffect(() => {
     if (!businessId) return;
 
-    const fetchBusiness = async () => {
+    const fetchBusinessData = async () => {
       try {
-        const docRef = doc(db, 'businesses', businessId);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) setBusiness({ id: docSnap.id, ...docSnap.data() });
-        else setError(true);
+        const businessRef = doc(db, 'businesses', businessId);
+        const businessSnap = await getDoc(businessRef);
+        
+        if (businessSnap.exists()) {
+            setBusiness({ id: businessSnap.id, ...businessSnap.data() });
+
+            // Fetch subcollections
+            const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
+            const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
+            const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
+
+            const [jobsSnapshot, couponsSnapshot, eventsSnapshot] = await Promise.all([
+                getDocs(jobsQuery),
+                getDocs(couponsQuery),
+                getDocs(eventsQuery),
+            ]);
+
+            setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+            setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+            setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+
+        } else {
+            setError(true);
+        }
       } catch (err) {
-        console.error("Error fetching business document:", err);
+        console.error("Error fetching business data:", err);
         setError(true);
       } finally {
         setLoading(false);
@@ -76,10 +117,9 @@ export default function ManageBusinessPage() {
         } catch(e) { console.error(e); } finally { setLoadingTags(false); }
     }
 
-    fetchBusiness();
+    fetchBusinessData();
     fetchTags();
   }, [businessId]);
-
 
   if (loading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   if (error) notFound();
@@ -95,6 +135,12 @@ export default function ManageBusinessPage() {
       { label: 'Crear Cupón', icon: Ticket, href: `/dashboard/mis-negocios/${business.id}/cupones/crear`, disabled: plan.features.maxCupones === 0, tooltip: plan.features.maxCupones === 0 ? 'Ofrece descuentos. Mejora tu plan para habilitar.' : 'Crea un nuevo cupón de descuento.' },
       { label: 'Crear Evento', icon: CalendarPlus, href: `/dashboard/mis-negocios/${business.id}/eventos/crear`, disabled: plan.features.maxEventos === 0, tooltip: plan.features.maxEventos === 0 ? 'Promociona eventos. Mejora tu plan para habilitar.' : 'Crea un nuevo evento o promoción.' },
   ]
+  
+  const managementTabs = [
+      { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" /> },
+      { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" /> },
+      { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" /> },
+  ];
 
   return (
     <div className="grid gap-6">
@@ -118,6 +164,24 @@ export default function ManageBusinessPage() {
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+            <Card>
+                <CardHeader><CardTitle>Publicaciones</CardTitle></CardHeader>
+                <CardContent>
+                    <Tabs defaultValue="Empleos">
+                        <TabsList>
+                            {managementTabs.map(tab => (
+                                <TabsTrigger key={tab.name} value={tab.name}>{tab.name} <Badge className="ml-2">{tab.count}</Badge></TabsTrigger>
+                            ))}
+                        </TabsList>
+                        {managementTabs.map(tab => (
+                             <TabsContent key={tab.name} value={tab.name} className="mt-4">
+                                {tab.content}
+                            </TabsContent>
+                        ))}
+                    </Tabs>
+                </CardContent>
+            </Card>
+
              <Card>
                 <CardHeader>
                 <CardTitle className="flex items-center gap-2"><BarChart /><span>Estadísticas</span></CardTitle>
@@ -148,7 +212,7 @@ export default function ManageBusinessPage() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {REVIEW_TAG_OPTIONS.map(tag => {
+                    {Object.entries(tagCounts).length > 0 ? REVIEW_TAG_OPTIONS.map(tag => {
                         const count = tagCounts[tag.id] || 0;
                         if (count === 0) return null;
                         return (
@@ -157,7 +221,7 @@ export default function ManageBusinessPage() {
                             <div className="flex flex-col"><span className="font-semibold">{tag.label}</span><span className="text-sm text-muted-foreground">{count} {count === 1 ? 'voto' : 'votos'}</span></div>
                         </div>
                         )
-                    })}
+                    }) : <p className="col-span-full text-muted-foreground text-center py-4">Aún no hay opiniones de la comunidad.</p>}
                     </div>
                 )}
                 </CardContent>
@@ -191,3 +255,48 @@ export default function ManageBusinessPage() {
     </div>
   );
 }
+
+// Component to render the list of items for management
+function ManagementList({ items, type }: { items: DocumentData[], type: 'empleo' | 'cupon' | 'evento' }) {
+    if (items.length === 0) {
+        return <p className="text-muted-foreground text-center py-4">No has publicado ningún {type} todavía.</p>;
+    }
+
+    const statusColors: { [key: string]: string } = {
+        active: 'bg-green-500',
+        draft: 'bg-yellow-500',
+        expired: 'bg-gray-500',
+        cancelled: 'bg-red-500',
+        closed: 'bg-red-500'
+    };
+
+    return (
+        <div className="space-y-3">
+            {items.map(item => (
+                <Card key={item.id} className="p-4">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <h4 className="font-semibold">{item.title}</h4>
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <span className={`h-2 w-2 rounded-full ${statusColors[item.status] || 'bg-gray-400'}`}></span>
+                                <span className="capitalize">{item.status}</span>
+                                &bull;
+                                <span>Creado: {item.createdAt ? format(item.createdAt, "d MMM yyyy", { locale: es }) : 'N/A'}</span>
+                                {item.expiresAt && <span>&bull; Expira: {format(item.expiresAt, "d MMM yyyy", { locale: es })}</span>}
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                             <TooltipProvider>
+                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Editar</p></TooltipContent></Tooltip>
+                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon"><PauseCircle className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Pausar</p></TooltipContent></Tooltip>
+                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Eliminar</p></TooltipContent></Tooltip>
+                            </TooltipProvider>
+                        </div>
+                    </div>
+                </Card>
+            ))}
+        </div>
+    );
+}
+
+    
