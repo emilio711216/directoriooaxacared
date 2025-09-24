@@ -67,6 +67,7 @@ export const municipalities: Municipality[] = [
   { id: "santa_maria_teopoxco", name: "Santa María Teopoxco", regionId: "canada" },
   { id: "santa_maria_texcatitlan", name: "Santa María Texcatitlán", regionId: "canada" },
   { id: "santa_maria_tlalixtac", name: "Santa María Tlalixtac", regionId: "canada" },
+  { id: "santiago_nacaltepec", name: "Santiago Nacaltepec", regionId: "canada" },
   { id: "santiago_texcalcingo", name: "Santiago Texcalcingo", regionId: "canada" },
   { id: "santos_reyes_papalo", name: "Santos Reyes Pápalo", regionId: "canada" },
   { id: "teotitlan_de_flores_magon", name: "Teotitlán de Flores Magón", regionId: "canada" },
@@ -258,7 +259,6 @@ export const municipalities: Municipality[] = [
   { id: "santiago_huauclilla", name: "Santiago Huauclilla", regionId: "mixteca" },
   { id: "santiago_juxtlahuaca", name: "Santiago Juxtlahuaca", regionId: "mixteca" },
   { id: "santiago_miltepec", name: "Santiago Miltepec", regionId: "mixteca" },
-  { id: "santiago_nacaltepec", name: "Santiago Nacaltepec", regionId: "mixteca" },
   { id: "santiago_nejapilla", name: "Santiago Nejapilla", regionId: "mixteca" },
   { id: "santiago_nundiche", name: "Santiago Nundiche", regionId: "mixteca" },
   { id: "santiago_nuyoo", name: "Santiago Nuyoó", regionId: "mixteca" },
@@ -560,3 +560,7 @@ export const businesses: Business[] = [];
 
 
 
+
+
+
+    
