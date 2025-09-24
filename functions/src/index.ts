@@ -8,8 +8,8 @@
  */
 
 import {setGlobalOptions} from "firebase-functions";
-import {onRequest} from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 
 // Start writing functions
 // https://firebase.google.com/docs/functions/typescript
@@ -26,7 +26,30 @@ import * as logger from "firebase-functions/logger";
 // this will be the maximum concurrent request count.
 setGlobalOptions({ maxInstances: 10 });
 
-// export const helloWorld = onRequest((request, response) => {
-//   logger.info("Hello logs!", {structuredData: true});
-//   response.send("Hello from Firebase!");
-// });
+/**
+ * Listens for new documents in any 'bookings' subcollection and logs a message.
+ * This is the foundation for a notification system.
+ */
+export const onNewBooking = onDocumentCreated('businesses/{businessId}/bookings/{bookingId}', (event) => {
+    const snapshot = event.data;
+    if (!snapshot) {
+        logger.log("No data associated with the event");
+        return;
+    }
+    const data = snapshot.data();
+    const businessId = event.params.businessId;
+    const clientName = data.clientName || 'Cliente anónimo';
+    const bookingDate = data.bookingDate.toDate().toLocaleString('es-MX');
+
+    logger.info(`¡Nueva solicitud de reserva/cita!`);
+    logger.info(`- Para el negocio: ${businessId}`);
+    logger.info(`- Cliente: ${clientName}`);
+    logger.info(`- Fecha solicitada: ${bookingDate}`);
+
+    // TODO: Aquí iría la lógica para enviar una notificación real.
+    // Por ejemplo, enviar un correo electrónico al dueño del negocio.
+    // const businessOwnerEmail = await getBusinessOwnerEmail(data.businessOwnerId);
+    // await sendEmail(businessOwnerEmail, 'Nueva solicitud de reserva', `...`);
+
+    return;
+});
