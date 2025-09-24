@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
   Card,
@@ -26,6 +26,8 @@ import {
   CalendarPlus, 
   Trash2,
   PauseCircle,
+  PlayCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -41,9 +43,22 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useToast } from '@/hooks/use-toast';
+
 
 // Helper to convert Timestamps from Firestore
 const convertTimestamps = (data: any) => {
@@ -61,6 +76,7 @@ export default function ManageBusinessPage() {
   const params = useParams();
   const router = useRouter();
   const businessId = params.id as string;
+  const { toast } = useToast();
   
   const [business, setBusiness] = useState<DocumentData | null>(null);
   const [jobs, setJobs] = useState<DocumentData[]>([]);
@@ -71,43 +87,44 @@ export default function ManageBusinessPage() {
   const [error, setError] = useState(false);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [loadingTags, setLoadingTags] = useState(true);
+  const [isPending, startTransition] = useTransition();
+
+  const fetchBusinessData = async () => {
+    try {
+      const businessRef = doc(db, 'businesses', businessId);
+      const businessSnap = await getDoc(businessRef);
+      
+      if (businessSnap.exists()) {
+          setBusiness({ id: businessSnap.id, ...businessSnap.data() });
+
+          // Fetch subcollections
+          const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
+          const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
+          const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
+
+          const [jobsSnapshot, couponsSnapshot, eventsSnapshot] = await Promise.all([
+              getDocs(jobsQuery),
+              getDocs(couponsQuery),
+              getDocs(eventsQuery),
+          ]);
+
+          setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+          setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+          setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+
+      } else {
+          setError(true);
+      }
+    } catch (err) {
+      console.error("Error fetching business data:", err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!businessId) return;
-
-    const fetchBusinessData = async () => {
-      try {
-        const businessRef = doc(db, 'businesses', businessId);
-        const businessSnap = await getDoc(businessRef);
-        
-        if (businessSnap.exists()) {
-            setBusiness({ id: businessSnap.id, ...businessSnap.data() });
-
-            // Fetch subcollections
-            const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
-            const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
-            const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
-
-            const [jobsSnapshot, couponsSnapshot, eventsSnapshot] = await Promise.all([
-                getDocs(jobsQuery),
-                getDocs(couponsQuery),
-                getDocs(eventsQuery),
-            ]);
-
-            setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-            setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-            setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-
-        } else {
-            setError(true);
-        }
-      } catch (err) {
-        console.error("Error fetching business data:", err);
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
     
     const fetchTags = async () => {
         setLoadingTags(true);
@@ -120,6 +137,53 @@ export default function ManageBusinessPage() {
     fetchBusinessData();
     fetchTags();
   }, [businessId]);
+
+  const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
+    startTransition(async () => {
+        try {
+            const itemRef = doc(db, `businesses/${businessId}/${collectionName}`, itemId);
+            await updateDoc(itemRef, { status: newStatus });
+
+            // Actualizar el estado local para reflejar el cambio
+            const updater = (setter: React.Dispatch<React.SetStateAction<any[]>>) => {
+                setter(prevItems => prevItems.map(item => item.id === itemId ? { ...item, status: newStatus } : item));
+            };
+
+            if (collectionName === 'jobs') updater(setJobs);
+            if (collectionName === 'coupons') updater(setCoupons);
+            if (collectionName === 'events') updater(setEvents);
+
+            toast({ title: '¡Éxito!', description: `El estado de la publicación ha sido actualizado a "${newStatus}".` });
+        } catch (error) {
+            console.error('Error updating status:', error);
+            toast({ title: 'Error', description: 'No se pudo actualizar el estado.', variant: 'destructive' });
+        }
+    });
+  };
+
+  const handleDeleteItem = (collectionName: string, itemId: string) => {
+    startTransition(async () => {
+        try {
+            const itemRef = doc(db, `businesses/${businessId}/${collectionName}`, itemId);
+            await deleteDoc(itemRef);
+
+            // Actualizar el estado local para reflejar el cambio
+            const updater = (setter: React.Dispatch<React.SetStateAction<any[]>>) => {
+                setter(prevItems => prevItems.filter(item => item.id !== itemId));
+            };
+
+            if (collectionName === 'jobs') updater(setJobs);
+            if (collectionName === 'coupons') updater(setCoupons);
+            if (collectionName === 'events') updater(setEvents);
+
+            toast({ title: '¡Eliminado!', description: 'La publicación ha sido eliminada correctamente.' });
+        } catch (error) {
+            console.error('Error deleting item:', error);
+            toast({ title: 'Error', description: 'No se pudo eliminar la publicación.', variant: 'destructive' });
+        }
+    });
+  };
+
 
   if (loading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   if (error) notFound();
@@ -137,9 +201,9 @@ export default function ManageBusinessPage() {
   ]
   
   const managementTabs = [
-      { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" /> },
-      { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" /> },
-      { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" /> },
+      { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" collectionName="jobs" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
+      { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" collectionName="coupons" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
+      { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" collectionName="events" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
   ];
 
   return (
@@ -257,14 +321,33 @@ export default function ManageBusinessPage() {
 }
 
 // Component to render the list of items for management
-function ManagementList({ items, type }: { items: DocumentData[], type: 'empleo' | 'cupon' | 'evento' }) {
+type ManagementListProps = {
+  items: DocumentData[];
+  type: 'empleo' | 'cupon' | 'evento';
+  collectionName: string;
+  onUpdateStatus: (collectionName: string, itemId: string, newStatus: string) => void;
+  onDelete: (collectionName: string, itemId: string) => void;
+  isPending: boolean;
+};
+
+function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete, isPending }: ManagementListProps) {
     if (items.length === 0) {
         return <p className="text-muted-foreground text-center py-4">No has publicado ningún {type} todavía.</p>;
     }
 
+    const statusLabels: { [key: string]: string } = {
+        active: 'Activo',
+        draft: 'Borrador',
+        paused: 'Pausado',
+        expired: 'Expirado',
+        cancelled: 'Cancelado',
+        closed: 'Cerrado'
+    };
+    
     const statusColors: { [key: string]: string } = {
         active: 'bg-green-500',
         draft: 'bg-yellow-500',
+        paused: 'bg-gray-500',
         expired: 'bg-gray-500',
         cancelled: 'bg-red-500',
         closed: 'bg-red-500'
@@ -279,17 +362,53 @@ function ManagementList({ items, type }: { items: DocumentData[], type: 'empleo'
                             <h4 className="font-semibold">{item.title}</h4>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <span className={`h-2 w-2 rounded-full ${statusColors[item.status] || 'bg-gray-400'}`}></span>
-                                <span className="capitalize">{item.status}</span>
+                                <span className="capitalize">{statusLabels[item.status] || item.status}</span>
                                 &bull;
                                 <span>Creado: {item.createdAt ? format(item.createdAt, "d MMM yyyy", { locale: es }) : 'N/A'}</span>
                                 {item.expiresAt && <span>&bull; Expira: {format(item.expiresAt, "d MMM yyyy", { locale: es })}</span>}
                             </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-1 sm:gap-2">
                              <TooltipProvider>
-                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Editar</p></TooltipContent></Tooltip>
-                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon"><PauseCircle className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Pausar</p></TooltipContent></Tooltip>
-                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" className="text-destructive"><Trash2 className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Eliminar</p></TooltipContent></Tooltip>
+                                <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" disabled><Edit className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Editar (Próximamente)</p></TooltipContent></Tooltip>
+                                
+                                {item.status === 'active' ? (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'paused')} disabled={isPending}><PauseCircle className="h-4 w-4" /></Button></TooltipTrigger>
+                                        <TooltipContent><p>Pausar</p></TooltipContent>
+                                    </Tooltip>
+                                ) : (
+                                    <Tooltip>
+                                        <TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'active')} disabled={isPending}><PlayCircle className="h-4 w-4" /></Button></TooltipTrigger>
+                                        <TooltipContent><p>Reanudar</p></TooltipContent>
+                                    </Tooltip>
+                                )}
+
+                                <AlertDialog>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                             <AlertDialogTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={isPending}><Trash2 className="h-4 w-4" /></Button>
+                                             </AlertDialogTrigger>
+                                        </TooltipTrigger>
+                                        <TooltipContent><p>Eliminar</p></TooltipContent>
+                                    </Tooltip>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar esta publicación?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Esta acción es permanente y no se puede deshacer. La publicación de "{item.title}" será eliminada para siempre.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => onDelete(collectionName, item.id)} disabled={isPending}>
+                                            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                            Sí, eliminar
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </TooltipProvider>
                         </div>
                     </div>
