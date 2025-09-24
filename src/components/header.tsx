@@ -10,6 +10,7 @@ import {
   ChevronDown,
   LogOut,
   LayoutDashboard,
+  Bell,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,9 +38,10 @@ import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { cn } from '@/lib/utils';
 
 export default function Header() {
-  const { user } = useAuth();
+  const { user, pendingBookingsCount } = useAuth();
   const router = useRouter();
 
   const mainNavLinks = [
@@ -262,6 +264,19 @@ export default function Header() {
               </div>
             </SheetContent>
           </Sheet>
+
+            <Button variant="ghost" size="icon" asChild>
+                <Link href={user ? "/dashboard" : "/acceso"}>
+                    <Bell />
+                    {user && pendingBookingsCount > 0 && (
+                        <span className="absolute top-2 right-2 flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                        </span>
+                    )}
+                    <span className="sr-only">Notificaciones</span>
+                </Link>
+            </Button>
 
           <div className="hidden items-center gap-2 md:flex">
             {user ? (

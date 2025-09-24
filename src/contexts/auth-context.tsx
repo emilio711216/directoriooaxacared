@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collectionGroup, query, where, onSnapshot } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 // Definimos un tipo para el usuario que incluye los roles
@@ -21,6 +21,7 @@ export interface UserProfile extends User {
 type AuthContextType = {
   user: UserProfile | null;
   loading: boolean;
+  pendingBookingsCount: number;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,38 +29,54 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingBookingsCount, setPendingBookingsCount] = useState(0);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
       if (firebaseUser) {
         // Usuario ha iniciado sesión, vamos a buscar su perfil en Firestore
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userRef);
 
-        if (userDoc.exists()) {
-          // El perfil existe, combinamos la info de Auth y Firestore
-          const userData = userDoc.data();
-          setUser({
-            ...firebaseUser,
-            roles: userData.roles || ['user'],
-          });
-        } else {
-          // Perfil no encontrado en Firestore, puede ser un usuario antiguo
-          // o un error. Le asignamos el rol básico.
-          setUser({
-            ...firebaseUser,
-            roles: ['user'],
-          });
-        }
+        const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
+        
+        setUser({ ...firebaseUser, roles });
+
       } else {
         // Usuario ha cerrado sesión
         setUser(null);
+        setPendingBookingsCount(0);
       }
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => unsubscribeAuth();
   }, []);
+  
+  useEffect(() => {
+      if (!user) {
+        setPendingBookingsCount(0);
+        return;
+      }
+      
+      // Escuchar nuevas citas pendientes en tiempo real
+      const bookingsQuery = query(
+          collectionGroup(db, 'bookings'), 
+          where('businessOwnerId', '==', user.uid),
+          where('status', '==', 'pending')
+      );
+
+      const unsubscribeBookings = onSnapshot(bookingsQuery, (snapshot) => {
+          setPendingBookingsCount(snapshot.size);
+      }, (error) => {
+          console.error("Error fetching pending bookings:", error);
+          setPendingBookingsCount(0);
+      });
+
+      return () => unsubscribeBookings();
+
+  }, [user]);
 
   if (loading) {
     return (
@@ -70,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user, loading, pendingBookingsCount }}>
       {children}
     </AuthContext.Provider>
   );

@@ -45,6 +45,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 
 export function DashboardLayout({
@@ -52,7 +53,7 @@ export function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user } = useAuth();
+  const { user, pendingBookingsCount } = useAuth();
   const router = useRouter();
 
   const handleSignOut = async () => {
@@ -96,9 +97,15 @@ export function DashboardLayout({
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Mis Negocios">
-                <Link href="/dashboard/mis-negocios">
+                <Link href="/dashboard/mis-negocios" className="relative">
                   <BookMarked />
                   <span>Mis Negocios</span>
+                   {pendingBookingsCount > 0 && (
+                      <span className="absolute top-1 right-1 flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+                      </span>
+                    )}
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -162,8 +169,14 @@ export function DashboardLayout({
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:justify-end">
           <SidebarTrigger className="sm:hidden" />
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon">
+             <Button variant="ghost" size="icon" className="relative">
               <Bell />
+               {pendingBookingsCount > 0 && (
+                <span className="absolute top-2 right-2 flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                </span>
+               )}
               <span className="sr-only">Notificaciones</span>
             </Button>
             <DropdownMenu>
