@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { eventSchema, type EventFormData } from '@/schemas/event.schema';
+import { eventSchema, type EventFormData, eventCategoryOptions } from '@/schemas/event.schema';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams } from 'next/navigation';
@@ -24,13 +25,14 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
-import { Loader2, AlertTriangle, Calendar as CalendarIcon } from 'lucide-react';
+import { Loader2, AlertTriangle, Calendar as CalendarIcon, Link as LinkIcon, Users, DollarSign, Ticket, Tv, Info, Contact } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function EventForm() {
     const { toast } = useToast();
@@ -45,11 +47,22 @@ function EventForm() {
         defaultValues: {
             title: '',
             description: '',
-            location: '',
+            category: undefined,
+            imageUrl: '',
+            tags: [],
             isOnline: false,
+            location: '',
+            venue: '',
+            cost: '',
             url: '',
+            platform: '',
+            accessRequirements: '',
+            contactName: '',
+            contactDetails: '',
         },
     });
+    
+    const isOnline = form.watch('isOnline');
 
     async function onSubmit(data: EventFormData) {
         if (!user || !businessId) {
@@ -60,6 +73,7 @@ function EventForm() {
         try {
             await addDoc(collection(db, `businesses/${businessId}/events`), {
                 ...data,
+                tags: data.tags?.map(t => t.trim()).filter(t => t) || [],
                 businessId: businessId,
                 createdBy: user.uid,
                 createdAt: serverTimestamp(),
@@ -76,95 +90,215 @@ function EventForm() {
     }
 
     return (
-         <Card className="max-w-3xl mx-auto">
+         <Card className="max-w-4xl mx-auto">
             <CardHeader>
                 <CardTitle>Crear Nuevo Evento</CardTitle>
-                <CardDescription>Promociona un evento, taller o actividad especial.</CardDescription>
+                <CardDescription>Promociona un evento, taller o actividad especial para la comunidad.</CardDescription>
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                        <FormField control={form.control} name="title" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Nombre del Evento</FormLabel>
-                                <FormControl><Input placeholder="Ej. Taller de Arte, Noche de Música en Vivo" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <FormField control={form.control} name="description" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Descripción del Evento</FormLabel>
-                                <FormControl><Textarea placeholder="Describe los detalles del evento, a quién va dirigido, etc." className="min-h-[120px]" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <FormField control={form.control} name="startDate" render={({ field }) => (
-                                <FormItem className="flex flex-col">
-                                    <FormLabel>Fecha de Inicio</FormLabel>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                            <FormControl>
-                                                <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                                    {field.value ? format(field.value, "PPP") : <span>Elige una fecha</span>}
-                                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                </Button>
-                                            </FormControl>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0" align="start">
-                                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                                        </PopoverContent>
-                                    </Popover>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                        
+                        {/* --- Sección de Información General --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                            <h3 className="text-lg font-semibold flex items-center gap-2"><Info /> Información General</h3>
+                            <FormField control={form.control} name="title" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Nombre del Evento</FormLabel>
+                                    <FormControl><Input placeholder="Ej. Taller de Arte, Noche de Música en Vivo" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}/>
-                            <FormField control={form.control} name="endDate" render={({ field }) => (
-                                <FormItem className="flex flex-col">
-                                    <FormLabel>Fecha de Fin (Opcional)</FormLabel>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                            <FormControl>
-                                                <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                                    {field.value ? format(field.value, "PPP") : <span>Elige una fecha</span>}
-                                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                </Button>
-                                            </FormControl>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0" align="start">
-                                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} />
-                                        </PopoverContent>
-                                    </Popover>
-                                    <FormDescription className="text-xs">Si el evento dura varios días.</FormDescription>
+                            <FormField control={form.control} name="description" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Descripción Completa del Evento</FormLabel>
+                                    <FormControl><Textarea placeholder="Describe los detalles, a quién va dirigido, qué pueden esperar los asistentes, etc." className="min-h-[150px]" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="category" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Categoría</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Elige una categoría" /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                {eventCategoryOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="tags" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Etiquetas / Hashtags</FormLabel>
+                                        <FormControl><Input placeholder="Ej. #musica, #familia, #arte" onChange={e => field.onChange(e.target.value.split(',').map(t => t.trim()))} /></FormControl>
+                                        <FormDescription>Separa las etiquetas con comas.</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                            </div>
+                             <FormField control={form.control} name="imageUrl" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Imagen Destacada (URL)</FormLabel>
+                                    <FormControl><Input placeholder="https://ejemplo.com/imagen-del-evento.jpg" {...field} /></FormControl>
+                                    <FormDescription>Pega el enlace a una imagen promocional para tu evento.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )}/>
                         </div>
-                        <FormField control={form.control} name="location" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Ubicación</FormLabel>
-                                <FormControl><Input placeholder="Ej. M. Bravo 214, Centro, Oaxaca" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                         <FormField control={form.control} name="isOnline" render={({ field }) => (
-                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                                <div className="space-y-1 leading-none">
-                                <FormLabel>¿Es un evento en línea?</FormLabel>
-                                <FormDescription>Marca esta casilla si el evento es virtual.</FormDescription>
-                                </div>
-                            </FormItem>
-                         )}/>
-                        <FormField control={form.control} name="url" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>URL del Evento (Opcional)</FormLabel>
-                                <FormControl><Input placeholder="https://ejemplo.com/evento" {...field} /></FormControl>
-                                <FormDescription>Link para registro, compra de boletos o más información.</FormDescription>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
 
-                        <div className="flex justify-end gap-2">
+                         {/* --- Sección de Fecha y Hora --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                            <h3 className="text-lg font-semibold flex items-center gap-2"><CalendarIcon /> Fecha y Hora</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="startDate" render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                        <FormLabel>Fecha de Inicio</FormLabel>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <FormControl>
+                                                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                        {field.value ? format(field.value, "PPP, h:mm a") : <span>Elige una fecha y hora</span>}
+                                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                    </Button>
+                                                </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                                <div className="p-2 border-t"><Input type="time" defaultValue={field.value ? format(field.value, 'HH:mm') : ''} onChange={e => {
+                                                    const date = field.value || new Date();
+                                                    const [hours, minutes] = e.target.value.split(':');
+                                                    date.setHours(parseInt(hours), parseInt(minutes));
+                                                    field.onChange(new Date(date));
+                                                }}/></div>
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="endDate" render={({ field }) => (
+                                     <FormItem className="flex flex-col">
+                                        <FormLabel>Fecha de Fin (Opcional)</FormLabel>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <FormControl>
+                                                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                        {field.value ? format(field.value, "PPP, h:mm a") : <span>Elige una fecha y hora</span>}
+                                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                    </Button>
+                                                </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} />
+                                                <div className="p-2 border-t"><Input type="time" defaultValue={field.value ? format(field.value, 'HH:mm') : ''} onChange={e => {
+                                                    const date = field.value || new Date();
+                                                    const [hours, minutes] = e.target.value.split(':');
+                                                    date.setHours(parseInt(hours), parseInt(minutes));
+                                                    field.onChange(new Date(date));
+                                                }}/></div>
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormDescription className="text-xs">Si el evento dura varios días.</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                            </div>
+                        </div>
+
+                         {/* --- Sección de Ubicación (Presencial / Virtual) --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                            <FormField control={form.control} name="isOnline" render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                    <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                    <FormLabel className="text-lg font-semibold flex items-center gap-2">
+                                        {isOnline ? <><Tv /> Evento Virtual</> : <><Users/> Evento Presencial</>}
+                                    </FormLabel>
+                                </FormItem>
+                             )}/>
+                             <hr />
+                            {isOnline ? (
+                                <div className="space-y-6">
+                                     <FormField control={form.control} name="url" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Enlace de Acceso</FormLabel>
+                                            <FormControl><Input placeholder="https://zoom.us/j/123456789" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <FormField control={form.control} name="platform" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Plataforma</FormLabel>
+                                                <FormControl><Input placeholder="Zoom, Google Meet, YouTube Live" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}/>
+                                         <FormField control={form.control} name="accessRequirements" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Requisitos de Acceso</FormLabel>
+                                                <FormControl><Input placeholder="Registro previo, contraseña, pago..." {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}/>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-6">
+                                     <FormField control={form.control} name="location" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Ubicación / Dirección</FormLabel>
+                                            <FormControl><Input placeholder="Ej. M. Bravo 214, Centro, Oaxaca" {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                         <FormField control={form.control} name="venue" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Lugar Específico</FormLabel>
+                                                <FormControl><Input placeholder="Salón 'La Capilla', Restaurante 'El Sol'" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}/>
+                                        <FormField control={form.control} name="cost" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Costo de Entrada</FormLabel>
+                                                <FormControl><Input placeholder="Ej: $150, Entrada Libre, Cooperación voluntaria" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}/>
+                                        <FormField control={form.control} name="capacity" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Capacidad / Aforo</FormLabel>
+                                                <FormControl><Input type="number" placeholder="100" {...field} /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}/>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                         {/* --- Sección de Contacto --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                            <h3 className="text-lg font-semibold flex items-center gap-2"><Contact/> Información de Contacto (Opcional)</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="contactName" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Nombre de Contacto</FormLabel>
+                                        <FormControl><Input placeholder="Juan Pérez" {...field} /></FormControl>
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="contactDetails" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Teléfono, Correo o WhatsApp</FormLabel>
+                                        <FormControl><Input placeholder="9511234567 o info@evento.com" {...field} /></FormControl>
+                                    </FormItem>
+                                )}/>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-8">
                             <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
                             <Button type="submit" disabled={isSubmitting}>
                                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
