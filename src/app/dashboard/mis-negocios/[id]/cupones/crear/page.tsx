@@ -66,13 +66,20 @@ function CouponForm() {
         }
         setIsSubmitting(true);
         try {
-            await addDoc(collection(db, `businesses/${businessId}/coupons`), {
+            const couponData: any = {
                 ...data,
                 businessId: businessId,
                 createdBy: user.uid,
                 createdAt: serverTimestamp(),
                 status: 'active',
-            });
+            };
+
+            if (data.expiresAt) {
+                couponData.expiresAt = Timestamp.fromDate(data.expiresAt);
+            }
+
+            await addDoc(collection(db, `businesses/${businessId}/coupons`), couponData);
+            
             toast({ title: 'Éxito', description: 'El cupón ha sido publicado.' });
             router.push(`/dashboard/mis-negocios/${businessId}`);
         } catch (error: any) {
