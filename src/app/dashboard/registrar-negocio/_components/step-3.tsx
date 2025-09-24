@@ -23,7 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { X, PlusCircle } from 'lucide-react';
-import { CATEGORY_OPTIONS, getSubcategoryOptions, getSuggestedTagsByCategory } from '@/lib/data/categorias-oax';
+import { CATEGORY_OPTIONS, CATEGORIAS_OAX, getSubcategoryOptions, getSuggestedTagsByCategory } from '@/lib/data/categorias-oax';
 import { PLANES, type PlanId } from '@/config/plans';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { cn } from '@/lib/utils';
@@ -50,6 +50,12 @@ export default function Step3({ goToStep }: { goToStep?: (step: number) => void 
     const suggestedTags = getSuggestedTagsByCategory(slug) || [];
     const next = Array.from(new Set(suggestedTags)).slice(0, maxTags);
     setValue('tags', next, { shouldValidate: true });
+    
+    // Suggest calendar mode
+    const categoryData = CATEGORIAS_OAX.find(c => c.slug === slug);
+    if (categoryData?.recommendedCalendarMode) {
+      setValue('calendarSettings.type', categoryData.recommendedCalendarMode);
+    }
   };
   
   const handleAddTag = () => {

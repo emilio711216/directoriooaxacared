@@ -8,6 +8,7 @@ export type Categoria = {
   icon: string; // Nombre del icono de Lucide
   subcategorias: Subcat[];
   tags: string[]; // etiquetas sugeridas por categoría
+  recommendedCalendarMode?: 'appointments' | 'reservations'; // Modo de calendario sugerido
 };
 
 // Utilidades rápidas
@@ -18,6 +19,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "gastronomia-oaxaquena",
       "nombre": "Gastronomía Oaxaqueña",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Tlayudas", "Mole", "Tamales", "Memelas", "Chapulines", "Quesillo",
         "Chocolate artesanal", "Café de especialidad", "Pan de yema",
@@ -30,6 +32,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "salud-integral",
       "nombre": "Salud Integral",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Medicina general", "Odontología", "Ortodoncia", "Ginecología",
         "Pediatría", "Medicina interna", "Cardiología", "Dermatología",
@@ -44,6 +47,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "turismo",
       "nombre": "Turismo",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Agencias de viajes", "Guías turísticos", "Hoteles", "Cabañas",
         "Hostales", "Casas de huéspedes", "Campamentos", "Tours culturales",
@@ -57,6 +61,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "artesania-productos",
       "nombre": "Artesanía y Productos Locales",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Barro negro", "Alebrijes", "Textiles de telar", "Bordados",
         "Joyería artesanal", "Velas tradicionales", "Mezcal", "Miel",
@@ -68,6 +73,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "servicios-profesionales",
       "nombre": "Servicios Profesionales",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Abogados", "Contadores", "Notarías", "Consultores", "Arquitectos",
         "Ingenieros", "Diseñadores gráficos", "Fotógrafos", "Desarrollo web",
@@ -78,6 +84,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "hogar-reparaciones",
       "nombre": "Hogar y Reparaciones",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Plomería", "Electricidad", "Carpintería", "Aluminio y herrería",
         "Reparación de electrodomésticos", "Reparación de celulares", "Cerrajería",
@@ -88,6 +95,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "comercio",
       "nombre": "Comercio",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Abarrotes", "Misceláneas", "Tiendas de ropa", "Zapaterías", "Ferreterías",
         "Farmacias", "Papelerías", "Mercados", "Supermercados", "Tianguis",
@@ -98,6 +106,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "educacion",
       "nombre": "Educación",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Preescolar", "Primaria", "Secundaria", "Preparatoria", "Universidad",
         "Escuelas técnicas", "Cursos de idiomas", "Cursos de computación",
@@ -108,6 +117,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "deportes",
       "nombre": "Deportes",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Fútbol", "Béisbol", "Softbol", "Voleibol", "Básquetbol", "Natación",
         "Atletismo", "Gimnasios", "Artes marciales", "Boxeo", "Yoga", "Pilates",
@@ -117,6 +127,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "transporte",
       "nombre": "Transporte",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Taxis", "Mototaxis", "Colectivos", "Autobuses", "Renta de autos",
         "Transporte turístico", "Transporte escolar", "Transporte de carga",
@@ -127,6 +138,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "mascotas",
       "nombre": "Mascotas",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Veterinarios", "Clínicas veterinarias", "Farmacia veterinaria",
         "Estética canina", "Hospedaje de mascotas", "Adiestramiento", "Guarderías",
@@ -137,6 +149,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "empleos-oficios",
       "nombre": "Empleos y Oficios",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Albañilería", "Cocina", "Costura", "Carpintería", "Plomería",
         "Electricidad", "Limpieza", "Jardinería", "Chóferes", "Seguridad",
@@ -146,6 +159,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "tecnologia-comunicacion",
       "nombre": "Tecnología y Comunicación",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Tiendas de celulares", "Reparación de celulares", "Cibercafés",
         "Proveedores de internet", "Telefonía", "Televisión por cable",
@@ -155,6 +169,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "construccion-inmuebles",
       "nombre": "Construcción e Inmuebles",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Venta de terrenos", "Venta de casas", "Renta de casas",
         "Renta de departamentos", "Inmobiliarias", "Arquitectura",
@@ -166,6 +181,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "belleza-estilo-vida",
       "nombre": "Belleza y Estilo de Vida",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Estéticas", "Barberías", "Spas", "Tiendas de moda", "Salones de uñas",
         "Maquillistas", "Perfumerías", "Tiendas de cosméticos", "Ropa y accesorios",
@@ -176,6 +192,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "eventos-entretenimiento",
       "nombre": "Eventos y Entretenimiento",
+      "recommendedCalendarMode": "reservations",
       "subcategorias": [
         "Organización de bodas", "XV años", "Fiestas infantiles", "Salones de eventos",
         "Banquetes", "Sonido e iluminación", "DJ", "Grupos musicales", "Decoradores",
@@ -186,6 +203,7 @@ const NEW_CATEGORIAS_DATA = [
     {
       "id": "publicidad-medios",
       "nombre": "Publicidad y Medios",
+      "recommendedCalendarMode": "appointments",
       "subcategorias": [
         "Radio", "Televisión", "Prensa", "Medios digitales",
         "Publicidad en redes sociales", "Publicidad impresa", "Lonas y banners",
@@ -221,6 +239,7 @@ export const CATEGORIAS_OAX: Categoria[] = NEW_CATEGORIAS_DATA.map(cat => ({
     nombre: cat.nombre,
     slug: cat.id,
     icon: ICONS_MAP[cat.id] || 'Store', // Icono por defecto si no se encuentra
+    recommendedCalendarMode: cat.recommendedCalendarMode as 'appointments' | 'reservations' | undefined,
     subcategorias: cat.subcategorias.map(sub => ({
         nombre: sub,
         slug: toSlug(sub)
