@@ -1,15 +1,33 @@
+
 'use client';
 
 import { z } from 'zod';
 
 export const couponSchema = z.object({
-  title: z.string().min(5, 'El título debe tener al menos 5 caracteres.').max(100, 'El título es demasiado largo.'),
-  code: z.string().min(3, 'El código debe tener al menos 3 caracteres.').max(20, 'El código no puede tener más de 20 caracteres.').optional(),
-  description: z.string().min(10, 'La descripción es demasiado corta.').max(500, 'La descripción es demasiado larga.'),
-  discountType: z.enum(['percentage', 'fixed', 'other'], { required_error: 'Debes seleccionar un tipo de descuento.' }),
-  discountValue: z.string().min(1, 'Debes especificar el valor del descuento.'),
+  // --- Esenciales ---
+  title: z.string().min(5, 'El título debe tener al menos 5 caracteres.').max(100, 'El título no puede exceder los 100 caracteres.'),
+  description: z.string().min(10, 'La descripción debe tener al menos 10 caracteres.').max(500, 'La descripción es demasiado larga.'),
+  code: z.string().max(20, 'El código no puede tener más de 20 caracteres.').optional().or(z.literal('')),
+  status: z.enum(['active', 'draft', 'expired']).default('active'),
   expiresAt: z.date().optional(),
-  terms: z.string().max(1000, 'Los términos son demasiado largos.').optional(),
+  imageUrl: z.string().url('Debe ser una URL de imagen válida.').optional().or(z.literal('')),
+
+  // --- Descuento ---
+  discountType: z.enum(['percentage', 'fixed', 'other', 'free-shipping'], { 
+    required_error: 'Debes seleccionar un tipo de descuento.' 
+  }),
+  discountValue: z.string().min(1, 'Debes especificar el valor del descuento (ej. 20, 50, "2x1").'),
+  conditions: z.string().max(500, 'Las condiciones son demasiado largas.').optional().describe('Ej. Mínimo de compra, productos aplicables...'),
+  usageLimit: z.coerce.number().min(0, 'El límite de usos no puede ser negativo.').optional(),
+
+  // --- Ubicación / Alcance ---
+  isOnline: z.boolean().default(false),
+  redeemUrl: z.string().url('Debe ser una URL válida.').optional().or(z.literal('')),
+  location: z.string().optional().describe('Dirección física donde es válido'),
+  
+  // --- Extras ---
+  tags: z.array(z.string()).optional(),
+  restrictions: z.string().max(500, 'Las restricciones son demasiado largas.').optional().describe('Ej. No acumulable con otras promociones'),
 });
 
 export type CouponFormData = z.infer<typeof couponSchema>;

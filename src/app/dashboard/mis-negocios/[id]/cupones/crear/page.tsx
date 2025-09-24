@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,7 +24,7 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
-import { Loader2, AlertTriangle, Calendar as CalendarIcon } from 'lucide-react';
+import { Loader2, AlertTriangle, Calendar as CalendarIcon, Tag, Percent, Ticket, Ship } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import {
@@ -37,6 +38,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 function CouponForm() {
@@ -53,11 +55,19 @@ function CouponForm() {
             title: '',
             description: '',
             code: '',
+            status: 'active',
             discountType: undefined,
             discountValue: '',
-            terms: '',
+            isOnline: false,
+            redeemUrl: '',
+            usageLimit: 0,
+            conditions: '',
+            restrictions: '',
+            tags: [],
         },
     });
+
+    const isOnline = form.watch('isOnline');
 
     async function onSubmit(data: CouponFormData) {
         if (!user || !businessId) {
@@ -68,14 +78,18 @@ function CouponForm() {
         try {
             const couponData: any = {
                 ...data,
+                tags: data.tags?.map(t => t.trim()).filter(t => t) || [],
                 businessId: businessId,
                 createdBy: user.uid,
                 createdAt: serverTimestamp(),
-                status: 'active',
+                usedCount: 0, // Initial value
             };
 
             if (data.expiresAt) {
                 couponData.expiresAt = Timestamp.fromDate(data.expiresAt);
+            }
+             if (data.discountType === 'free-shipping') {
+                couponData.discountValue = 'Envío Gratis';
             }
 
             await addDoc(collection(db, `businesses/${businessId}/coupons`), couponData);
@@ -94,84 +108,156 @@ function CouponForm() {
          <Card className="max-w-3xl mx-auto">
             <CardHeader>
                 <CardTitle>Crear Nuevo Cupón</CardTitle>
-                <CardDescription>Completa los detalles de tu promoción o descuento.</CardDescription>
+                <CardDescription>Completa los detalles de tu promoción o descuento para la comunidad.</CardDescription>
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                        <FormField control={form.control} name="title" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Título del Cupón</FormLabel>
-                                <FormControl><Input placeholder="Ej. 20% de descuento en desayunos" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <FormField control={form.control} name="discountType" render={({ field }) => (
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+
+                        {/* --- Sección Esenciales --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                           <h3 className="text-lg font-semibold">Información Esencial</h3>
+                            <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Tipo de Descuento</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un tipo" /></SelectTrigger></FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="percentage">Porcentaje (%)</SelectItem>
-                                            <SelectItem value="fixed">Monto Fijo ($)</SelectItem>
-                                            <SelectItem value="other">Otro (Ej. 2x1, regalo)</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                                    <FormLabel>Título del Cupón</FormLabel>
+                                    <FormControl><Input placeholder="Ej. 20% de descuento en desayunos" {...field} /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}/>
-                            <FormField control={form.control} name="discountValue" render={({ field }) => (
+                             <FormField control={form.control} name="description" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Valor del Descuento</FormLabel>
-                                    <FormControl><Input placeholder="Ej. 20, 50, '2x1 en bebidas'" {...field} /></FormControl>
-                                    <FormDescription className="text-xs">Especifica el valor (p.ej. 20 para 20%)</FormDescription>
+                                    <FormLabel>Descripción</FormLabel>
+                                    <FormControl><Textarea placeholder="Describe en qué consiste la promoción, qué productos o servicios incluye." className="min-h-[100px]" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={form.control} name="imageUrl" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Imagen Destacada (URL)</FormLabel>
+                                    <FormControl><Input placeholder="https://ejemplo.com/promo.jpg" {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="code" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Código del Cupón (Opcional)</FormLabel>
+                                        <FormControl><Input placeholder="Ej. VERANO2024" {...field} /></FormControl>
+                                        <FormDescription className="text-xs">El código que los clientes usarán.</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="expiresAt" render={({ field }) => (
+                                    <FormItem className="flex flex-col">
+                                        <FormLabel>Fecha de Vencimiento (Opcional)</FormLabel>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <FormControl>
+                                                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                        {field.value ? format(field.value, "PPP") : <span>Elige una fecha</span>}
+                                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                    </Button>
+                                                </FormControl>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                                            </PopoverContent>
+                                        </Popover>
+                                        <FormDescription className="text-xs">El cupón se ocultará después de esta fecha.</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                            </div>
+                        </div>
+
+                         {/* --- Sección Descuento --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                           <h3 className="text-lg font-semibold">Detalles del Descuento</h3>
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="discountType" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Tipo de Descuento</FormLabel>
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Selecciona un tipo" /></SelectTrigger></FormControl>
+                                            <SelectContent>
+                                                <SelectItem value="percentage"><Percent className="inline-block mr-2 h-4 w-4"/>Porcentaje (%)</SelectItem>
+                                                <SelectItem value="fixed"><Tag className="inline-block mr-2 h-4 w-4"/>Monto Fijo ($)</SelectItem>
+                                                <SelectItem value="free-shipping"><Ship className="inline-block mr-2 h-4 w-4"/>Envío Gratis</SelectItem>
+                                                <SelectItem value="other"><Ticket className="inline-block mr-2 h-4 w-4"/>Otro (Ej. 2x1, regalo)</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name="discountValue" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Valor del Descuento</FormLabel>
+                                        <FormControl><Input placeholder="Ej. 20, 50, '2x1 en bebidas'" {...field} /></FormControl>
+                                        <FormDescription className="text-xs">No aplica para "Envío gratis".</FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                           </div>
+                            <FormField control={form.control} name="conditions" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Condiciones de Uso (Opcional)</FormLabel>
+                                    <FormControl><Textarea placeholder="Ej. En compras mayores a $500. Válido solo en sucursal centro." {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                            <FormField control={form.control} name="usageLimit" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Límite de Usos (Opcional)</FormLabel>
+                                    <FormControl><Input type="number" placeholder="Ej. 100" {...field} /></FormControl>
+                                    <FormDescription>Número total de veces que este cupón puede ser usado. Deja en 0 para ilimitado.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )}/>
                         </div>
-                        <FormField control={form.control} name="description" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Descripción</FormLabel>
-                                <FormControl><Textarea placeholder="Describe en qué consiste la promoción, qué productos o servicios incluye." className="min-h-[100px]" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <FormField control={form.control} name="code" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Código del Cupón (Opcional)</FormLabel>
-                                <FormControl><Input placeholder="Ej. VERANO2024" {...field} /></FormControl>
-                                <FormDescription>El código que los clientes deben mencionar para redimir la oferta.</FormDescription>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <FormField control={form.control} name="expiresAt" render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                                <FormLabel>Fecha de Vencimiento (Opcional)</FormLabel>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <FormControl>
-                                            <Button variant={"outline"} className={cn("w-[240px] pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                                {field.value ? format(field.value, "PPP") : <span>Elige una fecha</span>}
-                                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                            </Button>
-                                        </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                                    </PopoverContent>
-                                </Popover>
-                                <FormDescription>El cupón no será visible después de esta fecha. Si no eliges una, no expirará.</FormDescription>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
-                        <FormField control={form.control} name="terms" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Términos y Condiciones (Opcional)</FormLabel>
-                                <FormControl><Textarea placeholder="Ej. No acumulable con otras promociones. Válido de lunes a viernes." {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}/>
+
+                        {/* --- Sección Alcance y Restricciones --- */}
+                        <div className="space-y-6 p-6 border rounded-lg">
+                           <h3 className="text-lg font-semibold">Alcance y Restricciones</h3>
+                            <FormField control={form.control} name="isOnline" render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                    <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                    <FormLabel>Válido para compras en línea</FormLabel>
+                                </FormItem>
+                             )}/>
+                             {isOnline ? (
+                                <FormField control={form.control} name="redeemUrl" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Enlace de Redención</FormLabel>
+                                        <FormControl><Input placeholder="https://tu-tienda.com/aplicar-cupon" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                             ) : (
+                                <FormField control={form.control} name="location" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Ubicación física donde es válido</FormLabel>
+                                        <FormControl><Input placeholder="Ej. Sucursal Centro" {...field} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                             )}
+
+                            <FormField control={form.control} name="restrictions" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Restricciones Adicionales (Opcional)</FormLabel>
+                                    <FormControl><Textarea placeholder="Ej. No acumulable con otras promociones. Válido de lunes a viernes." {...field} /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                             <FormField control={form.control} name="tags" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Etiquetas (Opcional)</FormLabel>
+                                    <FormControl><Input placeholder="Ej. #verano, #desayunos" onChange={e => field.onChange(e.target.value.split(',').map(t => t.trim()))} /></FormControl>
+                                    <FormDescription>Separa las etiquetas con comas.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
+                        </div>
 
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
