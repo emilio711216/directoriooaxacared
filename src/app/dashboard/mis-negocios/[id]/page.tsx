@@ -207,14 +207,17 @@ export default function ManageBusinessPage() {
       { label: 'Publicar Empleo', icon: Briefcase, href: `/dashboard/mis-negocios/${business.id}/empleos/crear`, disabled: plan.features.maxVacantes === 0, tooltip: plan.features.maxVacantes === 0 ? 'Busca talento. Mejora tu plan para habilitar.' : 'Publica una nueva oferta de empleo.' },
       { label: 'Crear Cupón', icon: Ticket, href: `/dashboard/mis-negocios/${business.id}/cupones/crear`, disabled: plan.features.maxCupones === 0, tooltip: plan.features.maxCupones === 0 ? 'Ofrece descuentos. Mejora tu plan para habilitar.' : 'Crea un nuevo cupón de descuento.' },
       { label: 'Crear Evento', icon: CalendarPlus, href: `/dashboard/mis-negocios/${business.id}/eventos/crear`, disabled: plan.features.maxEventos === 0, tooltip: plan.features.maxEventos === 0 ? 'Promociona eventos. Mejora tu plan para habilitar.' : 'Crea un nuevo evento o promoción.' },
-  ]
+  ];
   
+  const calendarType = business.calendarSettings?.type;
+  const calendarTabName = calendarType === 'appointments' ? 'Citas' : calendarType === 'reservations' ? 'Reservas' : 'Calendario';
+
   const managementTabs = [
-      { name: 'Citas', count: bookings.length, content: <ManagementList items={bookings} type="cita" collectionName="bookings" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
+      { name: calendarTabName, count: bookings.length, content: <ManagementList items={bookings} type={calendarType === 'appointments' ? 'cita' : 'reserva'} collectionName="bookings" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
       { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" collectionName="jobs" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
       { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" collectionName="coupons" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
       { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" collectionName="events" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-  ].filter(tab => plan.features.calendario || tab.name !== 'Citas');
+  ].filter(tab => plan.features.calendario || tab.name !== calendarTabName);
 
   return (
     <div className="grid gap-6">
@@ -239,7 +242,7 @@ export default function ManageBusinessPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
             <Card>
-                <CardHeader><CardTitle>Publicaciones y Citas</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Publicaciones y Solicitudes</CardTitle></CardHeader>
                 <CardContent>
                     <Tabs defaultValue={managementTabs[0].name}>
                         <TabsList>
@@ -333,7 +336,7 @@ export default function ManageBusinessPage() {
 // Component to render the list of items for management
 type ManagementListProps = {
   items: DocumentData[];
-  type: 'empleo' | 'cupon' | 'evento' | 'cita';
+  type: 'empleo' | 'cupon' | 'evento' | 'cita' | 'reserva';
   collectionName: string;
   onUpdateStatus: (collectionName: string, itemId: string, newStatus: string) => void;
   onDelete: (collectionName: string, itemId: string) => void;
@@ -345,7 +348,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
     const businessId = params.id as string;
 
     if (items.length === 0) {
-        return <p className="text-muted-foreground text-center py-4">No hay {type === 'cita' ? 'citas' : 'publicaciones'} por el momento.</p>;
+        return <p className="text-muted-foreground text-center py-4">No hay {type === 'cita' || type === 'reserva' ? 'solicitudes' : 'publicaciones'} por el momento.</p>;
     }
 
     const statusLabels: { [key: string]: string } = {
@@ -382,14 +385,17 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
     
     const getItemTitle = (item: DocumentData) => {
         if (type === 'cita') {
-            return item.clientName || 'Cita sin nombre';
+            return `Cita para: ${item.clientName || 'Cliente sin nombre'}`;
+        }
+        if (type === 'reserva') {
+            return `Reserva de: ${item.clientName || 'Cliente sin nombre'}`;
         }
         return item.title || `${type} sin título`;
     }
     
     const getItemDate = (item: DocumentData) => {
-        if (type === 'cita') {
-             return item.bookingDate ? `Cita para: ${format(item.bookingDate, "d MMM yyyy 'a las' HH:mm", { locale: es })}` : 'Fecha no disponible';
+        if (type === 'cita' || type === 'reserva') {
+             return item.bookingDate ? `Fecha: ${format(item.bookingDate, "d MMM yyyy 'a las' HH:mm", { locale: es })}` : 'Fecha no disponible';
         }
         const created = item.createdAt ? `Creado: ${format(item.createdAt, "d MMM yyyy", { locale: es })}` : 'N/A';
         const expires = item.expiresAt ? `Expira: ${format(item.expiresAt, "d MMM yyyy", { locale: es })}` : '';
@@ -410,10 +416,10 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                 <span>&bull;</span>
                                 <span>{getItemDate(item)}</span>
                             </div>
-                            {type === 'cita' && <p className="text-sm text-muted-foreground">Tel: {item.clientPhone}</p>}
+                            {(type === 'cita' || type === 'reserva') && <p className="text-sm text-muted-foreground">Tel: {item.clientPhone}</p>}
                         </div>
                         <div className="flex flex-col sm:flex-row gap-1 sm:gap-2 flex-shrink-0">
-                            {type === 'cita' && item.status === 'pending' && (
+                            {(type === 'cita' || type === 'reserva') && item.status === 'pending' && (
                                 <div className="flex gap-1">
                                     <TooltipProvider>
                                         <Tooltip>
@@ -422,7 +428,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                                     <CheckCircle className="h-5 w-5 text-green-600" />
                                                 </Button>
                                             </TooltipTrigger>
-                                            <TooltipContent><p>Confirmar Cita</p></TooltipContent>
+                                            <TooltipContent><p>Confirmar Solicitud</p></TooltipContent>
                                         </Tooltip>
                                          <Tooltip>
                                             <TooltipTrigger asChild>
@@ -430,14 +436,14 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                                     <XCircle className="h-5 w-5 text-red-600" />
                                                 </Button>
                                             </TooltipTrigger>
-                                            <TooltipContent><p>Cancelar Cita</p></TooltipContent>
+                                            <TooltipContent><p>Cancelar Solicitud</p></TooltipContent>
                                         </Tooltip>
                                     </TooltipProvider>
                                 </div>
                             )}
 
                              <TooltipProvider>
-                                {type !== 'cita' && (
+                                {type !== 'cita' && type !== 'reserva' && (
                                 <Tooltip>
                                     <TooltipTrigger asChild>
                                         <Button variant="ghost" size="icon" asChild>
@@ -450,12 +456,12 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                 </Tooltip>
                                 )}
                                 
-                                {item.status === 'active' && type !== 'cita' ? (
+                                {item.status === 'active' && type !== 'cita' && type !== 'reserva' ? (
                                     <Tooltip>
                                         <TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'paused')} disabled={isPending}><PauseCircle className="h-4 w-4" /></Button></TooltipTrigger>
                                         <TooltipContent><p>Pausar</p></TooltipContent>
                                     </Tooltip>
-                                ) : type !== 'cita' && (
+                                ) : type !== 'cita' && type !== 'reserva' && (
                                     <Tooltip>
                                         <TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => onUpdateStatus(collectionName, item.id, 'active')} disabled={isPending}><PlayCircle className="h-4 w-4" /></Button></TooltipTrigger>
                                         <TooltipContent><p>Reanudar</p></TooltipContent>
@@ -473,9 +479,9 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                     </Tooltip>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
-                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar est{type === 'cita' ? 'a cita' : 'a publicación'}?</AlertDialogTitle>
+                                        <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle/> ¿Estás seguro de que quieres eliminar est{type === 'cita' || type === 'reserva' ? 'a solicitud' : 'a publicación'}?</AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Esta acción es permanente y no se puede deshacer. La {type} de "{getItemTitle(item)}" será eliminada para siempre.
+                                            Esta acción es permanente y no se puede deshacer. La solicitud de "{getItemTitle(item)}" será eliminada para siempre.
                                         </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
