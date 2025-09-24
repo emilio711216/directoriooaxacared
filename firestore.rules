@@ -1,56 +1,57 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Helper function to check ownership
+    function isOwner(userId, resource) {
+      return userId == resource.data.ownerId;
+    }
+
     // Reglas para la colección 'users'
     match /users/{userId} {
-      // Cualquiera puede leer perfiles de usuario
+      // Cualquiera puede leer perfiles de usuario (si se necesita en el futuro)
       allow read: if true;
-      // Solo el usuario autenticado puede escribir en su propio perfil
+      // Solo el usuario autenticado puede crear o actualizar su propio perfil
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para la colección 'businesses' y sus subcolecciones
+    // Reglas para la colección 'businesses'
     match /businesses/{businessId} {
-      // Cualquiera puede leer la información de un negocio
-      allow read: if true;
-      // Solo el propietario del negocio puede actualizarlo
-      allow update: if request.auth != null && request.auth.uid == resource.data.ownerId;
-      // Solo un usuario autenticado puede crear un negocio (el ownerId se valida en la lógica de la app)
-      allow create: if request.auth != null;
+      // CUALQUIERA puede leer la información de un negocio individual.
+      // Esto permite que las páginas de detalle del directorio sean públicas.
+      allow get: if true;
+      
+      // La consulta del listado principal de negocios debe ser pública.
+      allow list: if true;
 
-      // Reglas para subcolecciones (aplican cuando se accede directamente a través del negocio)
-      match /jobs/{jobId} {
-        allow read: if true;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-      match /coupons/{couponId} {
-        allow read: if true;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-      match /events/{eventId} {
-        allow read: if true;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-       match /reviewTags/{tagId} {
-        allow read: if true;
-        allow create, delete: if request.auth != null;
+      // Para ESCRIBIR (crear, actualizar, borrar) en un negocio,
+      // el usuario debe estar autenticado y ser el propietario del negocio.
+      allow write: if request.auth != null && (
+        (request.resource.data.ownerId == request.auth.uid) || // Para crear
+        (isOwner(request.auth.uid, resource)) // Para actualizar/borrar
+      );
+      
+      // Reglas para subcolecciones
+      match /{subcollection}/{docId} {
+        // CUALQUIERA puede leer documentos de subcolecciones (jobs, events, coupons, reviewTags)
+        allow get: if true;
+
+        // Para ESCRIBIR en subcolecciones, el usuario debe ser el propietario del negocio.
+        allow write: if request.auth != null && isOwner(request.auth.uid, get(/databases/$(database)/documents/businesses/$(businessId)));
       }
     }
-
-    // REGLAS PARA COLLECTION GROUP QUERIES - ¡ESTA ES LA CORRECCIÓN!
-    // Permite que las páginas de comunidad (/comunidad/*) puedan listar todos los
-    // documentos de las subcolecciones de todos los negocios.
+    
+    // REGLAS PARA COLLECTION GROUP QUERIES (LA CLAVE DEL PROBLEMA)
+    // Estas reglas permiten las consultas públicas en las páginas de la comunidad.
     match /{path=**}/jobs/{jobId} {
-      allow list: if true;
+      allow list: if true; // Permite a CUALQUIERA listar empleos de todos los negocios.
     }
-     match /{path=**}/coupons/{couponId} {
-      allow list: if true;
+    match /{path=**}/coupons/{couponId} {
+      allow list: if true; // Permite a CUALQUIERA listar cupones de todos los negocios.
     }
-     match /{path=**}/events/{eventId} {
-      allow list: if true;
+    match /{path=**}/events/{eventId} {
+      allow list: if true; // Permite a CUALQUIERA listar eventos de todos los negocios.
     }
   }
 }
