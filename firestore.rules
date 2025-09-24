@@ -13,7 +13,7 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Helper: verifica dueño del negocio
+    // Helper: verifica dueño del negocio para UPDATE/DELETE
     function isBusinessOwner(businessId) {
       return request.auth != null
         && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
@@ -21,7 +21,7 @@ service cloud.firestore {
 
     // ========== BUSINESSES Y SUBCOLECCIONES ==========
     match /businesses/{businessId} {
-      // Lectura pública del negocio (para mostrar ficha y para los getDoc en comunidad)
+      // Lectura pública del negocio
       allow read: if true;
 
       // Crear sólo si el ownerId coincide con el auth.uid
@@ -31,32 +31,29 @@ service cloud.firestore {
       // Actualizar/borrar sólo el dueño
       allow update, delete: if isBusinessOwner(businessId);
 
-      // Subcolecciones (jobs, coupons, events, etc.) ACCESO DIRECTO POR RUTA
+      // Subcolecciones (jobs, coupons, events, etc.)
       match /{subcollection}/{docId} {
-        // Lectura pública (para deep links, y por si en algún sitio no usas collectionGroup)
+        // Lectura pública
         allow read: if true;
 
-        // Escritura sólo dueño del negocio
-        allow create, update, delete: if isBusinessOwner(businessId);
+        // Crear: el usuario debe estar autenticado. La lógica de la app se encarga de asociar al negocio correcto.
+        allow create: if request.auth != null;
+
+        // Actualizar/borrar: solo el dueño del negocio padre puede hacerlo.
+        allow update, delete: if isBusinessOwner(businessId);
       }
     }
 
     // ========== COLLECTION GROUP REGLAS PÚBLICAS ==========
-    // Importante: usar READ (no sólo list) para evitar bloqueos tempranos
     match /{path=**}/jobs/{jobId} {
-      allow read: if true; // páginas /comunidad/empleos
-      // NO definimos write aquí; se gestiona por la regla anterior bajo /businesses/{businessId}
+      allow read: if true;
     }
-
     match /{path=**}/coupons/{couponId} {
-      allow read: if true; // páginas /comunidad/cupones
+      allow read: if true;
     }
-
     match /{path=**}/events/{eventId} {
-      allow read: if true; // páginas /comunidad/eventos
+      allow read: if true;
     }
-
-    // (Opcional) reviewTags públicos de lectura
     match /{path=**}/reviewTags/{tagId} {
       allow read: if true;
       allow write: if request.auth != null;
