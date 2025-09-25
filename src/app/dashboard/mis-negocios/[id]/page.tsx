@@ -111,7 +111,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         }
 
         const data = businessSnap.data();
-
+        
         // --- Chequeo de propiedad robusto ---
         const uid = String(user.uid || '').trim();
         const isAdmin = (user.roles || []).includes('admin');
@@ -119,8 +119,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         const ownerUids: string[] = [];
         const pushUid = (v: any) => {
           if (!v) return;
-          const s = typeof v === 'string' ? v.trim()
-                  : (v && typeof v.id === 'string' ? v.id.trim() : null);
+          const s = typeof v === 'string' ? v.trim() : (v && typeof v.id === 'string' ? v.id.trim() : null);
           if (s) ownerUids.push(s);
         };
 
@@ -130,6 +129,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
 
         const canManage = isAdmin || ownerUids.includes(uid);
         if (!canManage) { setError('forbidden'); setLoading(false); return; }
+
 
         setBusiness({ id: businessSnap.id, ...data });
 
