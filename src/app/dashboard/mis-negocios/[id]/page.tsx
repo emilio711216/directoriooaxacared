@@ -95,7 +95,6 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
   const [isPending, startTransition] = useTransition();
 
    useEffect(() => {
-    // Si aún no hay businessId o usuario, espera
     if (!businessId || !user) return;
 
     const fetchAllData = async () => {
@@ -122,19 +121,22 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         const ownerUids: string[] = [];
         const pushUid = (v: any) => {
           if (!v) return;
-          if (typeof v === 'string') ownerUids.push(v.trim());
-          else if (typeof v?.id === 'string') ownerUids.push(v.id); // por si guardaste un DocumentReference
+          const value = typeof v === 'string' ? v.trim() : (typeof v?.id === 'string' ? v.id.trim() : null);
+          if (value) ownerUids.push(value);
         };
-
+        
         pushUid(data.ownerId);
         pushUid(data.createdBy);
-        if (Array.isArray(data.owners)) ownerUids.push(...data.owners.map((x: any) => String(x).trim()));
+        if (Array.isArray(data.owners)) {
+            data.owners.forEach(pushUid);
+        }
 
-        const canManage = isAdmin || ownerUids.includes(uid);
+        const uniqueOwnerUids = [...new Set(ownerUids)];
+        const canManage = isAdmin || uniqueOwnerUids.includes(uid);
         
         if (!canManage) {
           if (process.env.NODE_ENV !== 'production') {
-            console.debug('[AccessCheck]', { ownerId: data.ownerId, createdBy: data.createdBy, uid, owners: data.owners });
+            console.debug('[AccessCheck Failed]', { ownerUids: uniqueOwnerUids, userUid: uid, isAdmin });
           }
           setBusiness(null);
           setError('forbidden');
@@ -186,7 +188,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
 
     fetchAllData();
     fetchTags();
-  }, [businessId, user]); // Dependemos explícitamente del user
+  }, [businessId, user]);
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
     startTransition(async () => {
