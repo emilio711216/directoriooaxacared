@@ -1,50 +1,114 @@
+/**
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a user-ownership model for user profiles and businesses, with additional restrictions on business review tag votes.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile data. Each user can only read/write their own profile.
+ * - /businesses/{businessId}: Stores business listing data. Each business is owned by a user.
+ * - /businesses/{businessId}/reviewTags/{reviewTagId}: Stores user votes for specific review tags on a business.
+ *
+ * Key Security Decisions:
+ * - Users can only manage their own profiles.
+ * - Businesses can only be created, updated, and deleted by their owner.
+ * - Review tag votes are restricted to authenticated users and require the userId to match.
+ *
+ * Denormalization for Authorization:
+ * - The `Business` entity includes an `ownerId` field, which is used to authorize operations on business listings.
+ */
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Reglas para la colección 'users'
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user can create their own profile if the userId matches their auth UID.
+     * @allow (get, update, delete) - Authenticated user can get, update, and delete their own profile if the userId matches their auth UID.
+     * @deny (create) - Creation is denied if the userId does not match the authenticated user's UID.
+     * @deny (get, update, delete) - Access is denied if the userId does not match the authenticated user's UID.
+     * @deny (list) - Listing all users is forbidden.
+     * @principle Enforces document ownership for user profiles.
+     */
     match /users/{userId} {
-      // Cualquiera puede crear su propio perfil de usuario.
-      allow create: if request.auth != null && request.auth.uid == userId;
-      
-      // Los usuarios solo pueden leer/actualizar/eliminar su propio perfil.
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the resource
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the user is the owner of the existing resource
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isExistingOwner(userId);
     }
 
-    // Reglas para la colección 'businesses'
+    /**
+     * @description Controls access to business listing documents.
+     * @path /businesses/{businessId}
+     * @allow (create) - Authenticated user can create a business listing if they are the owner. The `ownerId` field in the request must match the user's UID.
+     * @allow (get, list) - Anyone can read/list business listings.
+     * @allow (update, delete) - Only the owner of the business can update or delete it.
+     * @deny (create) - Creation is denied if the `ownerId` does not match the authenticated user's UID.
+     * @deny (update, delete) - Updates and deletions are denied if the user is not the owner.
+     * @principle Enforces document ownership for business listings.
+     */
     match /businesses/{businessId} {
-      // Lectura pública para todos.
-      allow read: if true;
-      
-      // Creación: Solo usuarios autenticados pueden crear negocios.
-      allow create: if request.auth != null;
-
-      // Actualización y eliminación: Solo el dueño del negocio puede hacerlo.
-      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
-      
-      // Reglas para subcolecciones de 'businesses'
-      
-      // Opiniones de la comunidad (Etiquetas)
-      match /reviewTags/{reviewTagId} {
-        // Lectura pública
-        allow read: if true;
-        
-        // Escritura (crear, actualizar, borrar):
-        // Un usuario autenticado solo puede modificar los documentos
-        // cuyo ID comience con su propio UID. Esto asegura que solo
-        // puedan gestionar sus propios votos.
-        allow write: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
       }
-      
-      // Reglas para 'jobs', 'coupons', 'events', 'bookings'
-      match /{subcollection}/{docId} {
-        // Cualquiera puede leer las publicaciones.
-        allow read: if true;
 
-        // El dueño del negocio puede crear/actualizar/borrar publicaciones.
-        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      // Helper function to check if the user is the owner of the resource
+      function isOwner(ownerId) {
+        return request.auth.uid == ownerId;
       }
+
+      // Helper function to check if the user is the owner of the existing resource
+      function isExistingOwner(ownerId) {
+        return isOwner(ownerId) && resource != null;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && isOwner(request.resource.data.ownerId);
+      allow update: if isExistingOwner(resource.data.ownerId);
+      allow delete: if isExistingOwner(resource.data.ownerId);
+    }
+
+    /**
+     * @description Controls access to review tag vote documents within a business.
+     * @path /businesses/{businessId}/reviewTags/{reviewTagId}
+     * @allow (create) - Authenticated user can create a review tag vote if the userId matches their auth UID.
+     * @allow (get, list) - Anyone can read/list review tag votes.
+     * @allow (update, delete) - No updates or deletes are allowed.
+     * @deny (create) - Creation is denied if the userId does not match the authenticated user's UID.
+     * @deny (update, delete) - Updates and deletions are always denied.
+     * @principle Enforces document ownership for review tag votes.
+     */
+    match /businesses/{businessId}/reviewTags/{reviewTagId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the resource
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }
