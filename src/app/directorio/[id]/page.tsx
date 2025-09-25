@@ -78,7 +78,11 @@ function useBusiness(id: string) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!id) return;
+        if (!id) {
+            setLoading(false);
+            return;
+        };
+
         async function getBusiness() {
             setLoading(true);
             try {
@@ -140,9 +144,12 @@ function useBusiness(id: string) {
                         ownerId: data.ownerId || null,
                         calendarSettings: data.calendarSettings || null,
                     });
+                } else {
+                    setBusiness(null);
                 }
             } catch (error) {
                 console.error("Error fetching business:", error);
+                setBusiness(null);
             } finally {
                 setLoading(false);
             }
@@ -605,5 +612,3 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     </div>
   );
 }
-
-    
