@@ -47,7 +47,51 @@ const staticSteps = [
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
 const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
 const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
-
+const defaultValues: BusinessFormData = {
+  planId: 'gratis',
+  businessName: '',
+  description: '',
+  phone: '',
+  website: '',
+  instagram: '',
+  facebook: '',
+  x: '',
+  tiktok: '',
+  whatsapp: '',
+  telegram: '',
+  categoryId: '',
+  subcategories: [],
+  tags: [],
+  region: '',
+  municipality: '',
+  address: '',
+  latitude: 17.0608,
+  longitude: -96.7250,
+  logoUrl: '',
+  coverImageUrl: defaultCoverImage,
+  galleryImageUrls: [],
+  hours: [
+    { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Jueves', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Viernes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Sábado', isOpen: false, open: '', close: '' },
+    { day: 'Domingo', isOpen: false, open: '', close: '' },
+  ],
+  services: [],
+  paymentMethods: [],
+  professionalInfo: {
+    cedula: '',
+    isPasante: false,
+    institution: '',
+    pasantiaYear: undefined,
+    isOrganization: false,
+  },
+  truequeType: undefined,
+  truequeDescription: '',
+  termsAccepted: false,
+};
 
 interface BusinessFormContentProps {
     initialData: BusinessFormData;
@@ -125,7 +169,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
     setIsSubmitting(true);
 
     try {
-        const businessData: Partial<BusinessFormData> = { ...data };
+        const businessData: Partial<BusinessFormData> & { ownerId?: string, owners?: string[] } = { ...data };
         if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
             delete businessData.professionalInfo;
         }
@@ -137,6 +181,11 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
         if (!businessData.coverImageUrl) {
             businessData.coverImageUrl = defaultCoverImage;
         }
+        
+        // Ensure ownerId and owners are not accidentally removed
+        businessData.ownerId = initialData.ownerId || user.uid;
+        businessData.owners = Array.isArray(initialData.owners) && initialData.owners.length > 0 ? initialData.owners : [user.uid];
+        
 
         const businessRef = doc(db, 'businesses', businessId);
         await updateDoc(businessRef, businessData as any);
@@ -277,6 +326,8 @@ function EditBusinessPage() {
                   truequeType: data.truequeType,
                   truequeDescription: data.truequeDescription || '',
                   termsAccepted: true, // Assumed true for existing businesses
+                  ownerId: data.ownerId, // Pass ownerId to preserve it
+                  owners: data.owners,   // Pass owners to preserve it
                 };
 
 

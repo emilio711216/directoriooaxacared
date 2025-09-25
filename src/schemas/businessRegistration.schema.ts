@@ -84,6 +84,9 @@ export const businessRegistrationSchema = z.object({
   termsAccepted: z.boolean().refine(val => val === true, {
     message: 'Debes aceptar los términos y condiciones para continuar.',
   }),
+  ownerId: z.string().optional(),
+  owners: z.array(z.string()).optional(),
+
 }).superRefine((data, ctx) => {
     const plan = PLANES[data.planId];
     if (!plan) return;

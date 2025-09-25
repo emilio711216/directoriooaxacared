@@ -115,19 +115,31 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
 
         const data = businessSnap.data();
 
-        // --- Chequeo de propiedad más robusto ---
-        const ownerId = String(data.ownerId ?? '').trim();
-        const createdBy = String(data.createdBy ?? '').trim();
-        const uid = String(user.uid).trim();
+        // --- Chequeo de propiedad robusto ---
+        const uid = String(user.uid || '').trim();
+        const isAdmin = (user.roles || []).includes('admin');
 
-        const isOwner = ownerId && ownerId === uid;
-        const isLegacyOwner = !ownerId && createdBy && createdBy === uid; // negocios antiguos sin ownerId
+        const ownerUids: string[] = [];
+        const pushUid = (v: any) => {
+          if (!v) return;
+          if (typeof v === 'string') ownerUids.push(v.trim());
+          else if (typeof v?.id === 'string') ownerUids.push(v.id); // por si guardaste un DocumentReference
+        };
+
+        pushUid(data.ownerId);
+        pushUid(data.createdBy);
+        if (Array.isArray(data.owners)) ownerUids.push(...data.owners.map((x: any) => String(x).trim()));
+
+        const canManage = isAdmin || ownerUids.includes(uid);
         
-        if (!(isOwner || isLegacyOwner)) {
-            setBusiness(null);
-            setError('forbidden');
-            setLoading(false);
-            return;
+        if (!canManage) {
+          if (process.env.NODE_ENV !== 'production') {
+            console.debug('[AccessCheck]', { ownerId: data.ownerId, createdBy: data.createdBy, uid, owners: data.owners });
+          }
+          setBusiness(null);
+          setError('forbidden');
+          setLoading(false);
+          return;
         }
 
         setBusiness({ id: businessSnap.id, ...data });
@@ -598,5 +610,3 @@ export default function Page() {
         </Suspense>
     );
 }
-
-    

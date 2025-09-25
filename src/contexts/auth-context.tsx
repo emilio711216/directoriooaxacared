@@ -45,14 +45,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.error("Error fetching user profile:", error);
           // Si hay un error, asignamos un rol por defecto para no bloquear la app
           setUser({ ...firebaseUser, roles: ['user'] });
+        } finally {
+            setLoading(false);
         }
         
       } else {
         // Usuario ha cerrado sesión
         setUser(null);
         setPendingBookingsCount(0);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribeAuth();

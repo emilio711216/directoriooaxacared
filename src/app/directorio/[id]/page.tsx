@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp, where } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notFound } from 'next/navigation';
 import {
@@ -89,6 +89,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
   useEffect(() => {
     if (!params.id) {
         setLoading(false);
+        notFound(); // if no ID, then it's a 404
         return;
     };
 
@@ -154,7 +155,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                     calendarSettings: data.calendarSettings || null,
                 });
             } else {
-                setBusiness(null);
+                setBusiness(null); // Explicitly set to null if not found
             }
         } catch (error) {
             console.error("Error fetching business:", error);
@@ -166,6 +167,10 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     getBusiness();
   }, [params.id]);
 
+  // After loading, if business is still null, then it's a real 404
+  if (!loading && !business) {
+    notFound();
+  }
 
   if (loading) {
     return (
@@ -184,10 +189,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     );
   }
 
-  if (!business) {
-    notFound();
-  }
-  
+  // At this point, business is guaranteed to be non-null
   const plan = PLANES[business.planId];
   const coverImage = business.coverImageUrl || defaultCoverImage;
   const tabs = [

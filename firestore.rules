@@ -1,114 +1,183 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset enforces a user-ownership model for user profiles and businesses, with additional restrictions on business review tag votes.
+ * @description This ruleset prioritizes strong authorization while allowing flexible data shapes for rapid prototyping.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a user-ownership model for user profiles and businesses.
+ * Businesses and their subcollections (jobs, coupons, events, bookings) are secured based on the `ownerId` field.
+ * Public read access is granted to business listings and certain subcollection documents with 'active' status.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profile data. Each user can only read/write their own profile.
- * - /businesses/{businessId}: Stores business listing data. Each business is owned by a user.
- * - /businesses/{businessId}/reviewTags/{reviewTagId}: Stores user votes for specific review tags on a business.
+ * - /users/{userId}: User profiles, accessible only to the authenticated user matching the userId.
+ * - /businesses/{businessId}: Business listings, publicly readable, but writable only by the owner.
+ * - /businesses/{businessId}/jobs/{jobId}: Jobs associated with a business. Readable if status is 'active' or by the owner. Writable only by the owner.
+ * - /businesses/{businessId}/coupons/{couponId}: Coupons associated with a business. Readable if status is 'active' or by the owner. Writable only by the owner.
+ * - /businesses/{businessId}/events/{eventId}: Events associated with a business. Readable if status is 'active' or by the owner. Writable only by the owner.
+ * - /businesses/{businessId}/bookings/{bookingId}: Bookings for a business. Readable by the owner or the client (if authenticated). Writable by the owner or the client (if authenticated).
+ * - /{path=**}/jobs/{jobId}, /{path=**}/coupons/{id}, /{path=**}/events/{id}: Collection groups for public content, readable if status is 'active'.
+ * - /{path=**}/reviewTags/{tagId}: Review tags, publicly readable, writable by any authenticated user.
  *
  * Key Security Decisions:
- * - Users can only manage their own profiles.
- * - Businesses can only be created, updated, and deleted by their owner.
- * - Review tag votes are restricted to authenticated users and require the userId to match.
+ * - Public read access is granted to the /businesses collection for listing purposes.
+ * - Subcollections under /businesses (jobs, coupons, events) have status-based read access (if 'active') for public consumption.
+ * - User listing is implicitly denied as there are no rules allowing it.
+ * - Ambiguous relationships default to owner-only access.
  *
  * Denormalization for Authorization:
- * - The `Business` entity includes an `ownerId` field, which is used to authorize operations on business listings.
+ * The rules rely on the `ownerId` field within the `Business` documents for authorization. This avoids costly `get()` operations to separate user documents.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    /**
+     * @description Checks if the user is signed in.
+     * @principle Authentication: Ensures that only authenticated users can access certain resources.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
     /**
-     * @description Controls access to user profile documents.
+     * @description Checks if the authenticated user is the owner of the business.
+     * @principle Authorization: Enforces ownership-based access control.
+     */
+    function isOwner(businessId) {
+      return isSignedIn() && (
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid ||
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.createdBy == request.auth.uid ||
+        request.auth.uid in get(/databases/$(database)/documents/businesses/$(businessId)).data.owners
+      );
+    }
+
+    /**
+     * @description Rules for user profiles.
      * @path /users/{userId}
-     * @allow (create) - Authenticated user can create their own profile if the userId matches their auth UID.
-     * @allow (get, update, delete) - Authenticated user can get, update, and delete their own profile if the userId matches their auth UID.
-     * @deny (create) - Creation is denied if the userId does not match the authenticated user's UID.
-     * @deny (get, update, delete) - Access is denied if the userId does not match the authenticated user's UID.
-     * @deny (list) - Listing all users is forbidden.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (create) If the user is signed in.
+     * @allow (read, update) If the user is signed in and the requested userId matches the authenticated user's UID.
+     * @deny (delete) Always deny deletion.
+     * @principle Restricts access to a user's own data tree.
      */
     match /users/{userId} {
-      // Helper function to check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Helper function to check if the user is the owner of the resource
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      // Helper function to check if the user is the owner of the existing resource
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
+      allow create: if isSignedIn();
+      allow get, update: if isSignedIn() && request.auth.uid == userId;
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
-      allow delete: if isExistingOwner(userId);
+      allow delete: if false;
     }
 
     /**
-     * @description Controls access to business listing documents.
+     * @description Rules for business listings.
      * @path /businesses/{businessId}
-     * @allow (create) - Authenticated user can create a business listing if they are the owner. The `ownerId` field in the request must match the user's UID.
-     * @allow (get, list) - Anyone can read/list business listings.
-     * @allow (update, delete) - Only the owner of the business can update or delete it.
-     * @deny (create) - Creation is denied if the `ownerId` does not match the authenticated user's UID.
-     * @deny (update, delete) - Updates and deletions are denied if the user is not the owner.
-     * @principle Enforces document ownership for business listings.
+     * @allow (read) Public read access for all business listings.
+     * @allow (create) If the user is signed in and the ownerId in the request matches the authenticated user's UID.
+     * @allow (update, delete) If the authenticated user is the owner of the business.
+     * @deny  (create) if the user is not signed in
+     * @principle Enforces document ownership for writes; allows public reads.
      */
     match /businesses/{businessId} {
-      // Helper function to check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Helper function to check if the user is the owner of the resource
-      function isOwner(ownerId) {
-        return request.auth.uid == ownerId;
-      }
-
-      // Helper function to check if the user is the owner of the existing resource
-      function isExistingOwner(ownerId) {
-        return isOwner(ownerId) && resource != null;
-      }
-
       allow get, list: if true;
-      allow create: if isSignedIn() && isOwner(request.resource.data.ownerId);
-      allow update: if isExistingOwner(resource.data.ownerId);
-      allow delete: if isExistingOwner(resource.data.ownerId);
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isOwner(businessId);
     }
 
     /**
-     * @description Controls access to review tag vote documents within a business.
-     * @path /businesses/{businessId}/reviewTags/{reviewTagId}
-     * @allow (create) - Authenticated user can create a review tag vote if the userId matches their auth UID.
-     * @allow (get, list) - Anyone can read/list review tag votes.
-     * @allow (update, delete) - No updates or deletes are allowed.
-     * @deny (create) - Creation is denied if the userId does not match the authenticated user's UID.
-     * @deny (update, delete) - Updates and deletions are always denied.
-     * @principle Enforces document ownership for review tag votes.
+     * @description Rules for jobs associated with a business.
+     * @path /businesses/{businessId}/jobs/{jobId}
+     * @allow (read) If the job's status is 'active' or if the authenticated user is the owner of the business.
+     * @allow (write) If the authenticated user is the owner of the business.
+     * @deny (create) If the user is not the owner.
+     * @principle Enforces owner-only writes; allows status-based public reads.
      */
-    match /businesses/{businessId}/reviewTags/{reviewTagId} {
-      // Helper function to check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
+    match /businesses/{businessId}/jobs/{jobId} {
+      allow get: if resource.data.status == 'active' || isOwner(businessId);
+      allow list: if isOwner(businessId);
+      allow create, update, delete: if isOwner(businessId);
+    }
 
-      // Helper function to check if the user is the owner of the resource
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
+    /**
+     * @description Rules for coupons associated with a business.
+     * @path /businesses/{businessId}/coupons/{couponId}
+     * @allow (read) If the coupon's status is 'active' or if the authenticated user is the owner of the business.
+     * @allow (write) If the authenticated user is the owner of the business.
+     * @deny (create) If the user is not the owner.
+     * @principle Enforces owner-only writes; allows status-based public reads.
+     */
+    match /businesses/{businessId}/coupons/{couponId} {
+      allow get: if resource.data.status == 'active' || isOwner(businessId);
+      allow list: if isOwner(businessId);
+      allow create, update, delete: if isOwner(businessId);
+    }
 
+    /**
+     * @description Rules for events associated with a business.
+     * @path /businesses/{businessId}/events/{eventId}
+     * @allow (read) If the event's status is 'active' or if the authenticated user is the owner of the business.
+     * @allow (write) If the authenticated user is the owner of the business.
+     * @deny (create) If the user is not the owner.
+     * @principle Enforces owner-only writes; allows status-based public reads.
+     */
+    match /businesses/{businessId}/events/{eventId} {
+      allow get: if resource.data.status == 'active' || isOwner(businessId);
+      allow list: if isOwner(businessId);
+      allow create, update, delete: if isOwner(businessId);
+    }
+
+    /**
+     * @description Rules for bookings associated with a business.
+     * @path /businesses/{businessId}/bookings/{bookingId}
+     * @allow (read) If the authenticated user is the owner of the business or if the authenticated user is the client associated with the booking.
+     * @allow (create) Allow anyone to create a booking.
+     * @allow (update, delete) If the authenticated user is the owner of the business or if the authenticated user is the client associated with the booking.
+     */
+    match /businesses/{businessId}/bookings/{bookingId} {
+      allow get: if isOwner(businessId) || (isSignedIn() && resource.data.clientUid == request.auth.uid);
+      allow list: if isOwner(businessId);
+      allow create: if true; // si permites crear citas sin login, cámbialo a isSignedIn(); si no, usa isSignedIn()
+      allow update, delete: if isOwner(businessId) || (isSignedIn() && resource.data.clientUid == request.auth.uid);
+    }
+
+    /**
+     * @description Rules for public jobs (collection group).
+     * @path /{path=**}/jobs/{jobId}
+     * @allow (read) If the job's status is 'active'.
+     * @principle Allows public reads for active jobs in any collection group.
+     */
+    match /{path=**}/jobs/{jobId} {
+      allow get, list: if resource.data.status == 'active';
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for public coupons (collection group).
+     * @path /{path=**}/coupons/{couponId}
+     * @allow (read) If the coupon's status is 'active'.
+     * @principle Allows public reads for active coupons in any collection group.
+     */
+    match /{path=**}/coupons/{couponId} {
+      allow get, list: if resource.data.status == 'active';
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for public events (collection group).
+     * @path /{path=**}/events/{eventId}
+     * @allow (read) If the event's status is 'active'.
+     * @principle Allows public reads for active events in any collection group.
+     */
+    match /{path=**}/events/{eventId} {
+      allow get, list: if resource.data.status == 'active';
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Rules for review tags.
+     * @path /{path=**}/reviewTags/{tagId}
+     * @allow (read) Public read access for all review tags.
+     * @allow (write) If the user is signed in.
+     * @principle Allows public reads and authenticated writes.
+     */
+    match /{path=**}/reviewTags/{tagId} {
       allow get, list: if true;
-      allow create: if isSignedIn() && isOwner(request.resource.data.userId);
-      allow update: if false;
-      allow delete: if false;
+      allow create, update, delete: if isSignedIn();
     }
   }
 }

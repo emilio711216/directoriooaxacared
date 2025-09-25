@@ -172,7 +172,8 @@ const BusinessFormContent = () => {
         const businessDataForDb: any = { 
             ...data,
             ownerId: user.uid,
-            createdBy: user.uid, // Maintain for compatibility if needed
+            createdBy: user.uid,
+            owners: [user.uid],
             createdAt: serverTimestamp(),
             status: 'pending_review',
         };
