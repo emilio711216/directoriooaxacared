@@ -94,66 +94,62 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
   const [loadingTags, setLoadingTags] = useState(true);
   const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    // El usuario ya está garantizado por el AuthWrapper, por lo que podemos proceder.
+   useEffect(() => {
+    // Si aún no hay businessId o usuario, espera
+    if (!businessId || !user) return;
+
     const fetchAllData = async () => {
-      if (!businessId) {
-        setLoading(false);
-        setError('unknown');
-        return;
-      }
-      
       setLoading(true);
       setError(null);
-  
+
       try {
         const businessRef = doc(db, 'businesses', businessId);
         const businessSnap = await getDoc(businessRef);
-  
+
         if (!businessSnap.exists()) {
           setBusiness(null);
           setError('not-found');
           setLoading(false);
           return;
         }
-  
+
         const data = businessSnap.data();
-        
+
         // --- Chequeo de propiedad más robusto ---
         const ownerId = String(data.ownerId ?? '').trim();
         const createdBy = String(data.createdBy ?? '').trim();
         const uid = String(user.uid).trim();
-        
-        const isOwner = ownerId && ownerId === uid;
-        const isLegacyOwner = !ownerId && createdBy && createdBy === uid;
 
-        if (!isOwner && !isLegacyOwner) {
+        const isOwner = ownerId && ownerId === uid;
+        const isLegacyOwner = !ownerId && createdBy && createdBy === uid; // negocios antiguos sin ownerId
+        
+        if (!(isOwner || isLegacyOwner)) {
             setBusiness(null);
             setError('forbidden');
             setLoading(false);
             return;
         }
-  
+
         setBusiness({ id: businessSnap.id, ...data });
-  
+
         // --- Subcolecciones ---
         const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
         const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
         const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
         const bookingsQuery = query(collection(db, 'businesses', businessId, 'bookings'), orderBy('bookingDate', 'desc'));
-  
+
         const [jobsSnapshot, couponsSnapshot, eventsSnapshot, bookingsSnapshot] = await Promise.all([
           getDocs(jobsQuery),
           getDocs(couponsQuery),
           getDocs(eventsQuery),
           getDocs(bookingsQuery),
         ]);
-  
+
         setJobs(jobsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setCoupons(couponsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setEvents(eventsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
-  
+
       } catch (err: any) {
         console.error('Error fetching business data:', err);
         setBusiness(null);
@@ -162,7 +158,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setLoading(false);
       }
     };
-  
+
     const fetchTags = async () => {
       if (!businessId) return;
       setLoadingTags(true);
@@ -175,7 +171,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setLoadingTags(false);
       }
     };
-  
+
     fetchAllData();
     fetchTags();
   }, [businessId, user]); // Dependemos explícitamente del user
@@ -230,7 +226,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
   
-  if (error) {
+  if (error || !business) {
       const errorMessages = {
       'not-found': {
         title: 'No encontramos este negocio',
@@ -251,7 +247,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         buttonAction: () => window.location.reload(),
       },
     };
-    const errorInfo = errorMessages[error];
+    const errorInfo = errorMessages[error || 'unknown'];
     return (
        <Card className="max-w-xl mx-auto mt-12">
         <CardHeader>
@@ -265,10 +261,6 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         </CardFooter>
       </Card>
     )
-  }
-
-  if (!business) {
-    return null; // No debería ocurrir si loading es false y error es null, pero es un fallback seguro.
   }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
@@ -606,3 +598,5 @@ export default function Page() {
         </Suspense>
     );
 }
+
+    
