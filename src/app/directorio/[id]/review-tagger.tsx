@@ -10,10 +10,10 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
 import type { ReviewTag } from '@/schemas/review-tags.schema';
-import { getReviewTagCounts, addReviewTag } from '@/ai/flows/manage-review-tags';
+import { addReviewTag } from '@/ai/flows/manage-review-tags';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc } from 'firebase/firestore';
 
 
 interface ReviewTaggerProps {
@@ -27,11 +27,12 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
   const [isPending, startTransition] = useTransition();
 
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
-  const [userVote, setUserVote] = useState<string | null>(null); // User can only have one vote now
+  const [userVote, setUserVote] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Fetch initial counts and listen for real-time updates on all tags
   useEffect(() => {
+    if (!businessId) return;
     const q = collection(db, 'businesses', businessId, 'reviewTags');
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const counts: Record<string, number> = {};
@@ -54,7 +55,7 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
 
   // Listen for the current user's vote
   useEffect(() => {
-    if (!user) {
+    if (!user || !businessId) {
       setUserVote(null);
       return;
     }

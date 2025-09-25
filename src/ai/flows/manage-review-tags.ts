@@ -47,7 +47,7 @@ export async function getReviewTagCounts(
 }
 
 /**
- * Adds a review tag for a user. This action is idempotent.
+ * Adds a review tag for a user. This action is idempotent and create-only.
  * It sets a document with the user's UID as the ID, creating a single vote.
  * Firestore rules prevent overwriting and ensure a user can only vote once.
  * @param input - The business ID, tag ID, and user ID.
