@@ -256,19 +256,18 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         const newBookingData = {
           clientId: user.uid,
           businessId: businessId,
-          businessOwnerId: businessOwnerId,
           bookingDate: Timestamp.fromDate(bookingDate),
+          type: data.appointmentType, // CORREGIDO: de 'appointmentType' a 'type'
+          notes: data.notes || '',
           status: 'pending',
           createdAt: serverTimestamp(),
-          // Campos opcionales que el cliente puede enviar
-          clientName: data.clientName,
-          clientEmail: data.clientEmail,
-          clientPhone: data.clientPhone,
-          appointmentType: data.appointmentType,
-          notes: data.notes || '',
-          referralSource: data.referralSource || '',
-          slotTime: selectedSlot,
-          durationInMinutes: selectedDuration,
+          // Campos que no estaban en la regla y que pueden ser útiles
+          // pero que no se envían al crear, sino que podrían ser añadidos por el dueño
+          // Por ahora los comentamos para cumplir la regla 'hasOnly'
+          // clientName: data.clientName,
+          // clientEmail: data.clientEmail,
+          // clientPhone: data.clientPhone,
+          // durationInMinutes: selectedDuration,
         };
 
         await addDoc(collection(db, 'businesses', businessId, 'bookings'), newBookingData);
