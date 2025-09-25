@@ -61,6 +61,13 @@ export async function addReviewTag(
     throw new Error('businessId, tagId, and userId are required.');
   }
 
+  // Server-side check to prevent owner from voting on their own business
+  const businessRef = doc(db, 'businesses', businessId);
+  const businessSnap = await getDoc(businessRef);
+  if (businessSnap.exists() && businessSnap.data().ownerId === userId) {
+      throw new Error('Owners cannot vote on their own business.');
+  }
+
   const docId = `${userId}_${tagId}`;
   const tagRef = doc(db, 'businesses', businessId, 'reviewTags', docId);
 

@@ -1,61 +1,47 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Permite la lectura pública de perfiles de usuario
-    match /users/{userId} {
-      allow read: if true;
-      // Permite a los usuarios crear su propio perfil y solo modificarse a sí mismos.
-      allow create: if request.auth.uid == userId;
-      allow update: if request.auth.uid == userId;
-    }
-
-    // Reglas para la colección de negocios
+    // Reglas para 'businesses'
     match /businesses/{businessId} {
-      // Cualquiera puede leer la información de un negocio
       allow read: if true;
-      
-      // Solo usuarios autenticados pueden crear negocios
       allow create: if request.auth != null;
-      
-      // Solo el dueño del negocio puede actualizarlo
-      allow update: if request.auth != null && resource.data.ownerId == request.auth.uid;
-      
-      // --- SUBCOLECCIONES ---
-      
-      // Permite lectura pública de las opiniones/etiquetas
+      allow update: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow delete: if false;
+
+      // --- Reglas para subcolecciones de 'businesses' ---
+
+      // Reglas para 'events', 'jobs', 'coupons', 'bookings'
+      // Permite la creación/modificación solo al dueño del negocio.
+      match /{subcollection}/{docId}
+        where subcollection in ['events', 'jobs', 'coupons', 'bookings'] {
+        allow read: if true;
+        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+
+      // Reglas específicas y seguras para 'reviewTags'
       match /reviewTags/{reviewTagId} {
         allow read: if true;
-
-        // Un usuario logueado puede crear su propio voto.
-        // La regla verifica que el ID del documento del voto comience con el UID del usuario.
+        
+        // Un usuario puede crear un voto si está autenticado y el ID del voto
+        // está correctamente formado con su propio UID.
         allow create: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
 
-        // Un usuario solo puede borrar los votos que le pertenecen.
+        // Un usuario solo puede borrar un voto si el ID del voto
+        // le pertenece (comienza con su UID).
         allow delete: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
-      }
-      
-      // Permite la lectura pública de vacantes, cupones y eventos
-      match /jobs/{jobId} {
-        allow read: if true;
-        allow create, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-      match /coupons/{couponId} {
-        allow read: if true;
-        allow create, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-      match /events/{eventId} {
-        allow read: if true;
-        allow create, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
 
-      // Los bookings/citas solo los puede leer el dueño del negocio o el cliente que lo creó.
-      // Cualquiera puede crear una reserva/cita.
-      match /bookings/{bookingId} {
-        allow create: if request.auth != null;
-        allow read, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid || resource.data.clientId == request.auth.uid;
+        // La actualización no se utiliza en el flujo actual, por lo que se deniega.
+        allow update: if false;
       }
+    }
+
+    // Reglas para 'users'
+    // Un usuario solo puede leer y modificar su propio perfil.
+    match /users/{userId} {
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      // Cualquiera puede crear su propio perfil de usuario (al registrarse).
+      allow create: if request.auth != null;
     }
   }
 }
