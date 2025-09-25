@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition, Suspense } from 'react';
 import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -61,7 +61,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/contexts/auth-context';
+import { useAuth, type UserProfile } from '@/contexts/auth-context';
 
 
 // Helper to convert Timestamps from Firestore
@@ -75,11 +75,10 @@ const convertTimestamps = (data: any) => {
   return convertedData;
 };
 
-
-export function ManageBusinessPage() {
+// Componente principal que asume que ya tiene un usuario válido
+function ManageBusinessPage({ user }: { user: UserProfile }) {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
   const businessId = params.id as string;
   const { toast } = useToast();
   
@@ -96,10 +95,14 @@ export function ManageBusinessPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    // Si aún no hay businessId o usuario, espera
-    if (!businessId || !user) return;
-  
+    // El usuario ya está garantizado por el AuthWrapper, por lo que podemos proceder.
     const fetchAllData = async () => {
+      if (!businessId) {
+        setLoading(false);
+        setError('unknown');
+        return;
+      }
+      
       setLoading(true);
       setError(null);
   
@@ -120,7 +123,7 @@ export function ManageBusinessPage() {
         const ownerId = String(data.ownerId ?? '').trim();
         const createdBy = String(data.createdBy ?? '').trim();
         const uid = String(user.uid).trim();
-
+        
         const isOwner = ownerId && ownerId === uid;
         const isLegacyOwner = !ownerId && createdBy && createdBy === uid;
 
@@ -161,6 +164,7 @@ export function ManageBusinessPage() {
     };
   
     const fetchTags = async () => {
+      if (!businessId) return;
       setLoadingTags(true);
       try {
         const counts = await getReviewTagCounts({ businessId });
@@ -174,7 +178,7 @@ export function ManageBusinessPage() {
   
     fetchAllData();
     fetchTags();
-  }, [businessId, user]);
+  }, [businessId, user]); // Dependemos explícitamente del user
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
     startTransition(async () => {
@@ -182,7 +186,6 @@ export function ManageBusinessPage() {
             const itemRef = doc(db, `businesses/${businessId}/${collectionName}`, itemId);
             await updateDoc(itemRef, { status: newStatus });
 
-            // Actualizar el estado local para reflejar el cambio
             const updater = (setter: React.Dispatch<React.SetStateAction<any[]>>) => {
                 setter(prevItems => prevItems.map(item => item.id === itemId ? { ...item, status: newStatus } : item));
             };
@@ -191,7 +194,6 @@ export function ManageBusinessPage() {
             if (collectionName === 'coupons') updater(setCoupons);
             if (collectionName === 'events') updater(setEvents);
             if (collectionName === 'bookings') updater(setBookings);
-
 
             toast({ title: '¡Éxito!', description: `El estado ha sido actualizado a "${newStatus}".` });
         } catch (error) {
@@ -207,7 +209,6 @@ export function ManageBusinessPage() {
             const itemRef = doc(db, `businesses/${businessId}/${collectionName}`, itemId);
             await deleteDoc(itemRef);
 
-            // Actualizar el estado local para reflejar el cambio
             const updater = (setter: React.Dispatch<React.SetStateAction<any[]>>) => {
                 setter(prevItems => prevItems.filter(item => item.id !== itemId));
             };
@@ -267,7 +268,7 @@ export function ManageBusinessPage() {
   }
 
   if (!business) {
-    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    return null; // No debería ocurrir si loading es false y error es null, pero es un fallback seguro.
   }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
@@ -574,6 +575,34 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
     );
 }
 
+
+// Wrapper para asegurar que el usuario esté cargado antes de renderizar la página
+function AuthWrapper() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/acceso');
+    }
+  }, [user, loading, router]);
+
+  if (loading || !user) {
+    return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+
+  return <ManageBusinessPage user={user} />;
+}
+
+
 export default function Page() {
-  return <ManageBusinessPage />;
+    return (
+        <Suspense fallback={
+            <div className="flex h-screen w-full items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        }>
+            <AuthWrapper />
+        </Suspense>
+    );
 }
