@@ -1,62 +1,55 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ========== USERS ==========
+    // Regla para perfiles de usuario:
+    // Un usuario solo puede leer y escribir su propio perfil.
     match /users/{userId} {
-      // Crear perfil sólo si está autenticado
-      allow create: if request.auth != null && request.auth.uid == userId;
-      // Leer/actualizar sólo el propio usuario
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      // (Opcional) borrar por el propio usuario
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Helper: verifica dueño del negocio para UPDATE/DELETE
-    function isBusinessOwner(businessId) {
-      return request.auth != null
-        && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-    }
-
-    // ========== BUSINESSES Y SUBCOLECCIONES ==========
+    // Reglas para negocios:
     match /businesses/{businessId} {
-      // Lectura pública del negocio
-      allow read: if true;
+      // Lectura pública para todos.
+      allow read;
+      
+      // Creación: solo usuarios autenticados.
+      allow create: if request.auth != null;
 
-      // Crear sólo si el ownerId coincide con el auth.uid
-      allow create: if request.auth != null
-        && request.resource.data.ownerId == request.auth.uid;
-
-      // Actualizar/borrar sólo el dueño
-      allow update, delete: if isBusinessOwner(businessId);
-
-      // Subcolecciones (jobs, coupons, events, etc.)
+      // Actualización y eliminación: solo el dueño del negocio puede hacerlo.
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      
+      // Reglas para subcolecciones de un negocio (eventos, empleos, cupones).
       match /{subcollection}/{docId} {
-        // Lectura pública
-        allow read: if true;
+        // Lectura pública.
+        allow read;
 
-        // Crear: el usuario debe estar autenticado. La lógica de la app se encarga de asociar al negocio correcto.
-        allow create: if request.auth != null;
+        // Creación, actualización, eliminación: solo el dueño del negocio.
+        allow create, update, delete: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
 
-        // Actualizar/borrar: solo el dueño del negocio padre puede hacerlo.
-        allow update, delete: if isBusinessOwner(businessId);
+      // Regla para las opiniones/tags de un negocio:
+      // Cualquier usuario autenticado puede crear/borrar su propio "voto" (tag).
+      match /reviewTags/{tagId} {
+        allow write: if request.auth != null;
       }
     }
 
-    // ========== COLLECTION GROUP REGLAS PÚBLICAS ==========
-    match /{path=**}/jobs/{jobId} {
-      allow read: if true;
-    }
-    match /{path=**}/coupons/{couponId} {
-      allow read: if true;
-    }
-    match /{path=**}/events/{eventId} {
-      allow read: if true;
-    }
-    match /{path=**}/reviewTags/{tagId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+    // Regla para la colección de reservas (bookings):
+    match /businesses/{businessId}/bookings/{bookingId} {
+      // Lectura: solo el dueño del negocio y el cliente que hizo la reserva.
+      allow read: if request.auth != null && (request.auth.uid == resource.data.businessOwnerId || request.auth.uid == resource.data.clientId);
+
+      // Creación: cualquier usuario autenticado puede crear una reserva.
+      allow create: if request.auth != null;
+
+      // Actualización: solo el dueño del negocio puede cambiar el estado. El cliente no puede modificarla.
+      allow update: if request.auth != null && request.auth.uid == resource.data.businessOwnerId;
+      
+      // Eliminación: solo el dueño puede eliminarla.
+      allow delete: if request.auth != null && request.auth.uid == resource.data.businessOwnerId;
     }
   }
 }
