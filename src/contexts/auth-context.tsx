@@ -40,14 +40,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
         
-        // Solo actualizamos el estado del usuario DESPUÉS de tener toda la información.
         setUser({ ...firebaseUser, roles });
+        setLoading(false);
       } else {
         // Usuario ha cerrado sesión
         setUser(null);
         setPendingBookingsCount(0);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribeAuth();

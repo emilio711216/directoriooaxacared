@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -96,16 +95,8 @@ export function ManageBusinessPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    // Wait for user and businessId to be available
-    if (!businessId || !user) {
-        // If auth is still loading, just wait.
-        if (!user) return;
-        
-        // If auth is done but there's no businessId, it's an invalid state
-        setError('unknown');
-        setLoading(false);
-        return;
-    }
+    // Si aún no hay businessId o usuario, espera
+    if (!businessId || !user) return;
   
     const fetchAllData = async () => {
       setLoading(true);
@@ -123,19 +114,25 @@ export function ManageBusinessPage() {
         }
   
         const data = businessSnap.data();
-        const ownerId = String(data.ownerId || '').trim();
+        
+        // --- Chequeo de propiedad más robusto ---
+        const ownerId = String(data.ownerId ?? '').trim();
+        const createdBy = String(data.createdBy ?? '').trim();
         const uid = String(user.uid).trim();
-  
-        if (ownerId !== uid) {
-          setBusiness(null);
-          setError('forbidden');
-          setLoading(false);
-          return;
+
+        const isOwner = ownerId && ownerId === uid;
+        const isLegacyOwner = !ownerId && createdBy && createdBy === uid;
+
+        if (!isOwner && !isLegacyOwner) {
+            setBusiness(null);
+            setError('forbidden');
+            setLoading(false);
+            return;
         }
   
         setBusiness({ id: businessSnap.id, ...data });
   
-        // --- Subcollections ---
+        // --- Subcolecciones ---
         const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
         const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
         const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));

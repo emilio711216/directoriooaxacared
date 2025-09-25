@@ -171,8 +171,8 @@ const BusinessFormContent = () => {
     try {
         const businessDataForDb = { 
             ...data,
-            ownerId: user.uid, // Asegurar que el ownerId siempre se guarde
-            createdBy: user.uid, // Mantener por retrocompatibilidad
+            ownerId: user.uid,
+            createdBy: user.uid,
             createdAt: serverTimestamp(),
             status: 'pending_review',
         };
