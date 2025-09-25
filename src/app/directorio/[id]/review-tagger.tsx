@@ -27,37 +27,44 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
   const [isPending, startTransition] = useTransition();
 
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
-  const [userVotes, setUserVotes] = useState<string[]>([]);
+  const [userVote, setUserVote] = useState<string | null>(null); // User can only have one vote now
   const [loading, setLoading] = useState(true);
 
-  // Fetch initial counts
+  // Fetch initial counts and listen for real-time updates on all tags
   useEffect(() => {
-    async function fetchCounts() {
-      try {
-        const counts = await getReviewTagCounts({ businessId });
-        setTagCounts(counts);
-      } catch (error) {
-        console.error('Error fetching tag counts:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchCounts();
-  }, [businessId]);
+    const q = collection(db, 'businesses', businessId, 'reviewTags');
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const counts: Record<string, number> = {};
+      snapshot.forEach((doc) => {
+        const tagId = doc.data().tagId;
+        if (tagId) {
+          counts[tagId] = (counts[tagId] || 0) + 1;
+        }
+      });
+      setTagCounts(counts);
+      if (loading) setLoading(false);
+    }, (error) => {
+      console.error("Error fetching tag counts:", error);
+      setLoading(false);
+    });
 
-  // Listen for user's votes in real-time
+    return () => unsubscribe();
+  }, [businessId, loading]);
+
+
+  // Listen for the current user's vote
   useEffect(() => {
     if (!user) {
-      setUserVotes([]);
+      setUserVote(null);
       return;
     }
-    const q = query(
-      collection(db, 'businesses', businessId, 'reviewTags'),
-      where('userId', '==', user.uid)
-    );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const votes = snapshot.docs.map((doc) => doc.data().tagId);
-      setUserVotes(votes);
+    const docRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
+    const unsubscribe = onSnapshot(docRef, (doc) => {
+        if (doc.exists()) {
+            setUserVote(doc.data().tagId);
+        } else {
+            setUserVote(null);
+        }
     });
     return () => unsubscribe();
   }, [businessId, user]);
@@ -83,21 +90,22 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
       return;
     }
 
+    if (userVote) {
+         toast({
+            title: 'Ya has votado',
+            description: 'Solo puedes dejar una opinión por negocio. Esta función se ampliará en el futuro.',
+            variant: 'destructive',
+        });
+        return;
+    }
+
     startTransition(async () => {
         // Optimistic UI Update
-        const originalCounts = { ...tagCounts };
-        const originalVotes = [...userVotes];
-        
-        const isSelected = userVotes.includes(tag.id);
-        
-        setTagCounts(prev => ({
-            ...prev,
-            [tag.id]: (prev[tag.id] || 0) + (isSelected ? -1 : 1)
-        }));
-        setUserVotes(prev => isSelected ? prev.filter(v => v !== tag.id) : [...prev, tag.id]);
+        setUserVote(tag.id);
+        setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 0) + 1 }));
 
         try {
-            const result = await addReviewTag({
+            await addReviewTag({
                 businessId,
                 tagId: tag.id,
                 userId: user.uid,
@@ -105,17 +113,18 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
 
              toast({
                 title: '¡Gracias por tu opinión!',
-                description: `Has ${result.action === 'added' ? 'agregado' : 'quitado'} la etiqueta "${tag.label}".`,
+                description: `Has votado por "${tag.label}".`,
             });
             
         } catch (error) {
             console.error('Error adding tag:', error);
-            // Revert optimistic update on error
-            setTagCounts(originalCounts);
-            setUserVotes(originalVotes);
+            // Revert optimistic UI
+            setUserVote(null);
+            setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 1) - 1 }));
+
             toast({
-                title: 'Error',
-                description: 'No se pudo registrar tu opinión. Inténtalo de nuevo.',
+                title: 'Error al votar',
+                description: 'No se pudo registrar tu opinión. Es posible que ya hayas votado.',
                 variant: 'destructive',
             });
         }
@@ -134,50 +143,58 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
 
   const isOwner = user?.uid === ownerId;
 
-  if (!user || isOwner) {
+  const renderContent = () => {
+     if (!user || isOwner) {
+        return (
+            <div className="text-center p-4 border-2 border-dashed rounded-lg bg-secondary/30">
+                <p className="text-muted-foreground">
+                {isOwner 
+                ? "Como propietario, no puedes dejar opiniones en tu propio negocio."
+                : <>¿Te gustó este lugar?{' '}
+                    <Link href={`/acceso?redirect=/directorio/${businessId}`} className="font-bold text-primary hover:underline">
+                        Inicia sesión
+                    </Link>{' '}
+                    para dejar tu opinión.</>
+                }
+                </p>
+            </div>
+        );
+    }
+    
     return (
-      <div className="text-center p-4 border-2 border-dashed rounded-lg bg-secondary/30">
-        <p className="text-muted-foreground">
-          {isOwner 
-           ? "Como propietario, no puedes dejar opiniones en tu propio negocio."
-           : <>¿Te gustó este lugar?{' '}
-              <Link href={`/acceso?redirect=/directorio/${businessId}`} className="font-bold text-primary hover:underline">
-                Inicia sesión
-              </Link>{' '}
-              para dejar tu opinión.</>
-          }
-        </p>
-      </div>
+        <div className="flex flex-wrap gap-2">
+        {REVIEW_TAG_OPTIONS.map((tag) => {
+            const count = tagCounts[tag.id] || 0;
+            const isSelected = userVote === tag.id;
+            const isDisabled = isPending || (!!userVote && !isSelected);
+
+            return (
+            <Button
+                key={tag.id}
+                variant={isSelected ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleTagClick(tag)}
+                disabled={isDisabled}
+                className={cn(
+                    "h-auto rounded-full transition-all px-4 py-2",
+                    isSelected && "ring-2 ring-primary/80 shadow-lg",
+                    isDisabled && !isSelected && "opacity-50"
+                )}
+                title={isDisabled && !isSelected ? "Solo puedes seleccionar una opción" : ""}
+            >
+                <span className="mr-2 text-lg">{tag.icon}</span>
+                <span className="font-semibold">{tag.label}</span>
+                {count > 0 && (
+                <Badge variant={isSelected ? "secondary" : "default"} className="ml-2 rounded-full">
+                    {count}
+                </Badge>
+                )}
+            </Button>
+            );
+        })}
+        </div>
     );
   }
 
-  return (
-    <div className="flex flex-wrap gap-2">
-      {REVIEW_TAG_OPTIONS.map((tag) => {
-        const count = tagCounts[tag.id] || 0;
-        const isSelected = userVotes.includes(tag.id);
-        return (
-          <Button
-            key={tag.id}
-            variant={isSelected ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => handleTagClick(tag)}
-            disabled={isPending}
-            className={cn(
-                "h-auto rounded-full transition-all px-4 py-2",
-                isSelected && "ring-2 ring-primary/80 shadow-lg"
-            )}
-          >
-            <span className="mr-2 text-lg">{tag.icon}</span>
-            <span className="font-semibold">{tag.label}</span>
-            {count > 0 && (
-              <Badge variant={isSelected ? "secondary" : "default"} className="ml-2 rounded-full">
-                {count}
-              </Badge>
-            )}
-          </Button>
-        );
-      })}
-    </div>
-  );
+  return renderContent();
 }

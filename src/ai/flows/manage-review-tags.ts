@@ -4,7 +4,7 @@
  * @fileOverview Manages review tags for businesses.
  *
  * - getReviewTagCounts: Retrieves the counts of each review tag for a given business.
- * - addReviewTag: Adds or removes a review tag for a user on a specific business.
+ * - addReviewTag: Adds a review tag for a user on a specific business.
  */
 
 import { db } from '@/lib/firebase';
@@ -47,10 +47,11 @@ export async function getReviewTagCounts(
 }
 
 /**
- * Adds or removes a review tag for a user.
- * If the user has already tagged with this tag, it removes it. Otherwise, it adds it.
+ * Adds a review tag for a user. This action is idempotent.
+ * It sets a document with the user's UID as the ID, creating a single vote.
+ * Firestore rules prevent overwriting and ensure a user can only vote once.
  * @param input - The business ID, tag ID, and user ID.
- * @returns An object indicating success and the action performed.
+ * @returns An object indicating success.
  */
 export async function addReviewTag(
   input: AddReviewTagInput
@@ -68,26 +69,25 @@ export async function addReviewTag(
       throw new Error('Owners cannot vote on their own business.');
   }
 
-  const docId = `${userId}_${tagId}`;
-  const tagRef = doc(db, 'businesses', businessId, 'reviewTags', docId);
+  // The document ID is the user's UID to enforce one vote per user via Firestore rules.
+  const tagRef = doc(db, 'businesses', businessId, 'reviewTags', userId);
 
   try {
-    const docSnap = await getDoc(tagRef);
-    if (docSnap.exists()) {
-      // Tag exists, so we remove it (toggle off)
-      await deleteDoc(tagRef);
-      return { success: true, action: 'removed' };
-    } else {
-      // Tag doesn't exist, so we add it (toggle on)
-      await setDoc(tagRef, {
-        userId,
-        tagId,
-        createdAt: serverTimestamp(),
-      });
-      return { success: true, action: 'added' };
+    // We use setDoc without merge to attempt a "create-only" operation.
+    // The firestore rule `!exists(path)` will enforce that this only succeeds once.
+    await setDoc(tagRef, {
+      userId,
+      tagId,
+      createdAt: serverTimestamp(),
+    });
+    return { success: true, action: 'added' };
+  } catch (error: any) {
+    // If the error is 'permission-denied', it's likely because the vote already exists.
+    // We can treat this gracefully as a "no-op" on the client, but for now, we'll re-throw.
+    console.error('Error adding review tag:', error);
+    if (error.code === 'permission-denied') {
+        throw new Error('Vote already exists or permission was denied.');
     }
-  } catch (error) {
-    console.error('Error managing review tag:', error);
-    throw new Error('Failed to update review tag.');
+    throw new Error('Failed to add review tag.');
   }
 }
