@@ -96,8 +96,16 @@ export function ManageBusinessPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    // Si aún no hay businessId o usuario, espera
-    if (!businessId || !user) return;
+    // Wait for user and businessId to be available
+    if (!businessId || !user) {
+        // If auth is still loading, just wait.
+        if (!user) return;
+        
+        // If auth is done but there's no businessId, it's an invalid state
+        setError('unknown');
+        setLoading(false);
+        return;
+    }
   
     const fetchAllData = async () => {
       setLoading(true);
@@ -110,39 +118,24 @@ export function ManageBusinessPage() {
         if (!businessSnap.exists()) {
           setBusiness(null);
           setError('not-found');
+          setLoading(false);
           return;
         }
   
         const data = businessSnap.data();
-  
-        // --- Chequeo de propiedad más robusto ---
-        const ownerId = String(data.ownerId ?? '').trim();
-        const createdBy = String(data.createdBy ?? '').trim();
+        const ownerId = String(data.ownerId || '').trim();
         const uid = String(user.uid).trim();
   
-        // soporta arrays: admins / managers / teamMembers
-        const admins = Array.isArray(data.admins) ? data.admins : [];
-        const managers = Array.isArray(data.managers) ? data.managers : [];
-        const teamMembers = Array.isArray(data.teamMembers) ? data.teamMembers : [];
-        const accessLists = new Set<string>([...admins, ...managers, ...teamMembers].map(String));
-  
-        const isOwner = ownerId && ownerId === uid;
-        const isLegacyOwner = !ownerId && createdBy && createdBy === uid; // negocios antiguos sin ownerId
-        const isOnAccessList = accessLists.has(uid);
-  
-        if (!(isOwner || isLegacyOwner || isOnAccessList)) {
-          // En dev deja un rastro para diagnosticar
-          if (process.env.NODE_ENV !== 'production') {
-            console.debug('[AccessCheck]', { ownerId, createdBy, uid, admins, managers, teamMembers });
-          }
+        if (ownerId !== uid) {
           setBusiness(null);
           setError('forbidden');
+          setLoading(false);
           return;
         }
   
         setBusiness({ id: businessSnap.id, ...data });
   
-        // --- Subcolecciones ---
+        // --- Subcollections ---
         const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
         const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
         const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
@@ -238,8 +231,8 @@ export function ManageBusinessPage() {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
   
-  if (error) {
-      const errorMessages = {
+  if (error || !business) {
+    const errorMessages = {
       'not-found': {
         title: 'No encontramos este negocio',
         description: 'Revisa que la URL sea correcta o que el negocio no haya sido eliminado.',
@@ -259,7 +252,7 @@ export function ManageBusinessPage() {
         buttonAction: () => window.location.reload(),
       },
     };
-    const errorInfo = errorMessages[error];
+    const errorInfo = errorMessages[error || 'unknown'];
     return (
        <Card className="max-w-xl mx-auto mt-12">
         <CardHeader>
@@ -273,10 +266,6 @@ export function ManageBusinessPage() {
         </CardFooter>
       </Card>
     )
-  }
-
-  if (!business) {
-    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
@@ -586,5 +575,3 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
 export default function Page() {
   return <ManageBusinessPage />;
 }
-
-    

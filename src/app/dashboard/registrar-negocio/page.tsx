@@ -169,28 +169,31 @@ const BusinessFormContent = () => {
     setIsSubmitting(true);
 
     try {
-        const businessData = { ...data };
+        const businessDataForDb = { 
+            ...data,
+            ownerId: user.uid, // Asegurar que el ownerId siempre se guarde
+            createdBy: user.uid, // Mantener por retrocompatibilidad
+            createdAt: serverTimestamp(),
+            status: 'pending_review',
+        };
+
         // Filter out professionalInfo if not needed
         if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
-            delete (businessData as Partial<BusinessFormData>).professionalInfo;
+            delete (businessDataForDb as Partial<BusinessFormData>).professionalInfo;
         }
 
         // Assign default logo for 'gratis' plan if logoUrl is empty
-        if (businessData.planId === 'gratis' && !businessData.logoUrl) {
-            businessData.logoUrl = defaultGratisLogo;
+        if (businessDataForDb.planId === 'gratis' && !businessDataForDb.logoUrl) {
+            businessDataForDb.logoUrl = defaultGratisLogo;
         }
         
         // Assign default cover if it's empty
-        if (!businessData.coverImageUrl) {
-            businessData.coverImageUrl = defaultCoverImage;
+        if (!businessDataForDb.coverImageUrl) {
+            businessDataForDb.coverImageUrl = defaultCoverImage;
         }
 
-        await addDoc(collection(db, 'businesses'), {
-            ...businessData,
-            ownerId: user.uid,
-            createdAt: serverTimestamp(),
-            status: 'pending_review',
-        });
+        await addDoc(collection(db, 'businesses'), businessDataForDb);
+        
         toast({
             title: '¡Negocio Registrado!',
             description: 'Tus datos han sido guardados y están pendientes de revisión.',
