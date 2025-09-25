@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -97,6 +98,7 @@ function ReplicableInput({ name, control, label, placeholder }: { name: "skills"
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Añadir
             </Button>
+            <FormMessage />
         </div>
     );
 }
@@ -135,8 +137,8 @@ function JobForm({ initialData, jobId }: JobFormProps) {
             benefits: [],
             minExperience: '',
             education: '',
-            skills: [],
-            responsibilities: [],
+            skills: [{ value: '' }],
+            responsibilities: [{ value: '' }],
             applyUrl: '',
             applyEmail: '',
             contactInfo: '',
@@ -153,9 +155,9 @@ function JobForm({ initialData, jobId }: JobFormProps) {
         try {
             const jobData: any = {
                 ...data,
-                skills: data.skills.map(s => s.value),
-                responsibilities: data.responsibilities.map(r => r.value),
-                tags: data.tags?.map(t => t.trim()).filter(t => t) || [],
+                skills: data.skills.map(s => s.value).map(v => v.trim()).filter(Boolean),
+                responsibilities: data.responsibilities.map(r => r.value).map(v => v.trim()).filter(Boolean),
+                tags: data.tags?.map(t => t.trim()).filter(Boolean) || [],
                 businessId: businessId,
                 createdBy: user.uid,
                 updatedAt: serverTimestamp(),
@@ -192,7 +194,22 @@ function JobForm({ initialData, jobId }: JobFormProps) {
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                    <form 
+                        onSubmit={form.handleSubmit(
+                            onSubmit,
+                            (errors) => {
+                              console.error('Zod/RHF errors:', errors);
+                              const firstError = Object.values(errors)[0] as any;
+                              const message = firstError?.message || 'Revisa los campos marcados en rojo.';
+                              toast({
+                                title: 'No se pudo publicar',
+                                description: message,
+                                variant: 'destructive',
+                              });
+                            }
+                        )}
+                        className="space-y-8"
+                    >
                         
                         {/* Sección Esenciales */}
                         <div className="space-y-6 p-6 border rounded-lg">
@@ -395,6 +412,12 @@ function JobForm({ initialData, jobId }: JobFormProps) {
                                 <ReplicableInput name="skills" control={form.control} label="Habilidades / Competencias" placeholder="Ej. Proactividad" />
                                 <ReplicableInput name="responsibilities" control={form.control} label="Responsabilidades Clave" placeholder="Ej. Atender a clientes" />
                             </div>
+                              {form.formState.errors.skills?.message && (
+                                <p className="text-sm text-destructive">{String(form.formState.errors.skills.message)}</p>
+                              )}
+                              {form.formState.errors.responsibilities?.message && (
+                                <p className="text-sm text-destructive">{String(form.formState.errors.responsibilities.message)}</p>
+                              )}
                         </div>
 
                          {/* Sección Postulación */}
@@ -481,7 +504,6 @@ function JobFormPageContent({ jobId }: { jobId: string | null }) {
                     if (sanitizedData.expiresAt instanceof Timestamp) {
                         sanitizedData.expiresAt = sanitizedData.expiresAt.toDate();
                     }
-                    // Transform arrays of strings to arrays of objects for the form
                     sanitizedData.skills = (sanitizedData.skills || []).map((value: string) => ({ value }));
                     sanitizedData.responsibilities = (sanitizedData.responsibilities || []).map((value: string) => ({ value }));
 
@@ -583,7 +605,7 @@ function JobFormPageContent({ jobId }: { jobId: string | null }) {
     return <JobForm initialData={initialData} jobId={jobId || undefined} />;
 }
 
-export default function JobFormPage() {
+function JobFormPage() {
     const searchParams = useSearchParams();
     const jobId = searchParams.get('jobId');
 
@@ -597,4 +619,8 @@ export default function JobFormPage() {
             <JobFormPageContent jobId={jobId} />
         </Suspense>
     )
+}
+
+export default function JobFormPageWrapper() {
+    return <Suspense><JobFormPage /></Suspense>;
 }

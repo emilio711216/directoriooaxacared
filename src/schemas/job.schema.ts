@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -72,8 +73,8 @@ export const jobSchema = z
     // --- Requisitos ---
     minExperience: z.string().optional(),
     education: z.string().min(3, 'La escolaridad mínima es obligatoria.'),
-    skills: z.array(z.object({ value: z.string().trim().min(1) })).min(1, 'Debes añadir al menos una habilidad o competencia.'),
-    responsibilities: z.array(z.object({ value: z.string().trim().min(1) })).min(1, 'Debes añadir al menos una responsabilidad.'),
+    skills: z.array(z.object({ value: z.string().trim().min(1, "La habilidad no puede estar vacía.") })).min(1, 'Debes añadir al menos una habilidad o competencia.'),
+    responsibilities: z.array(z.object({ value: z.string().trim().min(1, "La responsabilidad no puede estar vacía.") })).min(1, 'Debes añadir al menos una responsabilidad.'),
 
     // --- Postulación (normalizados) ---
     applyUrl: optionalUrl,
