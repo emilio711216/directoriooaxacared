@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, Briefcase, Ticket, Calendar as CalendarIcon, ExternalLink, AlignLeft, CheckSquare, Handshake, Scissors, Tag, QrCode, BookMarked } from 'lucide-react';
+import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Instagram, Facebook, Camera, ThumbsUp, Share2, Briefcase, Ticket, Calendar as CalendarIcon, ExternalLink, AlignLeft, CheckSquare, Handshake, Scissors, Tag, QrCode, BookMarked, Building } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
