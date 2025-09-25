@@ -88,15 +88,17 @@ export function ManageBusinessPage() {
   const [bookings, setBookings] = useState<DocumentData[]>([]);
   
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [loadingTags, setLoadingTags] = useState(true);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (!businessId) return;
+    if (!businessId) {
+        setLoading(false);
+        return;
+    }
 
-    const fetchBusinessData = async () => {
+    const fetchAllData = async () => {
       try {
         const businessRef = doc(db, 'businesses', businessId);
         const businessSnap = await getDoc(businessRef);
@@ -123,11 +125,12 @@ export function ManageBusinessPage() {
             setBookings(bookingsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
 
         } else {
-            setError(true);
+            // Set business to null if not found
+            setBusiness(null);
         }
       } catch (err) {
         console.error("Error fetching business data:", err);
-        setError(true);
+        setBusiness(null); // Set to null on error
       } finally {
         setLoading(false);
       }
@@ -141,7 +144,8 @@ export function ManageBusinessPage() {
         } catch(e) { console.error(e); } finally { setLoadingTags(false); }
     }
 
-    fetchBusinessData();
+    setLoading(true);
+    fetchAllData();
     fetchTags();
   }, [businessId]);
 
@@ -195,8 +199,9 @@ export function ManageBusinessPage() {
   };
 
   if (loading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
-  if (error) notFound();
-  if (!business) return null;
+  if (!business) {
+    notFound();
+  }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
   const simulatedStats = { websiteClicks: Math.floor(((business.businessName.length * 13) % 100 + 10) / 2) };
