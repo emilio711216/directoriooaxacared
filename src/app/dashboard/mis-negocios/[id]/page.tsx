@@ -75,7 +75,7 @@ const convertTimestamps = (data: any) => {
 };
 
 
-export default function ManageBusinessPage() {
+export function ManageBusinessPage() {
   const params = useParams();
   const router = useRouter();
   const businessId = params.id as string;
@@ -93,45 +93,45 @@ export default function ManageBusinessPage() {
   const [loadingTags, setLoadingTags] = useState(true);
   const [isPending, startTransition] = useTransition();
 
-  const fetchBusinessData = async () => {
-    try {
-      const businessRef = doc(db, 'businesses', businessId);
-      const businessSnap = await getDoc(businessRef);
-      
-      if (businessSnap.exists()) {
-          setBusiness({ id: businessSnap.id, ...businessSnap.data() });
-
-          // Fetch subcollections
-          const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
-          const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
-          const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
-          const bookingsQuery = query(collection(db, 'businesses', businessId, 'bookings'), orderBy('bookingDate', 'desc'));
-
-          const [jobsSnapshot, couponsSnapshot, eventsSnapshot, bookingsSnapshot] = await Promise.all([
-              getDocs(jobsQuery),
-              getDocs(couponsQuery),
-              getDocs(eventsQuery),
-              getDocs(bookingsQuery),
-          ]);
-
-          setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-          setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-          setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-          setBookings(bookingsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-
-      } else {
-          setError(true);
-      }
-    } catch (err) {
-      console.error("Error fetching business data:", err);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (!businessId) return;
+
+    const fetchBusinessData = async () => {
+      try {
+        const businessRef = doc(db, 'businesses', businessId);
+        const businessSnap = await getDoc(businessRef);
+        
+        if (businessSnap.exists()) {
+            setBusiness({ id: businessSnap.id, ...businessSnap.data() });
+
+            // Fetch subcollections
+            const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
+            const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
+            const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
+            const bookingsQuery = query(collection(db, 'businesses', businessId, 'bookings'), orderBy('bookingDate', 'desc'));
+
+            const [jobsSnapshot, couponsSnapshot, eventsSnapshot, bookingsSnapshot] = await Promise.all([
+                getDocs(jobsQuery),
+                getDocs(couponsQuery),
+                getDocs(eventsQuery),
+                getDocs(bookingsQuery),
+            ]);
+
+            setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+            setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+            setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+            setBookings(bookingsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
+
+        } else {
+            setError(true);
+        }
+      } catch (err) {
+        console.error("Error fetching business data:", err);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
     
     const fetchTags = async () => {
         setLoadingTags(true);
@@ -501,6 +501,11 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         </div>
     );
 }
+
+export default function Page() {
+  return <ManageBusinessPage />;
+}
+    
 
     
 
