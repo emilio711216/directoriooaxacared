@@ -244,7 +244,7 @@ export default function ManageBusinessPage() {
             <Card>
                 <CardHeader><CardTitle>Publicaciones y Solicitudes</CardTitle></CardHeader>
                 <CardContent>
-                    <Tabs defaultValue={managementTabs[0].name}>
+                    <Tabs defaultValue={managementTabs[0]?.name}>
                         <TabsList>
                             {managementTabs.map(tab => (
                                 <TabsTrigger key={tab.name} value={tab.name}>{tab.name} <Badge className="ml-2">{tab.count}</Badge></TabsTrigger>
@@ -501,6 +501,8 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
         </div>
     );
 }
+
+    
 
     
 
