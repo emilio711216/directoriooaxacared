@@ -32,7 +32,7 @@ import {
   CheckCircle,
   XCircle,
 } from 'lucide-react';
-import { notFound, useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { getReviewTagCounts } from '@/ai/flows/manage-review-tags';
@@ -88,6 +88,7 @@ export function ManageBusinessPage() {
   const [bookings, setBookings] = useState<DocumentData[]>([]);
   
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<null | 'not-found' | 'forbidden' | 'unknown'>(null);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [loadingTags, setLoadingTags] = useState(true);
   const [isPending, startTransition] = useTransition();
@@ -125,12 +126,14 @@ export function ManageBusinessPage() {
             setBookings(bookingsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
 
         } else {
-            // Set business to null if not found
             setBusiness(null);
+            setError('not-found');
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error("Error fetching business data:", err);
-        setBusiness(null); // Set to null on error
+        setBusiness(null);
+        if (err?.code === 'permission-denied') setError('forbidden');
+        else setError('unknown');
       } finally {
         setLoading(false);
       }
@@ -198,9 +201,48 @@ export function ManageBusinessPage() {
     });
   };
 
-  if (loading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  if (loading) {
+    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+
   if (!business) {
-    notFound();
+    if (error === 'not-found') {
+      return (
+        <Card className="max-w-xl mx-auto mt-12">
+          <CardHeader><CardTitle>No encontramos este negocio</CardTitle></CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">Revisa que la URL sea correcta o que el negocio no haya sido eliminado.</p>
+          </CardContent>
+          <CardFooter>
+            <Button onClick={() => router.push('/dashboard/mis-negocios')}>Volver al panel</Button>
+          </CardFooter>
+        </Card>
+      );
+    }
+    if (error === 'forbidden') {
+      return (
+        <Card className="max-w-xl mx-auto mt-12">
+          <CardHeader><CardTitle>Sin permisos para ver este negocio</CardTitle></CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">Inicia sesión con la cuenta propietaria o solicita acceso.</p>
+          </CardContent>
+          <CardFooter>
+            <Button onClick={() => router.push('/dashboard')}>Ir al dashboard</Button>
+          </CardFooter>
+        </Card>
+      );
+    }
+    return (
+      <Card className="max-w-xl mx-auto mt-12">
+        <CardHeader><CardTitle>Ocurrió un problema</CardTitle></CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">No pudimos cargar la información. Intenta de nuevo.</p>
+        </CardContent>
+        <CardFooter>
+          <Button onClick={() => router.refresh()}>Reintentar</Button>
+        </CardFooter>
+      </Card>
+    );
   }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
@@ -518,3 +560,4 @@ export default function Page() {
 
     
 
+    
