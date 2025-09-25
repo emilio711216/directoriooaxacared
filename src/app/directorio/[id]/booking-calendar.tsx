@@ -252,22 +252,26 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         const bookingDate = new Date(date);
         bookingDate.setHours(hours, minutes, 0, 0);
 
-        await addDoc(collection(db, 'businesses', businessId, 'bookings'), {
-          businessId,
-          businessOwnerId,
+        // Objeto alineado con las reglas de Firestore
+        const newBookingData = {
           clientId: user.uid,
+          businessId: businessId,
+          businessOwnerId: businessOwnerId,
+          bookingDate: Timestamp.fromDate(bookingDate),
+          status: 'pending',
+          createdAt: serverTimestamp(),
+          // Campos opcionales que el cliente puede enviar
           clientName: data.clientName,
           clientEmail: data.clientEmail,
           clientPhone: data.clientPhone,
-          referralSource: data.referralSource,
-          bookingDate,
+          appointmentType: data.appointmentType,
+          notes: data.notes || '',
+          referralSource: data.referralSource || '',
           slotTime: selectedSlot,
           durationInMinutes: selectedDuration,
-          appointmentType: data.appointmentType,
-          status: 'pending',
-          notes: data.notes || '',
-          createdAt: serverTimestamp(),
-        });
+        };
+
+        await addDoc(collection(db, 'businesses', businessId, 'bookings'), newBookingData);
 
         toast({
             title: '¡Solicitud Enviada!',

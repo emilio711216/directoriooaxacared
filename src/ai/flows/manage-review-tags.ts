@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -47,9 +48,9 @@ export async function getReviewTagCounts(
 }
 
 /**
- * Adds a review tag for a user. This action is idempotent and create-only.
- * It sets a document with the user's UID as the ID, creating a single vote.
- * Firestore rules prevent overwriting and ensure a user can only vote once.
+ * Adds a review tag for a user. This action is create-only.
+ * It sets a document with the user's UID as the ID to enforce one vote per user.
+ * Firestore rules prevent overwriting.
  * @param input - The business ID, tag ID, and user ID.
  * @returns An object indicating success.
  */
@@ -74,7 +75,7 @@ export async function addReviewTag(
 
   try {
     // We use setDoc without merge to attempt a "create-only" operation.
-    // The firestore rule `!exists(path)` will enforce that this only succeeds once.
+    // The firestore rule `!exists(...)` will enforce that this only succeeds once.
     await setDoc(tagRef, {
       userId,
       tagId,
@@ -82,12 +83,9 @@ export async function addReviewTag(
     });
     return { success: true, action: 'added' };
   } catch (error: any) {
-    // If the error is 'permission-denied', it's likely because the vote already exists.
-    // We can treat this gracefully as a "no-op" on the client, but for now, we'll re-throw.
-    console.error('Error adding review tag:', error);
-    if (error.code === 'permission-denied') {
-        throw new Error('Vote already exists or permission was denied.');
-    }
-    throw new Error('Failed to add review tag.');
+    // Let the Firestore rules handle permission errors and re-throw them
+    // to be caught by the client-side for user feedback.
+    console.error('Error adding review tag:', error.message);
+    throw error;
   }
 }

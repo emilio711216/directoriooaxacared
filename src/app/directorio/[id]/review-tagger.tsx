@@ -13,7 +13,7 @@ import type { ReviewTag } from '@/schemas/review-tags.schema';
 import { addReviewTag } from '@/ai/flows/manage-review-tags';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { collection, query, where, onSnapshot, doc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDoc } from 'firebase/firestore';
 
 
 interface ReviewTaggerProps {
@@ -53,21 +53,22 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
   }, [businessId, loading]);
 
 
-  // Listen for the current user's vote
+  // Check if the current user has already voted
   useEffect(() => {
     if (!user || !businessId) {
       setUserVote(null);
       return;
     }
     const docRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
-    const unsubscribe = onSnapshot(docRef, (doc) => {
-        if (doc.exists()) {
-            setUserVote(doc.data().tagId);
+    
+    getDoc(docRef).then(docSnap => {
+        if (docSnap.exists()) {
+            setUserVote(docSnap.data().tagId);
         } else {
             setUserVote(null);
         }
-    });
-    return () => unsubscribe();
+    }).catch(e => console.error("Error checking user vote", e));
+
   }, [businessId, user]);
 
 
@@ -106,6 +107,7 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
         setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 0) + 1 }));
 
         try {
+            // The addReviewTag flow now attempts a create-only operation.
             await addReviewTag({
                 businessId,
                 tagId: tag.id,
@@ -117,15 +119,20 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
                 description: `Has votado por "${tag.label}".`,
             });
             
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error adding tag:', error);
             // Revert optimistic UI
             setUserVote(null);
             setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 1) - 1 }));
 
+             let description = 'No se pudo registrar tu opinión.';
+            if (error.code === 'permission-denied' || error.message.includes('exists')) {
+                description = 'Ya has votado por este negocio.';
+            }
+
             toast({
                 title: 'Error al votar',
-                description: 'No se pudo registrar tu opinión. Es posible que ya hayas votado.',
+                description: description,
                 variant: 'destructive',
             });
         }
