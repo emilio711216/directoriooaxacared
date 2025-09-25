@@ -63,7 +63,6 @@ export function DashboardLayout({
 
   // Ahora los roles se leen dinámicamente del perfil del usuario
   const roles = user?.roles || [];
-  const hasBusinessRole = roles.includes('business');
   const hasAgentRole = roles.includes('agent');
   const hasMunicipalityRole = roles.includes('municipality');
   const hasAdminRole = roles.includes('admin');
