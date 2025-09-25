@@ -252,22 +252,19 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         const bookingDate = new Date(date);
         bookingDate.setHours(hours, minutes, 0, 0);
 
-        // Objeto alineado con las reglas de Firestore
         const newBookingData = {
           clientId: user.uid,
           businessId: businessId,
           bookingDate: Timestamp.fromDate(bookingDate),
-          type: data.appointmentType, // CORREGIDO: de 'appointmentType' a 'type'
+          type: data.appointmentType,
           notes: data.notes || '',
           status: 'pending',
           createdAt: serverTimestamp(),
-          // Campos que no estaban en la regla y que pueden ser útiles
-          // pero que no se envían al crear, sino que podrían ser añadidos por el dueño
-          // Por ahora los comentamos para cumplir la regla 'hasOnly'
-          // clientName: data.clientName,
-          // clientEmail: data.clientEmail,
-          // clientPhone: data.clientPhone,
-          // durationInMinutes: selectedDuration,
+          // Include client info for the owner's convenience
+          clientName: data.clientName,
+          clientEmail: data.clientEmail,
+          clientPhone: data.clientPhone,
+          durationInMinutes: selectedDuration,
         };
 
         await addDoc(collection(db, 'businesses', businessId, 'bookings'), newBookingData);
