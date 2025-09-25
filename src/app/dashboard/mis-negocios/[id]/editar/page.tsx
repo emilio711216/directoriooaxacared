@@ -50,7 +50,7 @@ const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
 
 
 interface BusinessFormContentProps {
-    initialData: BusinessFormData; // Made non-nullable as we now ensure it's loaded
+    initialData: BusinessFormData;
     businessId: string;
 }
 
@@ -69,12 +69,12 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
     defaultValues: initialData,
   });
 
-  const { trigger, handleSubmit, reset, setValue } = methods;
+  const { trigger, handleSubmit, reset } = methods;
 
   useEffect(() => {
-    // Set termsAccepted to true for editing, as it's a pre-requisite for creation
     const planFromUrl = searchParams.get('plan') as PlanId;
-    const dataToReset = { ...initialData, termsAccepted: true };
+    const dataToReset: BusinessFormData = { ...initialData, termsAccepted: true };
+    
     if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
         dataToReset.planId = planFromUrl;
         toast({
@@ -91,7 +91,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
   const steps = React.useMemo(() => {
     let allSteps = [...staticSteps];
      if (showProfessionalStep) {
-      allSteps.splice(3, 0, professionalStep); // Insert professional step after category step
+      allSteps.splice(3, 0, professionalStep);
     }
     return allSteps;
   }, [showProfessionalStep]);
@@ -130,12 +130,10 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
             delete businessData.professionalInfo;
         }
 
-        // Assign default logo for 'gratis' plan if logoUrl is empty or is the default one from a previous save
         if (businessData.planId === 'gratis' && (!businessData.logoUrl || businessData.logoUrl === defaultGratisLogo)) {
             businessData.logoUrl = defaultGratisLogo;
         }
         
-        // Assign default cover if it's empty
         if (!businessData.coverImageUrl) {
             businessData.coverImageUrl = defaultCoverImage;
         }
@@ -169,7 +167,7 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
 
   const isFinalizingStep = currentStepIndex === steps.length - 1;
 
-  const stepperDisplaySteps = steps.slice(0, steps.length - 1); // Omit finalization
+  const stepperDisplaySteps = steps.slice(0, steps.length - 1);
   const currentVisualStep = steps.findIndex(s => s.id === steps[currentStepIndex].id);
 
   return (
@@ -236,44 +234,53 @@ function EditBusinessPage() {
 
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                // Security check: ensure the current user owns this business
-                if (data.ownerId !== user.uid) {
+                
+                if (data.ownerId !== user.uid && data.createdBy !== user.uid) {
                    toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este negocio.', variant: 'destructive' });
                    router.push('/dashboard/mis-negocios');
                    return;
                 }
 
-                // Convert Firestore Timestamps to JS Dates if necessary
                  Object.keys(data).forEach(key => {
                     if (data[key] instanceof Timestamp) {
                         data[key] = data[key].toDate();
                     }
                 });
-
-                // Ensure all fields have a default value to prevent uncontrolled -> controlled error
-                const sanitizedData = {
-                  ...data,
-                  logoUrl: data.logoUrl || '',
-                  coverImageUrl: data.coverImageUrl || defaultCoverImage,
+                
+                const sanitizedData: BusinessFormData = {
+                  planId: data.planId || 'gratis',
+                  businessName: data.businessName || '',
+                  description: data.description || '',
+                  phone: data.phone || '',
                   website: data.website || '',
                   instagram: data.instagram || '',
                   facebook: data.facebook || '',
                   x: data.x || '',
                   tiktok: data.tiktok || '',
-                  phone: data.phone || '',
                   whatsapp: data.whatsapp || '',
                   telegram: data.telegram || '',
+                  categoryId: data.categoryId || '',
+                  subcategories: data.subcategories || [],
+                  tags: data.tags || [],
+                  region: data.region || '',
+                  municipality: data.municipality || '',
+                  address: data.address || '',
+                  latitude: data.latitude || 17.0608,
+                  longitude: data.longitude || -96.7250,
+                  logoUrl: data.logoUrl || '',
+                  coverImageUrl: data.coverImageUrl || defaultCoverImage,
                   galleryImageUrls: data.galleryImageUrls || [],
-                  professionalInfo: data.professionalInfo || {
-                    cedula: '',
-                    isPasante: false,
-                    institution: '',
-                    isOrganization: false,
-                  },
+                  hours: data.hours || defaultValues.hours,
+                  services: data.services || [],
+                  paymentMethods: data.paymentMethods || [],
+                  professionalInfo: data.professionalInfo || defaultValues.professionalInfo,
+                  truequeType: data.truequeType,
+                  truequeDescription: data.truequeDescription || '',
+                  termsAccepted: true, // Assumed true for existing businesses
                 };
 
 
-                setInitialData(sanitizedData as BusinessFormData);
+                setInitialData(sanitizedData);
             } else {
                  toast({ title: 'Error', description: 'No se encontró el negocio.', variant: 'destructive' });
                  router.push('/dashboard/mis-negocios');

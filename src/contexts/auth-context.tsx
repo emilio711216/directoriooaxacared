@@ -39,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const userDoc = await getDoc(userRef);
           const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
+          // Solo actualizamos el estado una vez que tenemos toda la info
           setUser({ ...firebaseUser, roles });
         } catch (error) {
           console.error("Error fetching user profile:", error);

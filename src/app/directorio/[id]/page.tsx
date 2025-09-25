@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { doc, getDoc, collection, query, orderBy, getDocs, Timestamp, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { notFound } from 'next/navigation';
@@ -89,7 +89,6 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
   useEffect(() => {
     if (!params.id) {
         setLoading(false);
-        notFound();
         return;
     };
 
@@ -203,7 +202,9 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
 
   return (
     <div className="container mx-auto px-4 py-12">
-      <ViewTracker businessId={params.id} />
+      <Suspense fallback={null}>
+        <ViewTracker businessId={params.id} />
+      </Suspense>
       {/* Header section */}
       <section className="relative h-72 w-full rounded-lg overflow-hidden text-white mb-8">
         <Image src={coverImage} alt={business.name} fill className="object-cover" priority />
