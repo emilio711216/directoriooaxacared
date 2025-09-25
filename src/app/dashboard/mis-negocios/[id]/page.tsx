@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -571,5 +572,3 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
 export default function Page() {
   return <ManageBusinessPage />;
 }
-
-    
