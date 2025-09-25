@@ -114,31 +114,8 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
 
         const data = businessSnap.data();
 
-        // --- Chequeo de propiedad robusto ---
-        const uid = String(user.uid || '').trim();
-        const isAdmin = (user.roles || []).includes('admin');
-
-        const ownerUids: string[] = [];
-        const pushUid = (v: any) => {
-          if (!v) return;
-          const value = typeof v === 'string' ? v.trim() : (typeof v?.id === 'string' ? v.id.trim() : null);
-          if (value) ownerUids.push(value);
-        };
-        
-        pushUid(data.ownerId);
-        pushUid(data.createdBy);
-        if (Array.isArray(data.owners)) {
-            data.owners.forEach(pushUid);
-        }
-
-        const uniqueOwnerUids = [...new Set(ownerUids)];
-        const canManage = isAdmin || uniqueOwnerUids.includes(uid);
-        
-        if (!canManage) {
-          if (process.env.NODE_ENV !== 'production') {
-            console.debug('[AccessCheck Failed]', { ownerUids: uniqueOwnerUids, userUid: uid, isAdmin });
-          }
-          setBusiness(null);
+        // --- Chequeo de propiedad simple y directo ---
+        if (data.ownerId !== user.uid) {
           setError('forbidden');
           setLoading(false);
           return;
