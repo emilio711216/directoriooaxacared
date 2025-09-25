@@ -1,66 +1,60 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Función para verificar si un usuario es el propietario del negocio
-    function isOwner(businessId) {
-      return get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-    }
-    
-    // Función para verificar si un usuario es administrador
-    function isAdmin() {
-      // Asume que los roles de admin se guardan en un documento de usuario
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
-    }
-
-    // Reglas para la colección 'users'
+    // Permite la lectura pública de perfiles de usuario
     match /users/{userId} {
-      // El usuario puede leer y escribir en su propio documento
-      allow read, update, delete: if request.auth.uid == userId;
-      // Cualquiera puede crear su propio perfil de usuario
+      allow read: if true;
+      // Permite a los usuarios crear su propio perfil y solo modificarse a sí mismos.
       allow create: if request.auth.uid == userId;
+      allow update: if request.auth.uid == userId;
     }
 
-    // Reglas para la colección 'businesses'
+    // Reglas para la colección de negocios
     match /businesses/{businessId} {
-      // Cualquiera puede leer la información pública de un negocio
+      // Cualquiera puede leer la información de un negocio
       allow read: if true;
       
-      // Solo el propietario puede actualizar su negocio
-      allow update: if isOwner(businessId);
-      
-      // Cualquiera autenticado puede crear un negocio
+      // Solo usuarios autenticados pueden crear negocios
       allow create: if request.auth != null;
       
-      // --- Subcolecciones de 'businesses' ---
+      // Solo el dueño del negocio puede actualizarlo
+      allow update: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
-      // Regla para Calendario (Citas/Reservas)
-      match /bookings/{bookingId} {
-          // El dueño del negocio o el cliente que hizo la reserva pueden leerla.
-          allow read: if isOwner(businessId) || request.auth.uid == resource.data.clientId;
-          // Solo el dueño puede actualizar el estado (confirmar/cancelar).
-          allow update: if isOwner(businessId);
-          // Cualquier usuario autenticado puede crear una solicitud de reserva.
-          allow create: if request.auth != null && request.resource.data.clientId == request.auth.uid;
-           // El dueño del negocio o el cliente pueden eliminar la reserva
-          allow delete: if isOwner(businessId) || request.auth.uid == resource.data.clientId;
-      }
+      // --- SUBCOLECCIONES ---
       
-      // Regla para Empleos, Cupones, Eventos
-      match /{collection}/{docId} {
-        // Cualquiera puede leerlos
-        allow read: if true;
-        // Solo el dueño puede crear, actualizar o borrar
-        allow write: if isOwner(businessId);
-      }
-      
-      // Regla para las etiquetas de opinión (reviewTags)
+      // Permite lectura pública de las opiniones/etiquetas
       match /reviewTags/{reviewTagId} {
         allow read: if true;
-        // Un usuario autenticado puede crear/borrar su propio voto.
-        // Se valida que el ID del documento coincida con el ID del votante.
-        allow write: if request.auth != null && reviewTagId.split('_')[0] == request.auth.uid;
+
+        // Un usuario logueado puede crear su propio voto.
+        // La regla verifica que el ID del documento del voto comience con el UID del usuario.
+        allow create: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
+
+        // Un usuario solo puede borrar los votos que le pertenecen.
+        allow delete: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
+      }
+      
+      // Permite la lectura pública de vacantes, cupones y eventos
+      match /jobs/{jobId} {
+        allow read: if true;
+        allow create, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+      match /coupons/{couponId} {
+        allow read: if true;
+        allow create, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+      match /events/{eventId} {
+        allow read: if true;
+        allow create, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+
+      // Los bookings/citas solo los puede leer el dueño del negocio o el cliente que lo creó.
+      // Cualquiera puede crear una reserva/cita.
+      match /bookings/{bookingId} {
+        allow create: if request.auth != null;
+        allow read, update, delete: if get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid || resource.data.clientId == request.auth.uid;
       }
     }
   }
