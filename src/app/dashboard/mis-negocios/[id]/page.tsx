@@ -61,6 +61,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/auth-context';
 
 
 // Helper to convert Timestamps from Firestore
@@ -78,6 +79,7 @@ const convertTimestamps = (data: any) => {
 export function ManageBusinessPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const businessId = params.id as string;
   const { toast } = useToast();
   
@@ -94,18 +96,33 @@ export function ManageBusinessPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (!businessId) {
+    if (!businessId || !user) {
+        if (!user) { // if no user, we might be waiting for auth context
+            return;
+        }
         setLoading(false);
+        setError('unknown');
         return;
     }
 
     const fetchAllData = async () => {
+      setLoading(true);
+      setError(null);
       try {
         const businessRef = doc(db, 'businesses', businessId);
         const businessSnap = await getDoc(businessRef);
         
         if (businessSnap.exists()) {
-            setBusiness({ id: businessSnap.id, ...businessSnap.data() });
+            const data = businessSnap.data();
+
+            if (data.ownerId !== user.uid) {
+                setError('forbidden');
+                setBusiness(null);
+                setLoading(false);
+                return;
+            }
+
+            setBusiness({ id: businessSnap.id, ...data });
 
             // Fetch subcollections
             const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
@@ -147,10 +164,9 @@ export function ManageBusinessPage() {
         } catch(e) { console.error(e); } finally { setLoadingTags(false); }
     }
 
-    setLoading(true);
     fetchAllData();
     fetchTags();
-  }, [businessId]);
+  }, [businessId, user]);
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
     startTransition(async () => {
@@ -204,45 +220,46 @@ export function ManageBusinessPage() {
   if (loading) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
-
-  if (!business) {
-    if (error === 'not-found') {
-      return (
-        <Card className="max-w-xl mx-auto mt-12">
-          <CardHeader><CardTitle>No encontramos este negocio</CardTitle></CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">Revisa que la URL sea correcta o que el negocio no haya sido eliminado.</p>
-          </CardContent>
-          <CardFooter>
-            <Button onClick={() => router.push('/dashboard/mis-negocios')}>Volver al panel</Button>
-          </CardFooter>
-        </Card>
-      );
-    }
-    if (error === 'forbidden') {
-      return (
-        <Card className="max-w-xl mx-auto mt-12">
-          <CardHeader><CardTitle>Sin permisos para ver este negocio</CardTitle></CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">Inicia sesión con la cuenta propietaria o solicita acceso.</p>
-          </CardContent>
-          <CardFooter>
-            <Button onClick={() => router.push('/dashboard')}>Ir al dashboard</Button>
-          </CardFooter>
-        </Card>
-      );
-    }
+  
+  if (error) {
+      const errorMessages = {
+      'not-found': {
+        title: 'No encontramos este negocio',
+        description: 'Revisa que la URL sea correcta o que el negocio no haya sido eliminado.',
+        buttonText: 'Volver a Mis Negocios',
+        buttonAction: () => router.push('/dashboard/mis-negocios'),
+      },
+      'forbidden': {
+        title: 'Sin permisos para ver este negocio',
+        description: 'Inicia sesión con la cuenta propietaria o solicita acceso.',
+        buttonText: 'Ir al Dashboard',
+        buttonAction: () => router.push('/dashboard'),
+      },
+      'unknown': {
+        title: 'Ocurrió un problema',
+        description: 'No pudimos cargar la información. Intenta de nuevo.',
+        buttonText: 'Reintentar',
+        buttonAction: () => window.location.reload(),
+      },
+    };
+    const errorInfo = errorMessages[error];
     return (
-      <Card className="max-w-xl mx-auto mt-12">
-        <CardHeader><CardTitle>Ocurrió un problema</CardTitle></CardHeader>
+       <Card className="max-w-xl mx-auto mt-12">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><AlertTriangle className="text-destructive h-6 w-6"/> {errorInfo.title}</CardTitle>
+        </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">No pudimos cargar la información. Intenta de nuevo.</p>
+          <p className="text-muted-foreground">{errorInfo.description}</p>
         </CardContent>
         <CardFooter>
-          <Button onClick={() => router.refresh()}>Reintentar</Button>
+          <Button onClick={errorInfo.buttonAction}>{errorInfo.buttonText}</Button>
         </CardFooter>
       </Card>
-    );
+    )
+  }
+
+  if (!business) {
+    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];
@@ -552,12 +569,6 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
 export default function Page() {
   return <ManageBusinessPage />;
 }
-    
-
-    
-
-    
-
     
 
     
