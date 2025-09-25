@@ -96,75 +96,91 @@ export function ManageBusinessPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    // Wait until we have a user object to proceed.
-    if (!businessId || !user) {
-        // If auth is done loading and there's still no user, it's an issue.
-        // But for now, we just wait. The loading screen will show.
-        return;
-    }
-
+    // Si aún no hay businessId o usuario, espera
+    if (!businessId || !user) return;
+  
     const fetchAllData = async () => {
       setLoading(true);
       setError(null);
+  
       try {
         const businessRef = doc(db, 'businesses', businessId);
         const businessSnap = await getDoc(businessRef);
-        
-        if (businessSnap.exists()) {
-            const data = businessSnap.data();
-
-            if (data.ownerId !== user.uid) {
-                setError('forbidden');
-                setBusiness(null);
-                setLoading(false);
-                return;
-            }
-
-            setBusiness({ id: businessSnap.id, ...data });
-
-            // Fetch subcollections
-            const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
-            const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
-            const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
-            const bookingsQuery = query(collection(db, 'businesses', businessId, 'bookings'), orderBy('bookingDate', 'desc'));
-
-            const [jobsSnapshot, couponsSnapshot, eventsSnapshot, bookingsSnapshot] = await Promise.all([
-                getDocs(jobsQuery),
-                getDocs(couponsQuery),
-                getDocs(eventsQuery),
-                getDocs(bookingsQuery),
-            ]);
-
-            setJobs(jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-            setCoupons(couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-            setEvents(eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-            setBookings(bookingsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) })));
-
-        } else {
-            setBusiness(null);
-            setError('not-found');
+  
+        if (!businessSnap.exists()) {
+          setBusiness(null);
+          setError('not-found');
+          return;
         }
+  
+        const data = businessSnap.data();
+  
+        // --- Chequeo de propiedad más robusto ---
+        const ownerId = String(data.ownerId ?? '').trim();
+        const createdBy = String(data.createdBy ?? '').trim();
+        const uid = String(user.uid).trim();
+  
+        // soporta arrays: admins / managers / teamMembers
+        const admins = Array.isArray(data.admins) ? data.admins : [];
+        const managers = Array.isArray(data.managers) ? data.managers : [];
+        const teamMembers = Array.isArray(data.teamMembers) ? data.teamMembers : [];
+        const accessLists = new Set<string>([...admins, ...managers, ...teamMembers].map(String));
+  
+        const isOwner = ownerId && ownerId === uid;
+        const isLegacyOwner = !ownerId && createdBy && createdBy === uid; // negocios antiguos sin ownerId
+        const isOnAccessList = accessLists.has(uid);
+  
+        if (!(isOwner || isLegacyOwner || isOnAccessList)) {
+          // En dev deja un rastro para diagnosticar
+          if (process.env.NODE_ENV !== 'production') {
+            console.debug('[AccessCheck]', { ownerId, createdBy, uid, admins, managers, teamMembers });
+          }
+          setBusiness(null);
+          setError('forbidden');
+          return;
+        }
+  
+        setBusiness({ id: businessSnap.id, ...data });
+  
+        // --- Subcolecciones ---
+        const jobsQuery = query(collection(db, 'businesses', businessId, 'jobs'), orderBy('createdAt', 'desc'));
+        const couponsQuery = query(collection(db, 'businesses', businessId, 'coupons'), orderBy('createdAt', 'desc'));
+        const eventsQuery = query(collection(db, 'businesses', businessId, 'events'), orderBy('createdAt', 'desc'));
+        const bookingsQuery = query(collection(db, 'businesses', businessId, 'bookings'), orderBy('bookingDate', 'desc'));
+  
+        const [jobsSnapshot, couponsSnapshot, eventsSnapshot, bookingsSnapshot] = await Promise.all([
+          getDocs(jobsQuery),
+          getDocs(couponsQuery),
+          getDocs(eventsQuery),
+          getDocs(bookingsQuery),
+        ]);
+  
+        setJobs(jobsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+        setCoupons(couponsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+        setEvents(eventsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+        setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+  
       } catch (err: any) {
-        console.error("Error fetching business data:", err);
+        console.error('Error fetching business data:', err);
         setBusiness(null);
-        if (err?.code === 'permission-denied') {
-             setError('forbidden');
-        } else {
-            setError('unknown');
-        }
+        setError(err?.code === 'permission-denied' ? 'forbidden' : 'unknown');
       } finally {
         setLoading(false);
       }
     };
-    
+  
     const fetchTags = async () => {
-        setLoadingTags(true);
-        try {
-            const counts = await getReviewTagCounts({ businessId });
-            setTagCounts(counts);
-        } catch(e) { console.error(e); } finally { setLoadingTags(false); }
-    }
-
+      setLoadingTags(true);
+      try {
+        const counts = await getReviewTagCounts({ businessId });
+        setTagCounts(counts);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoadingTags(false);
+      }
+    };
+  
     fetchAllData();
     fetchTags();
   }, [businessId, user]);
@@ -260,8 +276,6 @@ export function ManageBusinessPage() {
   }
 
   if (!business) {
-    // This case should ideally not be hit if loading is false and there's no error,
-    // but it's a safe fallback.
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
@@ -572,3 +586,5 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
 export default function Page() {
   return <ManageBusinessPage />;
 }
+
+    
