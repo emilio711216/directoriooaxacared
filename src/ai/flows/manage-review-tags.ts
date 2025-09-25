@@ -1,92 +1,78 @@
-
 'use server';
 
 /**
- * @fileOverview Manages review tags for businesses.
+ * Server flow para Opiniones:
+ * - addReviewTag: crea el voto del usuario (doc id = uid) y agrega +1 al agregado del negocio.
+ * - getReviewTagCounts: lee los conteos agregados desde el doc del negocio (campo reviewTagCounts).
  *
- * - getReviewTagCounts: Retrieves the counts of each review tag for a given business.
- * - addReviewTag: Adds a review tag for a user on a specific business.
+ * Requiere Admin SDK (adminDb) para bypass de reglas y actualización atómica.
  */
 
-import { db } from '@/lib/firebase';
-import {
-  collection,
-  getDocs,
-  query,
-  doc,
-  deleteDoc,
-  setDoc,
-  serverTimestamp,
-  getDoc,
-} from 'firebase/firestore';
-import type { AddReviewTagInput, AddReviewTagOutput, ReviewTagCountInput, ReviewTagCountOutput } from '@/schemas/review-tags.schema';
+import { adminDb } from '@/lib/firebase/admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
+type AddReviewTagInput = { businessId: string; tagId: string; userId: string; }
+type AddReviewTagOutput = { success: boolean; action: 'added' }
+type ReviewTagCountInput = { businessId: string }
+type ReviewTagCountOutput = Record<string, number>
 
-/**
- * Retrieves the count of each review tag for a business.
- * @param input - The business ID.
- * @returns A record of tag IDs and their counts.
- */
-export async function getReviewTagCounts(
-  input: ReviewTagCountInput
-): Promise<ReviewTagCountOutput> {
-  if (!input.businessId) {
-    return {};
-  }
-  const tagsCollection = collection(db, 'businesses', input.businessId, 'reviewTags');
-  const snapshot = await getDocs(tagsCollection);
-
-  const counts: Record<string, number> = {};
-  snapshot.forEach((doc) => {
-    const data = doc.data();
-    if (data.tagId) {
-      counts[data.tagId] = (counts[data.tagId] || 0) + 1;
-    }
-  });
-
-  return counts;
-}
-
-/**
- * Adds a review tag for a user. This action is create-only.
- * It sets a document with the user's UID as the ID to enforce one vote per user.
- * Firestore rules prevent overwriting.
- * @param input - The business ID, tag ID, and user ID.
- * @returns An object indicating success.
- */
 export async function addReviewTag(
   input: AddReviewTagInput
 ): Promise<AddReviewTagOutput> {
   const { businessId, tagId, userId } = input;
-
   if (!businessId || !tagId || !userId) {
-    throw new Error('businessId, tagId, and userId are required.');
+    throw new Error('businessId, tagId y userId son obligatorios.');
   }
 
-  // Server-side check to prevent owner from voting on their own business
-  const businessRef = doc(db, 'businesses', businessId);
-  const businessSnap = await getDoc(businessRef);
-  if (businessSnap.exists() && businessSnap.data().ownerId === userId) {
-      throw new Error('Owners cannot vote on their own business.');
-  }
+  const businessRef = adminDb.collection('businesses').doc(businessId);
+  const voteRef = businessRef.collection('reviewTags').doc(userId);
 
-  // The document ID is the user's UID to enforce one vote per user via Firestore rules.
-  const tagRef = doc(db, 'businesses', businessId, 'reviewTags', userId);
+  await adminDb.runTransaction(async (tx) => {
+    const [bizSnap, voteSnap] = await Promise.all([tx.get(businessRef), tx.get(voteRef)]);
 
-  try {
-    // We use setDoc to attempt a "create-only" operation.
-    // The firestore rule `!exists(...)` will enforce that this only succeeds once.
-    await setDoc(tagRef, {
+    if (!bizSnap.exists) {
+      throw new Error('El negocio no existe.');
+    }
+
+    const ownerId = bizSnap.get('ownerId');
+    const createdBy = bizSnap.get('createdBy');
+    const owners = bizSnap.get('owners') || [];
+    
+    if ((ownerId && ownerId === userId) || (createdBy && createdBy === userId) || owners.includes(userId)) {
+      throw new Error('El propietario no puede votar su propio negocio.');
+    }
+
+    if (voteSnap.exists) {
+      throw new Error('Ya has votado por este negocio.');
+    }
+
+    // Crea el voto (create-only)
+    tx.set(voteRef, {
       userId,
       tagId,
-      createdAt: serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
-    // Since we are not toggling anymore, the action is always 'added'
-    return { success: true, action: 'added' };
-  } catch (error: any) {
-    // Let the Firestore rules handle permission errors and re-throw them
-    // to be caught by the client-side for user feedback.
-    console.error('Error adding review tag:', error.message);
-    throw error;
-  }
+
+    // Actualiza el agregado en el doc del negocio
+    tx.set(
+      businessRef,
+      { reviewTagCounts: { [tagId]: FieldValue.increment(1) } },
+      { merge: true }
+    );
+  });
+
+  return { success: true, action: 'added' };
+}
+
+export async function getReviewTagCounts(
+  input: ReviewTagCountInput
+): Promise<ReviewTagCountOutput> {
+  const { businessId } = input;
+  if (!businessId) return {};
+
+  const bizSnap = await adminDb.collection('businesses').doc(businessId).get();
+  if (!bizSnap.exists) return {};
+
+  const counts = (bizSnap.get('reviewTagCounts') || {}) as Record<string, number>;
+  return counts;
 }

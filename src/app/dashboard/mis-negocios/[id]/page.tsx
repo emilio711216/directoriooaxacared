@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useTransition, Suspense } from 'react';
@@ -35,7 +34,6 @@ import {
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { getReviewTagCounts } from '@/ai/flows/manage-review-tags';
 import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
 import { Skeleton } from '@/components/ui/skeleton';
 import StatsChart from './stats-chart';
@@ -115,12 +113,13 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         const data = businessSnap.data();
 
         // --- Chequeo de propiedad robusto ---
-        const userIsAdmin = user.roles?.includes('admin');
-        const userIsOwner = data.ownerId === user.uid ||
-                            data.createdBy === user.uid ||
-                            (Array.isArray(data.owners) && data.owners.includes(user.uid));
+        const isAdmin = (user.roles || []).includes('admin');
+        const isOwner =
+          data.ownerId === user.uid ||
+          data.createdBy === user.uid ||
+          (Array.isArray(data.owners) && data.owners.includes(user.uid));
 
-        if (!userIsOwner && !userIsAdmin) {
+        if (!isOwner && !isAdmin) {
           setError('forbidden');
           setLoading(false);
           return;
@@ -146,6 +145,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setCoupons(couponsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setEvents(eventsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+        setTagCounts((data.reviewTagCounts as Record<string, number>) || {});
 
       } catch (err: any) {
         console.error('Error fetching business data:', err);
@@ -153,24 +153,11 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setError(err?.code === 'permission-denied' ? 'forbidden' : 'unknown');
       } finally {
         setLoading(false);
-      }
-    };
-
-    const fetchTags = async () => {
-      if (!businessId) return;
-      setLoadingTags(true);
-      try {
-        const counts = await getReviewTagCounts({ businessId });
-        setTagCounts(counts);
-      } catch (e) {
-        console.error(e);
-      } finally {
         setLoadingTags(false);
       }
     };
 
     fetchAllData();
-    fetchTags();
   }, [businessId, user]);
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
@@ -225,36 +212,21 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
   
   if (error || !business) {
       const errorMessages = {
-      'not-found': {
-        title: 'No encontramos este negocio',
-        description: 'Revisa que la URL sea correcta o que el negocio no haya sido eliminado.',
-        buttonText: 'Volver a Mis Negocios',
-        buttonAction: () => router.push('/dashboard/mis-negocios'),
-      },
-      'forbidden': {
-        title: 'Sin permisos para ver este negocio',
-        description: 'Inicia sesión con la cuenta propietaria o solicita acceso.',
-        buttonText: 'Ir al Dashboard',
-        buttonAction: () => router.push('/dashboard'),
-      },
-      'unknown': {
-        title: 'Ocurrió un problema',
-        description: 'No pudimos cargar la información. Intenta de nuevo.',
-        buttonText: 'Reintentar',
-        buttonAction: () => window.location.reload(),
-      },
-    };
-    const errorInfo = errorMessages[error || 'unknown'];
+      'not-found': ['No encontramos este negocio', 'Revisa la URL o que el negocio no haya sido eliminado.', () => router.push('/dashboard/mis-negocios')],
+      'forbidden': ['Sin permisos para ver este negocio', 'Inicia sesión con la cuenta propietaria o solicita acceso.', () => router.push('/dashboard')],
+      'unknown': ['Ocurrió un problema', 'No pudimos cargar la información. Intenta de nuevo.', () => window.location.reload()],
+    } as const;
+    const [title, desc, cb] = errorMessages[error || 'unknown'];
     return (
        <Card className="max-w-xl mx-auto mt-12">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><AlertTriangle className="text-destructive h-6 w-6"/> {errorInfo.title}</CardTitle>
+          <CardTitle className="flex items-center gap-2"><AlertTriangle className="text-destructive h-6 w-6"/> {title}</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">{errorInfo.description}</p>
+          <p className="text-muted-foreground">{desc}</p>
         </CardContent>
         <CardFooter>
-          <Button onClick={errorInfo.buttonAction}>{errorInfo.buttonText}</Button>
+          <Button onClick={cb}>Continuar</Button>
         </CardFooter>
       </Card>
     )
@@ -275,10 +247,10 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
   const calendarTabName = calendarType === 'appointments' ? 'Citas' : calendarType === 'reservations' ? 'Reservas' : 'Calendario';
 
   const managementTabs = [
-      { name: calendarTabName, count: bookings.length, content: <ManagementList items={bookings} type={calendarType === 'appointments' ? 'cita' : 'reserva'} collectionName="bookings" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-      { name: 'Empleos', count: jobs.length, content: <ManagementList items={jobs} type="empleo" collectionName="jobs" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-      { name: 'Cupones', count: coupons.length, content: <ManagementList items={coupons} type="cupon" collectionName="coupons" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
-      { name: 'Eventos', count: events.length, content: <ManagementList items={events} type="evento" collectionName="events" onUpdateStatus={handleUpdateStatus} onDelete={handleDeleteItem} isPending={isPending} /> },
+      { name: calendarTabName, data: bookings, col: 'bookings' },
+      { name: 'Empleos', data: jobs, col: 'jobs' },
+      { name: 'Cupones', data: coupons, col: 'coupons' },
+      { name: 'Eventos', data: events, col: 'events' },
   ].filter(tab => plan.features.calendario || tab.name !== calendarTabName);
 
   return (
@@ -306,18 +278,21 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
             <Card>
                 <CardHeader><CardTitle>Publicaciones y Solicitudes</CardTitle></CardHeader>
                 <CardContent>
-                    <Tabs defaultValue={managementTabs[0]?.name}>
-                        <TabsList>
-                            {managementTabs.map(tab => (
-                                <TabsTrigger key={tab.name} value={tab.name}>{tab.name} <Badge className="ml-2">{tab.count}</Badge></TabsTrigger>
-                            ))}
-                        </TabsList>
-                        {managementTabs.map(tab => (
-                             <TabsContent key={tab.name} value={tab.name} className="mt-4">
-                                {tab.content}
-                            </TabsContent>
-                        ))}
-                    </Tabs>
+                  <Tabs defaultValue={managementTabs[0]?.name}>
+                    <TabsList>{managementTabs.map(t => <TabsTrigger key={t.name} value={t.name}>{t.name} <Badge className="ml-2">{t.data.length}</Badge></TabsTrigger>)}</TabsList>
+                    {managementTabs.map(t => (
+                      <TabsContent key={t.name} value={t.name} className="mt-4">
+                        <ManagementList 
+                          items={t.data} 
+                          type={t.col === 'bookings' ? (calendarType === 'appointments' ? 'cita' : 'reserva') : t.col.slice(0, -1) as any} 
+                          collectionName={t.col} 
+                          onUpdateStatus={handleUpdateStatus} 
+                          onDeleteItem={handleDeleteItem} 
+                          isPending={isPending} 
+                        />
+                      </TabsContent>
+                    ))}
+                  </Tabs>
                 </CardContent>
             </Card>
 
@@ -401,7 +376,7 @@ type ManagementListProps = {
   type: 'empleo' | 'cupon' | 'evento' | 'cita' | 'reserva';
   collectionName: string;
   onUpdateStatus: (collectionName: string, itemId: string, newStatus: string) => void;
-  onDelete: (collectionName: string, itemId: string) => void;
+  onDeleteItem: (collectionName: string, itemId: string) => void;
   isPending: boolean;
 };
 
@@ -446,11 +421,8 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
     }
     
     const getItemTitle = (item: DocumentData) => {
-        if (type === 'cita') {
-            return `Cita para: ${item.clientName || 'Cliente sin nombre'}`;
-        }
-        if (type === 'reserva') {
-            return `Reserva de: ${item.clientName || 'Cliente sin nombre'}`;
+        if (type === 'cita' || type === 'reserva') {
+            return `${type === 'cita' ? 'Cita' : 'Reserva'} para: ${item.clientName || 'Cliente sin nombre'}`;
         }
         return item.title || `${type} sin título`;
     }

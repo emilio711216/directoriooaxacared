@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -74,8 +73,7 @@ const bookingFormSchema = z.object({
   clientName: z.string().min(2, { message: 'Tu nombre es requerido.' }),
   clientEmail: z.string().email({ message: 'Por favor, introduce un email válido.' }),
   clientPhone: z.string().min(10, { message: 'Por favor, introduce un número de teléfono de 10 dígitos.' }),
-  appointmentType: z.string().min(1, 'Debes seleccionar un tipo.'),
-  referralSource: z.string().optional(),
+  bookingType: z.string().min(1, 'Debes seleccionar un tipo.'),
   notes: z.string().max(500, { message: 'Las notas no pueden exceder los 500 caracteres.' }).optional(),
 });
 
@@ -196,8 +194,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
       clientName: user?.displayName || '',
       clientEmail: user?.email || '',
       clientPhone: '',
-      appointmentType: '',
-      referralSource: '',
+      bookingType: '',
       notes: '',
     },
   });
@@ -207,8 +204,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
       clientName: user?.displayName || '',
       clientEmail: user?.email || '',
       clientPhone: '',
-      appointmentType: selectedType,
-      referralSource: '',
+      bookingType: selectedType,
       notes: '',
     });
   }, [user, form, selectedType]);
@@ -240,7 +236,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         return;
     }
     setSelectedSlot(slot);
-    form.setValue('appointmentType', selectedType);
+    form.setValue('bookingType', selectedType);
   }
 
   async function onSubmit(data: BookingFormData) {
@@ -255,12 +251,12 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         const newBookingData = {
           clientId: user.uid,
           businessId: businessId,
+          businessOwnerId: businessOwnerId, // Importante para las reglas
           bookingDate: Timestamp.fromDate(bookingDate),
-          type: data.appointmentType,
+          type: data.bookingType,
           notes: data.notes || '',
           status: 'pending',
           createdAt: serverTimestamp(),
-          // Include client info for the owner's convenience
           clientName: data.clientName,
           clientEmail: data.clientEmail,
           clientPhone: data.clientPhone,
@@ -360,7 +356,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                 </Alert>
               )}
 
-              <FormField control={form.control} name="appointmentType" render={({ field }) => (
+              <FormField control={form.control} name="bookingType" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Tipo de {isAppointmentMode ? 'Cita' : 'Reserva'}</FormLabel>
                   <FormControl><Input {...field} readOnly disabled /></FormControl>
@@ -386,13 +382,6 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                   <FormLabel>Teléfono</FormLabel>
                   <FormControl><Input type="tel" placeholder="Tu número de teléfono" {...field} /></FormControl>
                   <FormDescription>Es importante para confirmar tu solicitud.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}/>
-              <FormField control={form.control} name="referralSource" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>¿Cómo te enteraste de nosotros? (Opcional)</FormLabel>
-                  <FormControl><Input placeholder="Ej. Facebook, un amigo, etc." {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )}/>

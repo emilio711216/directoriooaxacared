@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
@@ -136,6 +135,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                     paymentMethods: data.paymentMethods || [],
                     rating: mockRating,
                     reviewsCount: Math.floor(mockRating * 13),
+                    reviewTagCounts: data.reviewTagCounts || {},
                     phone: data.phone || null,
                     website: data.website || null,
                     whatsapp: data.whatsapp || null,
@@ -377,7 +377,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
              <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><ThumbsUp className="text-primary" /><span>Opiniones de la Comunidad</span></CardTitle></CardHeader>
                 <CardContent>
-                    <ReviewTagger businessId={business.id} ownerId={business.ownerId} />
+                    <ReviewTagger businessId={business.id} ownerId={business.ownerId} initialCounts={business.reviewTagCounts} />
                 </CardContent>
             </Card>
         </div>
