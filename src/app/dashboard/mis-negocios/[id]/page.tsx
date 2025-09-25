@@ -331,15 +331,15 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {Object.entries(tagCounts).length > 0 ? REVIEW_TAG_OPTIONS.map(tag => {
-                        const count = tagCounts[tag.id] || 0;
-                        if (count === 0) return null;
-                        return (
-                        <div key={tag.id} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
-                            <span className="text-xl">{tag.icon}</span>
-                            <div className="flex flex-col"><span className="font-semibold">{tag.label}</span><span className="text-sm text-muted-foreground">{count} {count === 1 ? 'voto' : 'votos'}</span></div>
-                        </div>
-                        )
+                    {Object.entries(tagCounts).length > 0 ? Object.entries(tagCounts).map(([tagId, count]) => {
+                         const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
+                         if (!tagInfo || count === 0) return null;
+                         return (
+                            <div key={tagId} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
+                                <span className="text-xl">{tagInfo.icon}</span>
+                                <div className="flex flex-col"><span className="font-semibold">{tagInfo.label}</span><span className="text-sm text-muted-foreground">{count} {count === 1 ? 'voto' : 'votos'}</span></div>
+                            </div>
+                         );
                     }) : <p className="col-span-full text-muted-foreground text-center py-4">Aún no hay opiniones de la comunidad.</p>}
                     </div>
                 )}
