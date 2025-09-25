@@ -74,13 +74,14 @@ export async function addReviewTag(
   const tagRef = doc(db, 'businesses', businessId, 'reviewTags', userId);
 
   try {
-    // We use setDoc without merge to attempt a "create-only" operation.
+    // We use setDoc to attempt a "create-only" operation.
     // The firestore rule `!exists(...)` will enforce that this only succeeds once.
     await setDoc(tagRef, {
       userId,
       tagId,
       createdAt: serverTimestamp(),
     });
+    // Since we are not toggling anymore, the action is always 'added'
     return { success: true, action: 'added' };
   } catch (error: any) {
     // Let the Firestore rules handle permission errors and re-throw them

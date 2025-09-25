@@ -355,7 +355,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                             <CarouselPrevious className="ml-12 hidden sm:flex" /><CarouselNext className="mr-12 hidden sm:flex" />
                         </Carousel>
                     </CardContent>
-                </Card>
+                 </Card>
             )}
             <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><CreditCard className="text-primary" /><span>Servicios y Amenidades</span></CardTitle></CardHeader>

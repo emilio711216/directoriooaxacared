@@ -13,7 +13,7 @@ import type { ReviewTag } from '@/schemas/review-tags.schema';
 import { addReviewTag } from '@/ai/flows/manage-review-tags';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { collection, query, where, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 
 interface ReviewTaggerProps {
@@ -61,14 +61,17 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
     }
     const docRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
     
-    getDoc(docRef).then(docSnap => {
+    // We can use a snapshot listener here as well if we want real-time feedback
+    // in case the vote is cast from another tab/device.
+    const unsubscribe = onSnapshot(docRef, (docSnap) => {
         if (docSnap.exists()) {
             setUserVote(docSnap.data().tagId);
         } else {
             setUserVote(null);
         }
-    }).catch(e => console.error("Error checking user vote", e));
+    }, e => console.error("Error checking user vote", e));
 
+    return () => unsubscribe();
   }, [businessId, user]);
 
 
@@ -107,11 +110,12 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
         setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 0) + 1 }));
 
         try {
-            // The addReviewTag flow now attempts a create-only operation.
-            await addReviewTag({
-                businessId,
+            // Firestore rules now enforce that the doc ID is the user's UID and it doesn't exist.
+            const voteRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
+            await setDoc(voteRef, {
                 tagId: tag.id,
                 userId: user.uid,
+                createdAt: serverTimestamp(),
             });
 
              toast({
@@ -125,9 +129,9 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
             setUserVote(null);
             setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 1) - 1 }));
 
-             let description = 'No se pudo registrar tu opinión.';
-            if (error.code === 'permission-denied' || error.message.includes('exists')) {
-                description = 'Ya has votado por este negocio.';
+            let description = 'No se pudo registrar tu opinión.';
+            if (error.code === 'permission-denied') {
+                description = 'Ya has votado por este negocio o no tienes permisos.';
             }
 
             toast({
