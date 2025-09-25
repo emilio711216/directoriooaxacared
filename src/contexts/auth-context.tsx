@@ -33,16 +33,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
-      setLoading(true);
       if (firebaseUser) {
-        // Usuario ha iniciado sesión, vamos a buscar su perfil en Firestore
+        // Usuario ha iniciado sesión. Primero, obtenemos el perfil de Firestore.
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userRef);
 
         const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
         
+        // Solo actualizamos el estado del usuario DESPUÉS de tener toda la información.
         setUser({ ...firebaseUser, roles });
-
       } else {
         // Usuario ha cerrado sesión
         setUser(null);
