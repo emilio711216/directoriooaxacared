@@ -1,98 +1,80 @@
-/**
- * @file Firestore Security Rules
- * @description This ruleset enforces a user-ownership model for user profiles and businesses,
- *              allowing users to manage their own profiles and businesses. Review Tag Votes are open for authenticated users.
- *
- * Data Structure:
- * - /users/{userId}: Stores public profile information for each user.
- * - /businesses/{businessId}: Stores business listings, with ownership managed via `ownerId`, `createdBy` or `owners` field.
- * - /businesses/{businessId}/reviewTags/{reviewTagId}: Stores review tag votes for each business.
- *
- * Key Security Decisions:
- * - Users can only read/write their own profile data.
- * - Only business owners can manage their business listings. Business ownership can be determined by `ownerId`, `createdBy`, or `owners` field.
- * - Review Tag Votes are public to authenticated users to provide community opinions.
- *
- * Denormalization for Authorization:
- * - Business documents denormalize ownership data (ownerId, createdBy, owners) for efficient access control.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Controls access to user profile documents.
-     * @path /users/{userId}
-     * @allow (create) Authenticated user can create their own profile.
-     * @allow (get, update, delete) Authenticated user can only access their own profile.
-     * @deny (create) Non-authenticated user cannot create a profile.
-     * @deny (get, update, delete) Authenticated user cannot access another user's profile.
-     * @principle Enforces document ownership for user profiles.
-     */
+    // ===== HELPERS =====
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBusinessOwner(businessId) {
+      let bizDoc = get(/databases/$(database)/documents/businesses/$(businessId)).data;
+      let ownerUids = [bizDoc.ownerId, bizDoc.createdBy];
+      if (bizDoc.owners is list) {
+        ownerUids = ownerUids.concat(bizDoc.owners);
+      }
+      return isSignedIn() && request.auth.uid in ownerUids;
+    }
+
+    function validBookingStatusTransition(from, to) {
+      return (from == 'pending'   && (to == 'confirmed' || to == 'cancelled'))
+          || (from == 'confirmed' && (to == 'completed' || to == 'cancelled'))
+          || (from == 'cancelled' && to == 'cancelled')
+          || (from == 'completed' && to == 'completed');
+    }
+
+    // ===== USERS =====
     match /users/{userId} {
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.uid == userId;
-      allow update: if isOwner(userId) && request.resource.data.uid == resource.data.uid;
-      allow delete: if isOwner(userId);
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * @description Controls access to business listing documents.
-     * @path /businesses/{businessId}
-     * @allow (get, list) Any user can read business listings.
-     * @allow (create, update, delete) Only the business owner can create, update, or delete the business listing.
-     * @deny (create, update, delete) Non-authenticated users cannot create, update, or delete business listings.
-     * @principle Enforces document ownership for businesses.
-     */
+    // ===== BUSINESSES =====
     match /businesses/{businessId} {
-      function isBusinessOwner(businessId) {
-        return isSignedIn() && (
-          // Propiedad canónica
-          get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid
-          // Alternativa: el creador también cuenta como dueño
-          || get(/databases/$(database)/documents/businesses/$(businessId)).data.createdBy == request.auth.uid
-          // Alternativa: array de owners (como UIDs en string)
-          || (get(/databases/$(database)/documents/businesses/$(businessId)).data.owners is list
-              && request.auth.uid in get(/databases/$(database)/documents/businesses/$(businessId)).data.owners)
-        );
-      }
-       function isExistingBusinessOwner(businessId) {
-        return isBusinessOwner(businessId) && resource != null;
-      }
-      function isSignedIn() {
-        return request.auth != null;
+      // -- Documento Principal --
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isBusinessOwner(businessId);
+
+      // --- JOBS (Empleos) ---
+      match /jobs/{jobId} {
+        allow read: if resource.data.status == 'active' || isBusinessOwner(businessId);
+        allow write: if isBusinessOwner(businessId);
       }
 
-      allow get, list: if true;
-      allow create: if isSignedIn() && (request.resource.data.ownerId == request.auth.uid || request.resource.data.createdBy == request.auth.uid);
-      allow update: if isExistingBusinessOwner(businessId);
-      allow delete: if isExistingBusinessOwner(businessId);
-    }
-
-    /**
-     * @description Controls access to review tag vote documents.
-     * @path /businesses/{businessId}/reviewTags/{reviewTagId}
-     * @allow (get, list) All users can read review tags.
-     * @allow (create) Authenticated user can create a vote.
-     * @allow (update, delete) No update or delete allowed on review tags
-     * @deny (create) Non-authenticated users cannot create review tags.
-     * @principle Allows public read access, restricts write access to authenticated users.
-     */
-    match /businesses/{businessId}/reviewTags/{reviewTagId} {
-       function isSignedIn() {
-        return request.auth != null;
+      // --- COUPONS (Cupones) ---
+      match /coupons/{couponId} {
+        allow read: if (resource.data.status == 'active' && resource.data.expiresAt > request.time) || isBusinessOwner(businessId);
+        allow write: if isBusinessOwner(businessId);
       }
-      allow get, list: if true;
-      allow create: if isSignedIn();
-      allow update: if false;
-      allow delete: if false;
+
+      // --- EVENTS (Eventos) ---
+      match /events/{eventId} {
+        allow read: if (resource.data.status == 'active' && resource.data.startDate > request.time) || isBusinessOwner(businessId);
+        allow write: if isBusinessOwner(businessId);
+      }
+      
+      // --- BOOKINGS (Citas/Reservas) ---
+      match /bookings/{bookingId} {
+        allow get, list, update, delete: if isBusinessOwner(businessId);
+        allow create: if isSignedIn() 
+                      && request.resource.data.clientId == request.auth.uid
+                      && request.resource.data.businessId == businessId
+                      && request.resource.data.bookingDate is timestamp
+                      && request.resource.data.bookingDate > request.time
+                      && request.resource.data.status == 'pending'
+                      && request.resource.data.keys().hasOnly(['clientId', 'businessId', 'businessOwnerId', 'bookingDate', 'type', 'notes', 'status', 'createdAt', 'clientName', 'clientEmail', 'clientPhone', 'durationInMinutes']);
+      }
+      
+      // --- REVIEW TAGS (Opiniones) ---
+      match /reviewTags/{userId} {
+        allow get: if isSignedIn() && request.auth.uid == userId; // Permitir que un usuario lea su propio voto
+        allow list: if false; // Nadie puede listar todos los votos
+        allow create: if isSignedIn() 
+                      && request.auth.uid == userId // El usuario solo puede crear su propio doc de voto
+                      && !isBusinessOwner(businessId); // El dueño no puede votar
+        allow update, delete: if false; // No se pueden modificar ni borrar votos
+      }
     }
   }
 }
