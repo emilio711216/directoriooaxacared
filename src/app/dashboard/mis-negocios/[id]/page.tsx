@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -96,12 +95,10 @@ export function ManageBusinessPage() {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
+    // Wait until we have a user object to proceed.
     if (!businessId || !user) {
-        if (!user) { // if no user, we might be waiting for auth context
-            return;
-        }
-        setLoading(false);
-        setError('unknown');
+        // If auth is done loading and there's still no user, it's an issue.
+        // But for now, we just wait. The loading screen will show.
         return;
     }
 
@@ -149,8 +146,11 @@ export function ManageBusinessPage() {
       } catch (err: any) {
         console.error("Error fetching business data:", err);
         setBusiness(null);
-        if (err?.code === 'permission-denied') setError('forbidden');
-        else setError('unknown');
+        if (err?.code === 'permission-denied') {
+             setError('forbidden');
+        } else {
+            setError('unknown');
+        }
       } finally {
         setLoading(false);
       }
@@ -259,6 +259,8 @@ export function ManageBusinessPage() {
   }
 
   if (!business) {
+    // This case should ideally not be hit if loading is false and there's no error,
+    // but it's a safe fallback.
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
@@ -569,6 +571,5 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
 export default function Page() {
   return <ManageBusinessPage />;
 }
-    
 
     
