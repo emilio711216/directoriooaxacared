@@ -530,9 +530,9 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                           <div>
                               <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><QrCode size={18}/> Código QR</h4>
                               <div className="p-4 bg-white rounded-lg flex justify-center">
-                                  <QRCode value={`${pageUrl}/directorio/${business.id}`} size={200} />
+                                  <QRCode value={`${pageUrl}`} size={200} />
                               </div>
-                              <p className="text-xs text-center text-muted-foreground mt-2">Escanea este código para ver la ficha del negocio.</p>
+                              <p className="text-xs text-center text-muted-foreground mt-2">Escanea este código para volver a esta ficha.</p>
                           </div>
                           {selectedCoupon.terms && (
                                <>

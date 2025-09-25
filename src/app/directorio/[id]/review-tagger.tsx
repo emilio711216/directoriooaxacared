@@ -181,5 +181,3 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
     </div>
   );
 }
-
-    
