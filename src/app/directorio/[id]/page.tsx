@@ -461,7 +461,27 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                          <Separator/>
                         <div>
                             <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Briefcase size={18}/> Cómo aplicar</h4>
-                            <p className="text-muted-foreground whitespace-pre-wrap">{selectedJob.contactInfo}</p>
+                            <div className="space-y-4">
+                                {selectedJob.applyUrl && (
+                                    <Button asChild className="w-full">
+                                        <a href={selectedJob.applyUrl} target="_blank" rel="noopener noreferrer">
+                                            Postularse en línea <ExternalLink className="ml-2 h-4 w-4"/>
+                                        </a>
+                                    </Button>
+                                )}
+                                {selectedJob.applyEmail && (
+                                    <Button asChild variant="secondary" className="w-full">
+                                        <a href={`mailto:${selectedJob.applyEmail}`}>
+                                            Enviar correo <ExternalLink className="ml-2 h-4 w-4"/>
+                                        </a>
+                                    </Button>
+                                )}
+                                {selectedJob.contactInfo && (
+                                     <div className="p-4 bg-muted/50 rounded-lg">
+                                        <p className="text-muted-foreground whitespace-pre-wrap text-sm">{selectedJob.contactInfo}</p>
+                                     </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </>
@@ -585,3 +605,5 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     </div>
   );
 }
+
+    
