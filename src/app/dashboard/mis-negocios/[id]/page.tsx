@@ -114,12 +114,18 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
 
         const data = businessSnap.data();
 
-        // --- Chequeo de propiedad simple y directo ---
-        if (data.ownerId !== user.uid) {
+        // --- Chequeo de propiedad robusto ---
+        const userIsAdmin = user.roles?.includes('admin');
+        const userIsOwner = data.ownerId === user.uid ||
+                            data.createdBy === user.uid ||
+                            (Array.isArray(data.owners) && data.owners.includes(user.uid));
+
+        if (!userIsOwner && !userIsAdmin) {
           setError('forbidden');
           setLoading(false);
           return;
         }
+
 
         setBusiness({ id: businessSnap.id, ...data });
 

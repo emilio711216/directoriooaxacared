@@ -110,12 +110,10 @@ export default function ReviewTagger({ businessId, ownerId }: ReviewTaggerProps)
         setTagCounts(prev => ({...prev, [tag.id]: (prev[tag.id] || 0) + 1 }));
 
         try {
-            // Firestore rules now enforce that the doc ID is the user's UID and it doesn't exist.
-            const voteRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
-            await setDoc(voteRef, {
+            await addReviewTag({
+                businessId,
                 tagId: tag.id,
                 userId: user.uid,
-                createdAt: serverTimestamp(),
             });
 
              toast({
