@@ -2,46 +2,49 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Reglas para 'businesses'
-    match /businesses/{businessId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null && request.auth.uid == resource.data.ownerId;
-      allow delete: if false;
 
-      // --- Reglas para subcolecciones de 'businesses' ---
-
-      // Reglas para 'events', 'jobs', 'coupons', 'bookings'
-      // Permite la creación/modificación solo al dueño del negocio.
-      match /{subcollection}/{docId}
-        where subcollection in ['events', 'jobs', 'coupons', 'bookings'] {
-        allow read: if true;
-        allow write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
-      }
-
-      // Reglas específicas y seguras para 'reviewTags'
-      match /reviewTags/{reviewTagId} {
-        allow read: if true;
-        
-        // Un usuario puede crear un voto si está autenticado y el ID del voto
-        // está correctamente formado con su propio UID.
-        allow create: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
-
-        // Un usuario solo puede borrar un voto si el ID del voto
-        // le pertenece (comienza con su UID).
-        allow delete: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
-
-        // La actualización no se utiliza en el flujo actual, por lo que se deniega.
-        allow update: if false;
-      }
+    // Reglas para la colección 'users'
+    match /users/{userId} {
+      // Cualquiera puede crear su propio perfil de usuario.
+      allow create: if request.auth != null && request.auth.uid == userId;
+      
+      // Los usuarios solo pueden leer/actualizar/eliminar su propio perfil.
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Reglas para 'users'
-    // Un usuario solo puede leer y modificar su propio perfil.
-    match /users/{userId} {
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
-      // Cualquiera puede crear su propio perfil de usuario (al registrarse).
+    // Reglas para la colección 'businesses'
+    match /businesses/{businessId} {
+      // Lectura pública para todos.
+      allow read: if true;
+      
+      // Creación: Solo usuarios autenticados pueden crear negocios.
       allow create: if request.auth != null;
+
+      // Actualización y eliminación: Solo el dueño del negocio puede hacerlo.
+      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      
+      // Reglas para subcolecciones de 'businesses'
+      
+      // Opiniones de la comunidad (Etiquetas)
+      match /reviewTags/{reviewTagId} {
+        // Lectura pública
+        allow read: if true;
+        
+        // Escritura (crear, actualizar, borrar):
+        // Un usuario autenticado solo puede modificar los documentos
+        // cuyo ID comience con su propio UID. Esto asegura que solo
+        // puedan gestionar sus propios votos.
+        allow write: if request.auth != null && reviewTagId.startsWith(request.auth.uid);
+      }
+      
+      // Reglas para 'jobs', 'coupons', 'events', 'bookings'
+      match /{subcollection}/{docId} {
+        // Cualquiera puede leer las publicaciones.
+        allow read: if true;
+
+        // El dueño del negocio puede crear/actualizar/borrar publicaciones.
+        allow create, update, delete: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
     }
   }
 }
