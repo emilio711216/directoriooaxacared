@@ -169,7 +169,7 @@ const BusinessFormContent = () => {
     setIsSubmitting(true);
 
     try {
-        const businessDataForDb = { 
+        const businessDataForDb: any = { 
             ...data,
             ownerId: user.uid,
             createdBy: user.uid,
@@ -179,7 +179,7 @@ const BusinessFormContent = () => {
 
         // Filter out professionalInfo if not needed
         if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
-            delete (businessDataForDb as Partial<BusinessFormData>).professionalInfo;
+            delete businessDataForDb.professionalInfo;
         }
 
         // Assign default logo for 'gratis' plan if logoUrl is empty

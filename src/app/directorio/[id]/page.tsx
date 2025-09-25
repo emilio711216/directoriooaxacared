@@ -72,106 +72,100 @@ const convertTimestamps = (data: any) => {
   return convertedData;
 };
 
-// Se mueve la obtención de datos a un hook de cliente
-function useBusiness(id: string) {
-    const [business, setBusiness] = useState<any | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        if (!id) {
-            setLoading(false);
-            return;
-        };
-
-        async function getBusiness() {
-            setLoading(true);
-            try {
-                const docRef = doc(db, 'businesses', id);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    const businessId = docSnap.id;
-
-                    const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
-                    const jobsSnapshot = await getDocs(jobsQuery);
-                    const jobs = jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
-
-                    const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), where('status', '==', 'active'), where('expiresAt', '>', Timestamp.now()), orderBy('expiresAt', 'asc'));
-                    const couponsSnapshot = await getDocs(couponsQuery);
-                    const coupons = couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
-
-                    const eventsQuery = query(
-                        collection(db, `businesses/${businessId}/events`), 
-                        where('status', '==', 'active'),
-                        where('startDate', '>', Timestamp.now()),
-                        orderBy('startDate', 'asc')
-                    );
-                    const eventsSnapshot = await getDocs(eventsQuery);
-                    const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
-
-                    const mockRating = (data.businessName?.length % 4) + 1.5;
-
-                    setBusiness({
-                        id: businessId,
-                        name: data.businessName || 'Nombre no disponible',
-                        description: data.description || '',
-                        category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
-                        tags: data.tags || [],
-                        address: data.address || '',
-                        latitude: data.latitude || 0,
-                        longitude: data.longitude || 0,
-                        hours: data.hours || [],
-                        services: data.services || [],
-                        paymentMethods: data.paymentMethods || [],
-                        rating: mockRating,
-                        reviewsCount: Math.floor(mockRating * 13),
-                        phone: data.phone || null,
-                        website: data.website || null,
-                        whatsapp: data.whatsapp || null,
-                        telegram: data.telegram || null,
-                        facebook: data.facebook || null,
-                        instagram: data.instagram || null,
-                        x: data.x || null,
-                        tiktok: data.tiktok || null,
-                        logoUrl: data.logoUrl || null,
-                        coverImageUrl: data.coverImageUrl || null,
-                        galleryImageUrls: data.galleryImageUrls || [],
-                        planId: (data.planId as PlanId) || 'gratis',
-                        jobs,
-                        coupons,
-                        events,
-                        ownerId: data.ownerId || null,
-                        calendarSettings: data.calendarSettings || null,
-                    });
-                } else {
-                    setBusiness(null);
-                }
-            } catch (error) {
-                console.error("Error fetching business:", error);
-                setBusiness(null);
-            } finally {
-                setLoading(false);
-            }
-        }
-        getBusiness();
-    }, [id]);
-
-    return { business, loading };
-}
-
 
 export default function BusinessDetailPage({ params }: { params: { id: string } }) {
-  const { business, loading } = useBusiness(params.id);
+  const [business, setBusiness] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedJob, setSelectedJob] = useState<any | null>(null);
   const [selectedCoupon, setSelectedCoupon] = useState<any | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   const [pageUrl, setPageUrl] = useState('');
 
-    useEffect(() => {
-      // Ensure this runs only on the client
-      setPageUrl(window.location.origin);
-    }, []);
+  useEffect(() => {
+    // Ensure this runs only on the client
+    setPageUrl(window.location.href);
+  }, []);
+
+  useEffect(() => {
+    if (!params.id) {
+        setLoading(false);
+        notFound();
+        return;
+    };
+
+    async function getBusiness() {
+        setLoading(true);
+        try {
+            const docRef = doc(db, 'businesses', params.id);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                const businessId = docSnap.id;
+
+                const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
+                const jobsSnapshot = await getDocs(jobsQuery);
+                const jobs = jobsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
+
+                const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), where('status', '==', 'active'), where('expiresAt', '>', Timestamp.now()), orderBy('expiresAt', 'asc'));
+                const couponsSnapshot = await getDocs(couponsQuery);
+                const coupons = couponsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
+
+                const eventsQuery = query(
+                    collection(db, `businesses/${businessId}/events`), 
+                    where('status', '==', 'active'),
+                    where('startDate', '>', Timestamp.now()),
+                    orderBy('startDate', 'asc')
+                );
+                const eventsSnapshot = await getDocs(eventsQuery);
+                const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
+
+                const mockRating = (data.businessName?.length % 4) + 1.5;
+
+                setBusiness({
+                    id: businessId,
+                    name: data.businessName || 'Nombre no disponible',
+                    description: data.description || '',
+                    category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
+                    tags: data.tags || [],
+                    address: data.address || '',
+                    latitude: data.latitude || 0,
+                    longitude: data.longitude || 0,
+                    hours: data.hours || [],
+                    services: data.services || [],
+                    paymentMethods: data.paymentMethods || [],
+                    rating: mockRating,
+                    reviewsCount: Math.floor(mockRating * 13),
+                    phone: data.phone || null,
+                    website: data.website || null,
+                    whatsapp: data.whatsapp || null,
+                    telegram: data.telegram || null,
+                    facebook: data.facebook || null,
+                    instagram: data.instagram || null,
+                    x: data.x || null,
+                    tiktok: data.tiktok || null,
+                    logoUrl: data.logoUrl || null,
+                    coverImageUrl: data.coverImageUrl || null,
+                    galleryImageUrls: data.galleryImageUrls || [],
+                    planId: (data.planId as PlanId) || 'gratis',
+                    jobs,
+                    coupons,
+                    events,
+                    ownerId: data.ownerId || null,
+                    calendarSettings: data.calendarSettings || null,
+                });
+            } else {
+                setBusiness(null);
+            }
+        } catch (error) {
+            console.error("Error fetching business:", error);
+            setBusiness(null);
+        } finally {
+            setLoading(false);
+        }
+    }
+    getBusiness();
+  }, [params.id]);
 
 
   if (loading) {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -228,8 +229,8 @@ export function ManageBusinessPage() {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
   
-  if (error || !business) {
-    const errorMessages = {
+  if (error) {
+      const errorMessages = {
       'not-found': {
         title: 'No encontramos este negocio',
         description: 'Revisa que la URL sea correcta o que el negocio no haya sido eliminado.',
@@ -249,7 +250,7 @@ export function ManageBusinessPage() {
         buttonAction: () => window.location.reload(),
       },
     };
-    const errorInfo = errorMessages[error || 'unknown'];
+    const errorInfo = errorMessages[error];
     return (
        <Card className="max-w-xl mx-auto mt-12">
         <CardHeader>
@@ -263,6 +264,10 @@ export function ManageBusinessPage() {
         </CardFooter>
       </Card>
     )
+  }
+
+  if (!business) {
+    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
   const plan = PLANES[business.planId as keyof typeof PLANES] || PLANES['gratis'];

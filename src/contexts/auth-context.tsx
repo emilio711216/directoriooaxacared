@@ -36,18 +36,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (firebaseUser) {
         // Usuario ha iniciado sesión. Primero, obtenemos el perfil de Firestore.
         const userRef = doc(db, 'users', firebaseUser.uid);
-        const userDoc = await getDoc(userRef);
-
-        const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
+        try {
+          const userDoc = await getDoc(userRef);
+          const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
+          setUser({ ...firebaseUser, roles });
+        } catch (error) {
+          console.error("Error fetching user profile:", error);
+          // Si hay un error, asignamos un rol por defecto para no bloquear la app
+          setUser({ ...firebaseUser, roles: ['user'] });
+        }
         
-        setUser({ ...firebaseUser, roles });
-        setLoading(false);
       } else {
         // Usuario ha cerrado sesión
         setUser(null);
         setPendingBookingsCount(0);
-        setLoading(false);
       }
+      setLoading(false);
     });
 
     return () => unsubscribeAuth();
