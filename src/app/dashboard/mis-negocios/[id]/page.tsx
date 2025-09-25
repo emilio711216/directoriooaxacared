@@ -113,18 +113,23 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         const data = businessSnap.data();
 
         // --- Chequeo de propiedad robusto ---
+        const uid = String(user.uid || '').trim();
         const isAdmin = (user.roles || []).includes('admin');
-        const isOwner =
-          data.ownerId === user.uid ||
-          data.createdBy === user.uid ||
-          (Array.isArray(data.owners) && data.owners.includes(user.uid));
+        
+        const ownerUids: string[] = [];
+        const pushUid = (v: any) => {
+          if (!v) return;
+          const s = typeof v === 'string' ? v.trim()
+                  : (v && typeof v.id === 'string' ? v.id.trim() : null);
+          if (s) ownerUids.push(s);
+        };
 
-        if (!isOwner && !isAdmin) {
-          setError('forbidden');
-          setLoading(false);
-          return;
-        }
+        pushUid(data.ownerId);
+        pushUid(data.createdBy);
+        if (Array.isArray(data.owners)) data.owners.forEach(pushUid);
 
+        const canManage = isAdmin || ownerUids.includes(uid);
+        if (!canManage) { setError('forbidden'); setLoading(false); return; }
 
         setBusiness({ id: businessSnap.id, ...data });
 
@@ -380,7 +385,7 @@ type ManagementListProps = {
   isPending: boolean;
 };
 
-function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete, isPending }: ManagementListProps) {
+function ManagementList({ items, type, collectionName, onUpdateStatus, onDeleteItem, isPending }: ManagementListProps) {
     const params = useParams();
     const businessId = params.id as string;
 
@@ -520,7 +525,7 @@ function ManagementList({ items, type, collectionName, onUpdateStatus, onDelete,
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => onDelete(collectionName, item.id)} disabled={isPending}>
+                                        <AlertDialogAction onClick={() => onDeleteItem(collectionName, item.id)} disabled={isPending}>
                                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                                             Sí, eliminar
                                         </AlertDialogAction>
