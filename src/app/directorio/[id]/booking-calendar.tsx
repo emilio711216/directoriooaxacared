@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -89,7 +90,7 @@ function useAvailableSlots(
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!day || !durationInMinutes) {
+    if (!day || !durationInMinutes || !Array.isArray(workingHours)) {
       setAvailableSlots([]);
       return;
     }

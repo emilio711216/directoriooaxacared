@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
@@ -331,7 +332,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                     </CardHeader>
                     <CardContent>
                        <BookingCalendar 
-                            calendarSettings={business.calendarSettings} 
+                            calendarSettings={business.calendarSettings || {}} 
                             businessId={business.id}
                             businessOwnerId={business.ownerId}
                         />
