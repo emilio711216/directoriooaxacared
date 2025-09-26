@@ -62,10 +62,10 @@ const createUserProfileDocument = async (user: User, additionalData: { displayNa
         photoURL: photoURL || null,
         roles: ['user'], // Rol inicial por defecto
         createdAt: serverTimestamp(),
-      }, { merge: true });
+      });
     } catch (error: any) {
-      console.error("Error creating user document:", error.code, error.message);
-      // No relanzamos el error para permitir que el flujo de UI continúe si es posible
+      console.error("Error creating user document:", error);
+      throw error;
     }
   }
 };

@@ -51,9 +51,9 @@ const createUserProfileDocument = async (user: User) => {
         photoURL: photoURL || null,
         roles: ['user'], // Rol inicial por defecto
         createdAt: serverTimestamp(),
-      }, { merge: true });
+      });
     } catch (error: any) {
-      console.error("Error creating user document:", error.code, error.message);
+      console.error("Error creating user document:", error);
       // Re-throw the error to be caught by the calling function
       throw error;
     }

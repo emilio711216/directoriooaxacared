@@ -15,7 +15,7 @@ import { Loader2 } from 'lucide-react';
 
 // Definimos un tipo para el usuario que incluye los roles
 export interface UserProfile extends User {
-  roles: string[];
+  roles?: string[];
 }
 
 type AuthContextType = {
