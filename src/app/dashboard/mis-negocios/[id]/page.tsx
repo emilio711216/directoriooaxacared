@@ -165,9 +165,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setEvents(eventsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         
-        setTagCounts(normalizeTagCounts(data.reviewTagCounts));
-        
-        const tagsWithVotes = Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0);
+        setTagCounts(normalizeTagCounts(data.reviewTagCounts ?? {}));
         
       } catch (err: any) {
         console.error('Error fetching business data:', err);
@@ -180,9 +178,12 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
     };
 
     fetchAllData();
-  }, [businessId, user, tagCounts]);
+  }, [businessId, user]);
 
-  const tagsWithVotes = useMemo(() => [], []);
+  const tagsWithVotes = useMemo(
+    () => Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0),
+    [tagCounts]
+  );
 
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
