@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition, Suspense } from 'react';
+import { useEffect, useState, useTransition, Suspense, useMemo } from 'react';
 import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -72,6 +72,19 @@ const convertTimestamps = (data: any) => {
   }
   return convertedData;
 };
+
+// Helper para normalizar los conteos de etiquetas
+const normalizeTagCounts = (raw: any): Record<string, number> => {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const n = typeof v === 'number' ? v : Number(v);
+    // Guarda solo números válidos (>= 0)
+    if (!Number.isNaN(n) && n >= 0) out[k] = n;
+  }
+  return out;
+};
+
 
 // Componente principal que asume que ya tiene un usuario válido
 function ManageBusinessPage({ user }: { user: UserProfile }) {
@@ -149,7 +162,8 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setCoupons(couponsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setEvents(eventsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
-        setTagCounts((data.reviewTagCounts as Record<string, number>) || {});
+        setTagCounts(normalizeTagCounts(data.reviewTagCounts));
+        setLoadingTags(false);
 
       } catch (err: any) {
         console.error('Error fetching business data:', err);
@@ -157,7 +171,6 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setError(err?.code === 'permission-denied' ? 'forbidden' : 'unknown');
       } finally {
         setLoading(false);
-        setLoadingTags(false);
       }
     };
 
@@ -209,6 +222,11 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         }
     });
   };
+
+  const tagsWithVotes = useMemo(
+    () => Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0),
+    [tagCounts]
+  );
 
   if (loading) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -322,30 +340,37 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
                 <CardDescription>Resumen de lo que los usuarios opinan de tu negocio.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                {loadingTags ? (
+                  {loadingTags ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {Array.from({ length: 8 }).map((_, i) => (
-                        <div key={i} className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full" /><Skeleton className="h-4 w-24" /></div>
-                    ))}
+                      {Array.from({ length: 8 }).map((_, i) => (
+                        <div key={i} className="flex items-center gap-2">
+                          <Skeleton className="h-8 w-8 rounded-full" />
+                          <Skeleton className="h-4 w-24" />
+                        </div>
+                      ))}
                     </div>
-                ) : (
+                  ) : tagsWithVotes.length === 0 ? (
+                    <p className="col-span-full text-muted-foreground text-center py-4">
+                      Aún no hay opiniones de la comunidad.
+                    </p>
+                  ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {Object.entries(tagCounts).length > 0 ? (
-                        Object.entries(tagCounts).map(([tagId, count]) => {
-                            const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
-                            if (!tagInfo || count === 0) return null;
-                            return (
-                                <div key={tagId} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
-                                    <span className="text-xl">{tagInfo.icon}</span>
-                                    <div className="flex flex-col"><span className="font-semibold">{tagInfo.label}</span><span className="text-sm text-muted-foreground">{count} {count === 1 ? 'voto' : 'votos'}</span></div>
-                                </div>
-                            );
-                        })
-                    ) : (
-                        <p className="col-span-full text-muted-foreground text-center py-4">Aún no hay opiniones de la comunidad.</p>
-                    )}
+                      {tagsWithVotes.map(([tagId, count]) => {
+                        const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
+                        return (
+                          <div key={tagId} className="flex items-center gap-2 p-2 rounded-md bg-secondary/50">
+                            <span className="text-xl">{tagInfo?.icon ?? '🏷️'}</span>
+                            <div className="flex flex-col">
+                              <span className="font-semibold">{tagInfo?.label ?? tagId}</span>
+                              <span className="text-sm text-muted-foreground">
+                                {count} {count === 1 ? 'voto' : 'votos'}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                )}
+                  )}
                 </CardContent>
             </Card>
         </div>
