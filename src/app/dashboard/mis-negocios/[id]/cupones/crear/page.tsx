@@ -89,8 +89,15 @@ function CouponForm() {
             if (data.expiresAt) {
                 couponData.expiresAt = Timestamp.fromDate(data.expiresAt);
             }
-             if (data.discountType === 'free-shipping') {
-                couponData.discountValue = 'Envío Gratis';
+
+            // Convertir a número si es porcentaje o fijo
+            if ((data.discountType === 'percentage' || data.discountType === 'fixed') && data.discountValue) {
+                couponData.discountValue = Number(data.discountValue);
+            }
+             
+            // Limpiar campos no necesarios
+            if (data.discountType === 'free-shipping') {
+                delete couponData.discountValue;
             }
 
             await addDoc(collection(db, `businesses/${businessId}/coupons`), couponData);
@@ -193,7 +200,12 @@ function CouponForm() {
                                 <FormField control={form.control} name="discountValue" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Valor del Descuento</FormLabel>
-                                        <FormControl><Input placeholder="Ej. 20, 50, '2x1 en bebidas'" {...field} disabled={discountType === 'free-shipping'} /></FormControl>
+                                        <FormControl><Input 
+                                            placeholder={discountType === 'percentage' || discountType === 'fixed' ? 'Ej. 20 o 50' : "Ej. 2x1 en bebidas"} 
+                                            {...field} 
+                                            type={discountType === 'percentage' || discountType === 'fixed' ? 'number' : 'text'}
+                                            disabled={discountType === 'free-shipping'} 
+                                        /></FormControl>
                                         <FormDescription className="text-xs">No aplica para "Envío gratis".</FormDescription>
                                         <FormMessage />
                                     </FormItem>

@@ -29,7 +29,8 @@ export const couponSchema = z.object({
   tags: z.array(z.string()).optional(),
   restrictions: z.string().max(500, 'Las restricciones son demasiado largas.').optional().describe('Ej. No acumulable con otras promociones'),
 }).superRefine((data, ctx) => {
-    if (data.discountType !== 'free-shipping' && (!data.discountValue || data.discountValue.trim() === '')) {
+    // Solo requerir discountValue si es porcentaje o monto fijo.
+    if ((data.discountType === 'percentage' || data.discountType === 'fixed') && (!data.discountValue || data.discountValue.trim() === '')) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
             path: ['discountValue'],
