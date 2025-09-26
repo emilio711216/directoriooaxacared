@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ExternalLink, ShieldCheck, Users, Building } from 'lucide-react';
+import { ExternalLink, ShieldCheck, Users, Building, BookMarked } from 'lucide-react';
 
 export default function AdminPage() {
   return (
@@ -70,7 +70,7 @@ export default function AdminPage() {
          <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ExternalLink className="h-5 w-5"/>
+              <BookMarked className="h-5 w-5"/>
               <span>Contenido General</span>
             </CardTitle>
             <CardDescription>Administra categorías, etiquetas y más.</CardDescription>
