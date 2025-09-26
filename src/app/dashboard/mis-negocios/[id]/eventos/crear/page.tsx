@@ -71,14 +71,23 @@ function EventForm() {
         }
         setIsSubmitting(true);
         try {
-            await addDoc(collection(db, `businesses/${businessId}/events`), {
+            const eventData: any = {
                 ...data,
                 tags: data.tags?.map(t => t.trim()).filter(t => t) || [],
                 businessId: businessId,
                 createdBy: user.uid,
                 createdAt: serverTimestamp(),
                 status: 'active',
+            };
+            
+            // Clean undefined fields before sending to Firestore
+            Object.keys(eventData).forEach(key => {
+              if (eventData[key] === undefined) {
+                delete eventData[key];
+              }
             });
+
+            await addDoc(collection(db, `businesses/${businessId}/events`), eventData);
             toast({ title: 'Éxito', description: 'El evento ha sido publicado.' });
             router.push(`/dashboard/mis-negocios/${businessId}`);
         } catch (error: any) {
@@ -424,3 +433,5 @@ function CreateEventPage() {
 }
 
 export default CreateEventPage;
+
+    
