@@ -8,7 +8,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot, DocumentData } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign } from 'lucide-react';
 import Link from 'next/link';
 import { Business } from '@/types/business';
 import { Coupon } from '@/types/coupon';
@@ -26,8 +26,8 @@ import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
 import { Badge } from '@/components/ui/badge';
 
 // Helper to get status message
-const getStatusInfo = (status: string) => {
-  switch (status) {
+const getStatusInfo = (business: Business) => {
+  switch (business.status) {
     case 'pending_review':
       return {
         title: 'Pendiente de Revisión',
@@ -38,9 +38,9 @@ const getStatusInfo = (status: string) => {
     case 'pending_payment':
       return {
         title: 'Pago Pendiente',
-        description: 'Se requiere un pago para activar tu negocio. Por favor, completa el proceso de pago.',
+        description: `Tu negocio ha sido aprobado. Para activarlo, realiza el pago y repórtalo con el siguiente folio: ${business.paymentFolio || 'N/A'}.`,
         variant: 'default' as const,
-        icon: <ShieldAlert className="h-4 w-4 text-amber-500" />
+        icon: <DollarSign className="h-4 w-4 text-blue-500" />
       };
     case 'paused':
       return {
@@ -111,12 +111,12 @@ export default function BusinessDashboardPage() {
         setLoading(false);
       } else {
         // Business doesn't exist or user is not the owner
-        toast({ title: "Sin permisos", description: "No tienes permisos para ver este negocio.", variant: "destructive" });
+        // toast({ title: "Sin permisos", description: "No tienes permisos para ver este negocio.", variant: "destructive" });
         router.push('/dashboard/mis-negocios');
       }
     }, (error) => {
         console.error("Error listening to business data:", error);
-        toast({ title: "Error", description: "No se pudo cargar la información del negocio.", variant: "destructive" });
+        // toast({ title: "Error", description: "No se pudo cargar la información del negocio.", variant: "destructive" });
         setLoading(false);
     });
 
@@ -134,7 +134,7 @@ export default function BusinessDashboardPage() {
   }
 
   const isBusinessActive = business.status === 'active';
-  const statusInfo = getStatusInfo(business.status);
+  const statusInfo = getStatusInfo(business);
 
   // Calcula los tags con votos para mostrar
   const tagsWithVotes = Object.entries(tagCounts)

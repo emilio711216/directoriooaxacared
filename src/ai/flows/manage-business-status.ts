@@ -11,10 +11,11 @@
 
 import { adminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
+import { PLANES } from '@/config/plans';
 
 const UpdateBusinessStatusInputSchema = z.object({
   businessId: z.string().describe('The ID of the business to update.'),
-  status: z.enum(['active', 'rejected', 'paused']).describe('The new status for the business.'),
+  status: z.enum(['active', 'rejected', 'paused', 'pending_payment']).describe('The new status for the business.'),
 });
 export type UpdateBusinessStatusInput = z.infer<typeof UpdateBusinessStatusInputSchema>;
 
@@ -43,9 +44,23 @@ export async function updateBusinessStatus(
   const businessRef = adminDb.collection('businesses').doc(businessId);
 
   try {
-    await businessRef.update({
+    const dataToUpdate: { status: string; paymentFolio?: string } = {
       status: status,
-    });
+    };
+    
+    // Si el negocio se aprueba y es de pago, se genera un folio.
+    if (status === 'pending_payment') {
+        const businessSnap = await businessRef.get();
+        if (businessSnap.exists) {
+            const businessData = businessSnap.data();
+            const plan = businessData ? PLANES[businessData.planId] : null;
+            if (plan && plan.precioMensual > 0) {
+                 dataToUpdate.paymentFolio = `OAX-RED-${businessId.substring(0, 6).toUpperCase()}`;
+            }
+        }
+    }
+    
+    await businessRef.update(dataToUpdate);
 
     return {
       success: true,
@@ -57,5 +72,3 @@ export async function updateBusinessStatus(
     throw new Error('Failed to update business status.');
   }
 }
-
-    
