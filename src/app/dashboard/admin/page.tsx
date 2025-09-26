@@ -1,4 +1,9 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
+import { collection, query, where, getDocs,getCountFromServer } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import {
   Card,
   CardContent,
@@ -8,9 +13,36 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ExternalLink, ShieldCheck, Users, Building, BookMarked } from 'lucide-react';
+import { ExternalLink, ShieldCheck, Users, Building, BookMarked, Loader2 } from 'lucide-react';
 
 export default function AdminPage() {
+    const [pendingCount, setPendingCount] = useState(0);
+    const [userCount, setUserCount] = useState(0);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        async function fetchCounts() {
+            try {
+                // Get pending businesses count
+                const pendingQuery = query(collection(db, 'businesses'), where('status', '==', 'pending_review'));
+                const pendingSnapshot = await getCountFromServer(pendingQuery);
+                setPendingCount(pendingSnapshot.data().count);
+
+                // Get total users count
+                const usersQuery = collection(db, 'users');
+                const usersSnapshot = await getCountFromServer(usersQuery);
+                setUserCount(usersSnapshot.data().count);
+
+            } catch (error) {
+                console.error("Error fetching admin counts: ", error);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchCounts();
+    }, []);
+
   return (
     <div className="space-y-6">
       <Card>
@@ -51,7 +83,7 @@ export default function AdminPage() {
               <CardDescription>Revisa y aprueba nuevos negocios.</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">5</p>
+                {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-3xl font-bold">{pendingCount}</p>}
               <p className="text-xs text-muted-foreground">negocios esperando revisión</p>
             </CardContent>
           </Card>
@@ -65,7 +97,7 @@ export default function AdminPage() {
             <CardDescription>Busca usuarios y modifica sus roles.</CardDescription>
           </CardHeader>
            <CardContent>
-             <p className="text-3xl font-bold">1,204</p>
+             {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-3xl font-bold">{userCount}</p>}
              <p className="text-xs text-muted-foreground">usuarios registrados</p>
           </CardContent>
         </Card>
