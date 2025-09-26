@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -21,19 +20,19 @@ import Link from 'next/link';
 interface Business extends DocumentData {
     id: string;
     businessName: string;
-    status: 'pending_review' | 'active' | 'rejected' | 'paused';
+    status: 'pending' | 'active' | 'rejected' | 'paused';
     createdAt: any;
 }
 
 const statusLabels: Record<Business['status'], string> = {
-    pending_review: 'Pendiente de Revisión',
+    pending: 'Pendiente de Revisión',
     active: 'Activo',
     rejected: 'Rechazado',
     paused: 'Pausado'
 };
 
 const statusColors: Record<Business['status'], string> = {
-    pending_review: 'bg-yellow-500',
+    pending: 'bg-yellow-500',
     active: 'bg-green-500',
     rejected: 'bg-red-500',
     paused: 'bg-gray-500'

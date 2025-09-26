@@ -24,6 +24,9 @@ import {
   ShieldQuestion,
   ExternalLink,
   Loader2,
+  Ticket,
+  Briefcase,
+  Calendar,
 } from 'lucide-react';
 import {
   Bar,
@@ -34,7 +37,7 @@ import {
   Tooltip,
 } from 'recharts';
 import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
+import { collection, query, where, getDocs, getCountFromServer, DocumentData } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { PLANES, PlanId } from '@/config/plans';
 import { regions, municipalities } from '@/lib/data';
@@ -55,6 +58,7 @@ type Kpi = {
     label: string;
     value: string | number;
     hint?: string;
+    href?: string;
 };
 
 export default function AdminDashboardPage() {
@@ -94,7 +98,7 @@ export default function AdminDashboardPage() {
             setKpis([
                 { label: 'Negocios Totales', value: totalSnap.data().count },
                 { label: 'Negocios Activos', value: activeSnap.data().count },
-                { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar' },
+                { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar', href: '/dashboard/admin/negocios-pendientes' },
                 { label: 'Cupones Activos', value: 0 },
                 { label: 'Empleos Activos', value: 0 },
                 { label: 'Eventos Vigentes', value: 0 },
@@ -104,7 +108,7 @@ export default function AdminDashboardPage() {
 
             // --- Chart Data Fetching ---
             const allBusinessesSnapshot = await getDocs(query(collection(db, 'businesses')));
-            const allBusinesses = allBusinessesSnapshot.docs.map(doc => doc.data());
+            const allBusinesses: DocumentData[] = allBusinessesSnapshot.docs.map(doc => doc.data());
 
             const planCounts = allBusinesses.reduce((acc, business) => {
                 const planId = (business.planId as PlanId) || 'gratis';
@@ -142,7 +146,7 @@ export default function AdminDashboardPage() {
             })).sort((a, b) => b.total - a.total).slice(0, 10));
 
             // --- Table Data ---
-            const pendingSnapshot = await getDocs(query(collection(db, 'businesses'), where('status', '==', 'pending_review'), orderBy('createdAt', 'asc')));
+            const pendingSnapshot = await getDocs(query(businessesCollection, where('status', '==', 'pending_review'), where('createdAt', 'asc')));
             setPendingBusinesses(pendingSnapshot.docs.map(doc => ({
               id: doc.id,
               businessName: doc.data().businessName,
@@ -182,6 +186,23 @@ export default function AdminDashboardPage() {
         setUpdatingBusinessId(null);
     }
   };
+  
+  const KpiCard = ({ kpi }: { kpi: Kpi }) => {
+    const cardContent = (
+      <Card className="hover:shadow-lg transition-shadow">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">{kpi.label}</CardTitle>
+             <Users className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+            <div className="text-2xl font-bold">{kpi.value}</div>
+            {kpi.hint && <p className="text-xs text-muted-foreground">{kpi.hint}</p>}
+        </CardContent>
+    </Card>
+    );
+
+    return kpi.href ? <Link href={kpi.href}>{cardContent}</Link> : cardContent;
+  }
 
   return (
     <div className="flex-1 space-y-4 p-8 pt-6">
@@ -190,16 +211,7 @@ export default function AdminDashboardPage() {
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {kpis.map(kpi => (
-             <Card key={kpi.label}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">{kpi.label}</CardTitle>
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">{kpi.value}</div>
-                    {kpi.hint && <p className="text-xs text-muted-foreground">{kpi.hint}</p>}
-                </CardContent>
-            </Card>
+             <KpiCard key={kpi.label} kpi={kpi} />
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
@@ -249,7 +261,9 @@ export default function AdminDashboardPage() {
         </CardHeader>
         <CardContent>
             {loadingTables ? (
-                <p>Cargando negocios pendientes...</p>
+                <div className="flex items-center justify-center p-12">
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
             ) : pendingBusinesses.length === 0 ? (
                 <div className="py-12 text-center text-muted-foreground">
                     <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
@@ -268,7 +282,7 @@ export default function AdminDashboardPage() {
                     </TableHeader>
                     <TableBody>
                         {pendingBusinesses.map(business => (
-                            <TableRow key={business.id}>
+                            <TableRow key={business.id} className={updatingBusinessId === business.id ? 'opacity-50' : ''}>
                                 <TableCell className="font-medium">{business.businessName}</TableCell>
                                 <TableCell>{PLANES[business.planId]?.nombre || 'No especificado'}</TableCell>
                                 <TableCell>
@@ -278,7 +292,7 @@ export default function AdminDashboardPage() {
                                 </TableCell>
                                 <TableCell className="text-right space-x-2">
                                     <Button variant="outline" size="sm" asChild>
-                                        <Link href={`/directorio/${business.id}`} target="_blank">
+                                        <Link href={`/directorio/${business.id}?preview=true`} target="_blank">
                                             <ExternalLink className="mr-2 h-4 w-4"/> Revisar Ficha
                                         </Link>
                                     </Button>

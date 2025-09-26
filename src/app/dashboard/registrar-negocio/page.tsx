@@ -175,7 +175,7 @@ const BusinessFormContent = () => {
             createdBy: user.uid,
             owners: [user.uid],
             createdAt: serverTimestamp(),
-            status: 'pending_review',
+            status: 'pending',
         };
 
         // Filter out professionalInfo if not needed
@@ -259,8 +259,7 @@ const BusinessFormContent = () => {
               </Button>
               {isFinalizingStep ? (
                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Finalizar y Confirmar
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}                    Finalizar y Confirmar
                  </Button>
               ) : (
                  <Button type="button" onClick={nextStep}>
