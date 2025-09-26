@@ -1,19 +1,19 @@
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState }from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, getDocs, query, orderBy, where } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp } from 'lucide-react';
 import Link from 'next/link';
 import { Business } from '@/types/business';
 import { Coupon } from '@/types/coupon';
 import { Event } from '@/types/event';
 import { Job } from '@/types/job';
-import { Review } from '@/types/review';
 import {
   Tooltip,
   TooltipContent,
@@ -21,6 +21,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import StatsChart from './stats-chart';
+import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
+import { Badge } from '@/components/ui/badge';
 
 // Helper to get status message
 const getStatusInfo = (status: string) => {
@@ -63,8 +66,10 @@ export default function BusinessDashboardPage() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Estado para los conteos de votos, se actualiza en tiempo real
+  const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (authLoading) return;
@@ -85,39 +90,44 @@ export default function BusinessDashboardPage() {
         if (businessSnap.exists() && businessSnap.data().ownerId === user.uid) {
           const businessData = { id: businessSnap.id, ...businessSnap.data() } as Business;
           setBusiness(businessData);
+          setTagCounts(businessData.reviewTagCounts || {});
 
           // Fetch related items
-          const couponsQuery = query(collection(db, 'coupons'), where('businessId', '==', businessId), orderBy('createdAt', 'desc'));
-          const eventsQuery = query(collection(db, 'events'), where('businessId', '==', businessId), orderBy('createdAt', 'desc'));
-          const jobsQuery = query(collection(db, 'jobs'), where('businessId', '==', businessId), orderBy('createdAt', 'desc'));
-          const reviewsQuery = query(collection(db, 'reviews'), where('businessId', '==', businessId), orderBy('createdAt', 'desc'));
+          const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), orderBy('createdAt', 'desc'));
+          const eventsQuery = query(collection(db, `businesses/${businessId}/events`), orderBy('createdAt', 'desc'));
+          const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), orderBy('createdAt', 'desc'));
 
-
-          const [couponsSnap, eventsSnap, jobsSnap, reviewsSnap] = await Promise.all([
+          const [couponsSnap, eventsSnap, jobsSnap] = await Promise.all([
             getDocs(couponsQuery),
             getDocs(eventsQuery),
             getDocs(jobsQuery),
-            getDocs(reviewsQuery)
           ]);
 
           setCoupons(couponsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Coupon)));
           setEvents(eventsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event)));
           setJobs(jobsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Job)));
-          setReviews(reviewsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Review)));
 
         } else {
-          // Handle case where business doesn't exist or user is not the owner
           router.push('/dashboard/mis-negocios');
         }
       } catch (error) {
         console.error("Error fetching business data:", error);
-        // Handle error appropriately, e.g., show a toast notification
       } finally {
         setLoading(false);
       }
     };
-
+    
     fetchBusinessData();
+
+    // Suscripción en tiempo real a los votos del negocio
+    const unsub = onSnapshot(doc(db, 'businesses', businessId), (doc) => {
+        if (doc.exists()) {
+            setTagCounts(doc.data().reviewTagCounts || {});
+        }
+    });
+
+    return () => unsub(); // Cleanup subscription on unmount
+
   }, [user, authLoading, businessId, router]);
 
   if (loading || authLoading) {
@@ -131,7 +141,15 @@ export default function BusinessDashboardPage() {
   const isBusinessActive = business.status === 'active';
   const statusInfo = getStatusInfo(business.status);
 
-  // Wrapper component for tooltip logic
+  // Calcula los tags con votos para mostrar
+  const tagsWithVotes = Object.entries(tagCounts)
+    .map(([tagId, count]) => {
+        const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
+        return tagInfo ? { ...tagInfo, count } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b!.count - a!.count);
+
   const ActionButtonWrapper = ({ children, disabled, tooltipText }: { children: React.ReactNode, disabled: boolean, tooltipText: string }) => {
     if (disabled) {
       return (
@@ -175,22 +193,15 @@ export default function BusinessDashboardPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Opiniones</CardTitle>
-            <Star className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Visitas al Perfil</CardTitle>
+            <BarChart2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{reviews.length}</div>
-            <p className="text-xs text-muted-foreground">Opiniones totales recibidas</p>
-             <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para gestionar opiniones.">
-              <Button className="mt-4 w-full" disabled={!isBusinessActive} asChild>
-                <Link href={`/dashboard/mis-negocios/${businessId}/opiniones`}>
-                  <Star className="mr-2 h-4 w-4" /> Ver Opiniones
-                </Link>
-              </Button>
-            </ActionButtonWrapper>
+            <div className="text-2xl font-bold">{business.viewCount || 0}</div>
+            <p className="text-xs text-muted-foreground">Visitas totales este mes</p>
           </CardContent>
         </Card>
         <Card>
@@ -200,14 +211,7 @@ export default function BusinessDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{coupons.length}</div>
-            <p className="text-xs text-muted-foreground">Cupones activos creados</p>
-             <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para crear cupones.">
-              <Button className="mt-4 w-full" disabled={!isBusinessActive} asChild>
-                <Link href={`/dashboard/mis-negocios/${businessId}/cupones/crear`}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Crear Cupón
-                </Link>
-              </Button>
-            </ActionButtonWrapper>
+            <p className="text-xs text-muted-foreground">Cupones creados</p>
           </CardContent>
         </Card>
         <Card>
@@ -217,14 +221,7 @@ export default function BusinessDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{events.length}</div>
-            <p className="text-xs text-muted-foreground">Próximos eventos publicados</p>
-            <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para crear eventos.">
-              <Button className="mt-4 w-full" disabled={!isBusinessActive} asChild>
-                <Link href={`/dashboard/mis-negocios/${businessId}/eventos/crear`}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Crear Evento
-                </Link>
-              </Button>
-            </ActionButtonWrapper>
+            <p className="text-xs text-muted-foreground">Eventos publicados</p>
           </CardContent>
         </Card>
         <Card>
@@ -235,47 +232,80 @@ export default function BusinessDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{jobs.length}</div>
             <p className="text-xs text-muted-foreground">Vacantes de empleo activas</p>
-             <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para publicar empleos.">
-              <Button className="mt-4 w-full" disabled={!isBusinessActive} asChild>
-                <Link href={`/dashboard/mis-negocios/${businessId}/empleos/crear`}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Publicar Empleo
-                </Link>
-              </Button>
-            </ActionButtonWrapper>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Calendario</CardTitle>
-            <BarChart2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{business.calendarSettings?.type !== 'disabled' ? 'Activado' : 'Desactivado'}</div>
-            <p className="text-xs text-muted-foreground">Citas y reservaciones</p>
-             <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para configurar el calendario.">
-              <Button className="mt-4 w-full" disabled={!isBusinessActive} asChild>
-                <Link href={`/dashboard/mis-negocios/${businessId}/calendario`}>
-                  <Calendar className="mr-2 h-4 w-4" /> Configurar
-                </Link>
-              </Button>
-            </ActionButtonWrapper>
           </CardContent>
         </Card>
       </div>
+      
+       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="lg:col-span-4">
+           <CardHeader>
+            <CardTitle>Estadísticas de Visitas</CardTitle>
+            <CardDescription>Rendimiento de tu perfil en los últimos 7 días.</CardDescription>
+           </CardHeader>
+           <CardContent className="pl-2 h-[300px]">
+             <StatsChart />
+           </CardContent>
+        </Card>
+         <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><ThumbsUp/> Opiniones de la Comunidad</CardTitle>
+            <CardDescription>Lo que los clientes dicen de ti.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {tagsWithVotes.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                    {tagsWithVotes.map(tag => (
+                        <Badge key={tag!.id} variant="secondary" className="px-3 py-1 text-sm">
+                           <span className="mr-2">{tag!.icon}</span> {tag!.label} <span className="ml-2 font-bold">{tag!.count}</span>
+                        </Badge>
+                    ))}
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground text-center py-8">Aún no hay opiniones de la comunidad. ¡Invita a tus clientes a votar en tu perfil público!</p>
+            )}
+          </CardContent>
+        </Card>
+       </div>
 
-      <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+         <Card>
+          <CardHeader>
+            <CardTitle>Acciones Rápidas</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-4">
+              <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para crear cupones.">
+                <Button className="w-full" disabled={!isBusinessActive} asChild>
+                    <Link href={`/dashboard/mis-negocios/${businessId}/cupones/crear`}><PlusCircle className="mr-2 h-4 w-4" /> Crear Cupón</Link>
+                </Button>
+              </ActionButtonWrapper>
+               <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para crear eventos.">
+                <Button className="w-full" disabled={!isBusinessActive} asChild>
+                    <Link href={`/dashboard/mis-negocios/${businessId}/eventos/crear`}><PlusCircle className="mr-2 h-4 w-4" /> Crear Evento</Link>
+                </Button>
+               </ActionButtonWrapper>
+                <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para publicar empleos.">
+                  <Button className="w-full" disabled={!isBusinessActive} asChild>
+                    <Link href={`/dashboard/mis-negocios/${businessId}/empleos/crear`}><PlusCircle className="mr-2 h-4 w-4" /> Publicar Empleo</Link>
+                  </Button>
+                </ActionButtonWrapper>
+                 <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para configurar el calendario.">
+                  <Button className="w-full" disabled={!isBusinessActive} asChild>
+                    <Link href={`/dashboard/mis-negocios/${businessId}/calendario`}><Calendar className="mr-2 h-4 w-4" /> Configurar Calendario</Link>
+                  </Button>
+                </ActionButtonWrapper>
+          </CardContent>
+        </Card>
         <Card>
             <CardHeader>
                 <CardTitle>Actividad Reciente</CardTitle>
                 <CardDescription>Un resumen de lo último que has creado.</CardDescription>
             </CardHeader>
-            <CardContent>
-                {reviews.length > 0 && <p>Última opinión recibida: {reviews[0].rating} estrellas</p>}
-                {coupons.length > 0 && <p>Último cupón: {coupons[0].title}</p>}
-                {events.length > 0 && <p>Último evento: {events[0].title}</p>}
-                {jobs.length > 0 && <p>Último empleo: {jobs[0].title}</p>}
-                {reviews.length === 0 && coupons.length === 0 && events.length === 0 && jobs.length === 0 && (
-                    <p className="text-muted-foreground">Aún no hay actividad. ¡Crea algo nuevo!</p>
+            <CardContent className="text-sm text-muted-foreground">
+                {jobs.length > 0 && <p className="mb-1">Último empleo publicado: <span className="font-semibold text-foreground">{jobs[0].title}</span></p>}
+                {coupons.length > 0 && <p className="mb-1">Último cupón creado: <span className="font-semibold text-foreground">{coupons[0].title}</span></p>}
+                {events.length > 0 && <p className="mb-1">Próximo evento: <span className="font-semibold text-foreground">{events[0].title}</span></p>}
+                {coupons.length === 0 && events.length === 0 && jobs.length === 0 && (
+                    <p>Aún no hay actividad. ¡Crea algo nuevo!</p>
                 )}
             </CardContent>
         </Card>
@@ -283,3 +313,4 @@ export default function BusinessDashboardPage() {
     </div>
   );
 }
+
