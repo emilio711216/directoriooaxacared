@@ -164,14 +164,14 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         
         setTagCounts(normalizeTagCounts(data.reviewTagCounts));
-        setLoadingTags(false);
-
+        
       } catch (err: any) {
         console.error('Error fetching business data:', err);
         setBusiness(null);
         setError(err?.code === 'permission-denied' ? 'forbidden' : 'unknown');
       } finally {
         setLoading(false);
+        setLoadingTags(false);
       }
     };
 
