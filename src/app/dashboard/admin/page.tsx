@@ -17,15 +17,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  Activity,
-  CreditCard,
   Users,
   Building2,
-  BarChart,
   CheckCircle,
   XCircle,
   ShieldQuestion,
   ExternalLink,
+  Loader2,
 } from 'lucide-react';
 import {
   Bar,
@@ -34,9 +32,6 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 import { useEffect, useState } from 'react';
 import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
@@ -45,6 +40,8 @@ import { PLANES, PlanId } from '@/config/plans';
 import { regions, municipalities } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { updateBusinessStatus } from '@/ai/flows/manage-business-status';
+import { useToast } from '@/hooks/use-toast';
 
 type BusinessData = {
   id: string;
@@ -60,20 +57,18 @@ type Kpi = {
     hint?: string;
 };
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
 export default function AdminDashboardPage() {
+  const { toast } = useToast();
   const [kpis, setKpis] = useState<Kpi[]>([]);
   const [loadingKpis, setLoadingKpis] = useState(true);
   
   const [businessesByPlan, setBusinessesByPlan] = useState<{ name: string; total: number }[]>([]);
   const [businessesByRegion, setBusinessesByRegion] = useState<{ name: string; total: number }[]>([]);
   const [topMunicipalities, setTopMunicipalities] = useState<{ name: string; total: number }[]>([]);
-  const [contentDistribution, setContentDistribution] = useState<{ name: string; value: number }[]>([]);
 
   const [pendingBusinesses, setPendingBusinesses] = useState<BusinessData[]>([]);
   const [loadingTables, setLoadingTables] = useState(true);
-
+  const [updatingBusinessId, setUpdatingBusinessId] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -100,9 +95,9 @@ export default function AdminDashboardPage() {
                 { label: 'Negocios Totales', value: totalSnap.data().count },
                 { label: 'Negocios Activos', value: activeSnap.data().count },
                 { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar' },
-                { label: 'Cupones Activos', value: 'N/A' },
-                { label: 'Empleos Activos', value: 'N/A' },
-                { label: 'Eventos Vigentes', value: 'N/A' },
+                { label: 'Cupones Activos', value: 0 },
+                { label: 'Empleos Activos', value: 0 },
+                { label: 'Eventos Vigentes', value: 0 },
                 { label: 'Usuarios Totales', value: usersSnap.data().count },
                 { label: 'Ingresos', value: '$0.00', hint: 'Este mes' },
             ]);
@@ -147,7 +142,7 @@ export default function AdminDashboardPage() {
             })).sort((a, b) => b.total - a.total).slice(0, 10));
 
             // --- Table Data ---
-            const pendingSnapshot = await getDocs(query(collection(db, 'businesses'), where('status', '==', 'pending_review'), where('createdAt', '!=', null), orderBy('createdAt', 'asc')));
+            const pendingSnapshot = await getDocs(query(collection(db, 'businesses'), where('status', '==', 'pending_review'), orderBy('createdAt', 'asc')));
             setPendingBusinesses(pendingSnapshot.docs.map(doc => ({
               id: doc.id,
               businessName: doc.data().businessName,
@@ -166,6 +161,27 @@ export default function AdminDashboardPage() {
     }
     fetchDashboardData();
   }, []);
+
+  const handleStatusUpdate = async (businessId: string, newStatus: 'active' | 'rejected') => {
+    setUpdatingBusinessId(businessId);
+    try {
+        await updateBusinessStatus({ businessId, status: newStatus });
+        setPendingBusinesses(prev => prev.filter(b => b.id !== businessId));
+        toast({
+            title: '¡Éxito!',
+            description: `El negocio ha sido ${newStatus === 'active' ? 'aprobado' : 'rechazado'}.`
+        });
+    } catch (error) {
+        console.error('Error updating business status:', error);
+        toast({
+            title: 'Error',
+            description: 'No se pudo actualizar el estado del negocio.',
+            variant: 'destructive',
+        });
+    } finally {
+        setUpdatingBusinessId(null);
+    }
+  };
 
   return (
     <div className="flex-1 space-y-4 p-8 pt-6">
@@ -266,12 +282,12 @@ export default function AdminDashboardPage() {
                                             <ExternalLink className="mr-2 h-4 w-4"/> Revisar Ficha
                                         </Link>
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
-                                        <XCircle />
+                                    <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleStatusUpdate(business.id, 'rejected')} disabled={updatingBusinessId === business.id}>
+                                        {updatingBusinessId === business.id ? <Loader2 className="animate-spin" /> : <XCircle />}
                                         <span className="sr-only">Rechazar</span>
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-500/10 hover:text-green-600">
-                                        <CheckCircle />
+                                    <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-500/10 hover:text-green-600" onClick={() => handleStatusUpdate(business.id, 'active')} disabled={updatingBusinessId === business.id}>
+                                        {updatingBusinessId === business.id ? <Loader2 className="animate-spin" /> : <CheckCircle />}
                                         <span className="sr-only">Aprobar</span>
                                     </Button>
                                 </TableCell>
@@ -285,3 +301,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    
