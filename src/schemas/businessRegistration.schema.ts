@@ -179,3 +179,4 @@ export const businessRegistrationSchema = z.object({
 
 
 export type BusinessFormData = z.infer<typeof businessRegistrationSchema>;
+export type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;

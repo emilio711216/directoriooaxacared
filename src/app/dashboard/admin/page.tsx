@@ -1,9 +1,6 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs,getCountFromServer } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import {
   Card,
   CardContent,
@@ -11,110 +8,280 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Activity,
+  CreditCard,
+  Users,
+  Building2,
+  BarChart,
+  CheckCircle,
+  XCircle,
+  ShieldQuestion,
+  ExternalLink,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart as BarChartRechart,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+  Tooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
+import { useEffect, useState } from 'react';
+import { collection, query, where, getDocs, getCountFromServer } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { PLANES, PlanId } from '@/config/plans';
+import { regions, municipalities } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ExternalLink, ShieldCheck, Users, Building, BookMarked, Loader2 } from 'lucide-react';
 
-export default function AdminPage() {
-    const [pendingCount, setPendingCount] = useState(0);
-    const [userCount, setUserCount] = useState(0);
-    const [loading, setLoading] = useState(true);
+type BusinessData = {
+  id: string;
+  businessName: string;
+  planId: PlanId;
+  createdAt: any;
+  ownerId: string;
+};
 
-    useEffect(() => {
-        async function fetchCounts() {
-            try {
-                // Get pending businesses count
-                const pendingQuery = query(collection(db, 'businesses'), where('status', '==', 'pending_review'));
-                const pendingSnapshot = await getCountFromServer(pendingQuery);
-                setPendingCount(pendingSnapshot.data().count);
+type Kpi = {
+    label: string;
+    value: string | number;
+    hint?: string;
+};
 
-                // Get total users count
-                const usersQuery = collection(db, 'users');
-                const usersSnapshot = await getCountFromServer(usersQuery);
-                setUserCount(usersSnapshot.data().count);
+const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
-            } catch (error) {
-                console.error("Error fetching admin counts: ", error);
-            } finally {
-                setLoading(false);
-            }
+export default function AdminDashboardPage() {
+  const [kpis, setKpis] = useState<Kpi[]>([]);
+  const [loadingKpis, setLoadingKpis] = useState(true);
+  
+  const [businessesByPlan, setBusinessesByPlan] = useState<{ name: string; total: number }[]>([]);
+  const [businessesByRegion, setBusinessesByRegion] = useState<{ name: string; total: number }[]>([]);
+  const [topMunicipalities, setTopMunicipalities] = useState<{ name: string; total: number }[]>([]);
+  const [contentDistribution, setContentDistribution] = useState<{ name: string; value: number }[]>([]);
+
+  const [pendingBusinesses, setPendingBusinesses] = useState<BusinessData[]>([]);
+  const [loadingTables, setLoadingTables] = useState(true);
+
+
+  useEffect(() => {
+    async function fetchDashboardData() {
+        setLoadingKpis(true);
+        setLoadingTables(true);
+        try {
+            // --- KPI Fetching ---
+            const businessesCollection = collection(db, 'businesses');
+            const usersCollection = collection(db, 'users');
+
+            const totalQuery = query(businessesCollection);
+            const activeQuery = query(businessesCollection, where('status', '==', 'active'));
+            const pendingQuery = query(businessesCollection, where('status', '==', 'pending_review'));
+            const usersQuery = query(usersCollection);
+            
+            const [totalSnap, activeSnap, pendingSnap, usersSnap] = await Promise.all([
+                getCountFromServer(totalQuery),
+                getCountFromServer(activeQuery),
+                getCountFromServer(pendingQuery),
+                getCountFromServer(usersQuery),
+            ]);
+
+            setKpis([
+                { label: 'Negocios Totales', value: totalSnap.data().count },
+                { label: 'Negocios Activos', value: activeSnap.data().count },
+                { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar' },
+                { label: 'Cupones Activos', value: 'N/A' },
+                { label: 'Empleos Activos', value: 'N/A' },
+                { label: 'Eventos Vigentes', value: 'N/A' },
+                { label: 'Usuarios Totales', value: usersSnap.data().count },
+                { label: 'Ingresos', value: '$0.00', hint: 'Este mes' },
+            ]);
+
+            // --- Chart Data Fetching ---
+            const allBusinessesSnapshot = await getDocs(query(collection(db, 'businesses')));
+            const allBusinesses = allBusinessesSnapshot.docs.map(doc => doc.data());
+
+            const planCounts = allBusinesses.reduce((acc, business) => {
+                const planId = (business.planId as PlanId) || 'gratis';
+                acc[planId] = (acc[planId] || 0) + 1;
+                return acc;
+            }, {} as Record<PlanId, number>);
+            
+            setBusinessesByPlan(Object.entries(planCounts).map(([planId, count]) => ({
+                name: PLANES[planId as PlanId]?.nombre || 'Otro',
+                total: count
+            })));
+            
+            const regionCounts = allBusinesses.reduce((acc, business) => {
+                if (business.regionId) {
+                    acc[business.regionId] = (acc[business.regionId] || 0) + 1;
+                }
+                return acc;
+            }, {} as Record<string, number>);
+
+            setBusinessesByRegion(Object.entries(regionCounts).map(([regionId, count]) => ({
+                name: regions.find(r => r.id === regionId)?.name || 'Desconocida',
+                total: count
+            })).sort((a,b) => b.total - a.total));
+
+            const municipalityCounts = allBusinesses.reduce((acc, business) => {
+                 if (business.municipalityId) {
+                    acc[business.municipalityId] = (acc[business.municipalityId] || 0) + 1;
+                }
+                return acc;
+            }, {} as Record<string, number>);
+
+             setTopMunicipalities(Object.entries(municipalityCounts).map(([munId, count]) => ({
+                name: municipalities.find(m => m.id === munId)?.name || 'Desconocido',
+                total: count,
+            })).sort((a, b) => b.total - a.total).slice(0, 10));
+
+            // --- Table Data ---
+            const pendingSnapshot = await getDocs(query(collection(db, 'businesses'), where('status', '==', 'pending_review'), where('createdAt', '!=', null), orderBy('createdAt', 'asc')));
+            setPendingBusinesses(pendingSnapshot.docs.map(doc => ({
+              id: doc.id,
+              businessName: doc.data().businessName,
+              planId: doc.data().planId || 'gratis',
+              createdAt: doc.data().createdAt,
+              ownerId: doc.data().ownerId,
+            })) as BusinessData[]);
+
+
+        } catch (e) {
+            console.error("Error fetching dashboard data: ", e);
+        } finally {
+            setLoadingKpis(false);
+            setLoadingTables(false);
         }
-
-        fetchCounts();
-    }, []);
+    }
+    fetchDashboardData();
+  }, []);
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-                <ShieldCheck className="h-8 w-8 text-primary"/>
-                <div>
-                  <CardTitle className="text-2xl">Panel de Administrador</CardTitle>
-                  <CardDescription>
-                    Gestión general de la plataforma OAXACA RED.
-                  </CardDescription>
-                </div>
-            </div>
-            <Button asChild variant="outline">
-              <Link href="/" target="_blank">
-                <ExternalLink className="mr-2 h-4 w-4" />
-                Ver Sitio Público
-              </Link>
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <p>
-            Bienvenido al centro de control. Desde aquí podrás aprobar negocios, gestionar usuarios, y configurar las categorías y planes del directorio.
-          </p>
-        </CardContent>
-      </Card>
-      
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Link href="/dashboard/admin/negocios-pendientes">
-          <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors h-full">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building className="h-5 w-5"/>
-                <span>Negocios Pendientes</span>
-              </CardTitle>
-              <CardDescription>Revisa y aprueba nuevos negocios.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-3xl font-bold">{pendingCount}</p>}
-              <p className="text-xs text-muted-foreground">negocios esperando revisión</p>
-            </CardContent>
-          </Card>
-        </Link>
-         <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors">
+    <div className="flex-1 space-y-4 p-8 pt-6">
+      <div className="flex items-center justify-between space-y-2">
+        <h2 className="text-3xl font-bold tracking-tight">Dashboard de Administrador</h2>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {kpis.map(kpi => (
+             <Card key={kpi.label}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">{kpi.label}</CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold">{kpi.value}</div>
+                    {kpi.hint && <p className="text-xs text-muted-foreground">{kpi.hint}</p>}
+                </CardContent>
+            </Card>
+        ))}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="col-span-4">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5"/>
-              <span>Gestión de Usuarios</span>
-            </CardTitle>
-            <CardDescription>Busca usuarios y modifica sus roles.</CardDescription>
+            <CardTitle>Negocios por Plan</CardTitle>
           </CardHeader>
-           <CardContent>
-             {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <p className="text-3xl font-bold">{userCount}</p>}
-             <p className="text-xs text-muted-foreground">usuarios registrados</p>
+          <CardContent className="pl-2">
+             <ResponsiveContainer width="100%" height={350}>
+                <BarChartRechart data={businessesByPlan}>
+                    <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChartRechart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
-         <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors">
+        <Card className="col-span-3">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookMarked className="h-5 w-5"/>
-              <span>Contenido General</span>
-            </CardTitle>
-            <CardDescription>Administra categorías, etiquetas y más.</CardDescription>
+            <CardTitle>Negocios por Región</CardTitle>
+            <CardDescription>
+              Distribución de negocios en las 8 regiones.
+            </CardDescription>
           </CardHeader>
-           <CardContent>
-            <Button variant="outline">Ir a Contenido</Button>
+          <CardContent>
+              <ResponsiveContainer width="100%" height={350}>
+                 <BarChartRechart data={businessesByRegion} layout="vertical">
+                    <XAxis type="number" hide />
+                    <YAxis dataKey="name" type="category" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} width={120} />
+                    <Tooltip />
+                    <Bar dataKey="total" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                 </BarChartRechart>
+              </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>
-      
+       <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <ShieldQuestion />
+                <span>Negocios Pendientes de Revisión</span>
+            </CardTitle>
+            <CardDescription>
+            Aquí se listan los negocios que esperan tu aprobación para ser publicados.
+            </CardDescription>
+        </CardHeader>
+        <CardContent>
+            {loadingTables ? (
+                <p>Cargando negocios pendientes...</p>
+            ) : pendingBusinesses.length === 0 ? (
+                <div className="py-12 text-center text-muted-foreground">
+                    <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
+                    <h3 className="mt-4 text-xl font-semibold">¡Todo al día!</h3>
+                    <p className="mt-2">No hay negocios pendientes de revisión en este momento.</p>
+                </div>
+            ) : (
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Nombre del Negocio</TableHead>
+                            <TableHead>Plan</TableHead>
+                            <TableHead>Fecha de Solicitud</TableHead>
+                            <TableHead className="text-right">Acciones</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {pendingBusinesses.map(business => (
+                            <TableRow key={business.id}>
+                                <TableCell className="font-medium">{business.businessName}</TableCell>
+                                <TableCell>{PLANES[business.planId]?.nombre || 'No especificado'}</TableCell>
+                                <TableCell>
+                                    {business.createdAt?.toDate().toLocaleDateString('es-MX', {
+                                        year: 'numeric', month: 'long', day: 'numeric'
+                                    }) || 'N/A'}
+                                </TableCell>
+                                <TableCell className="text-right space-x-2">
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link href={`/directorio/${business.id}`} target="_blank">
+                                            <ExternalLink className="mr-2 h-4 w-4"/> Revisar Ficha
+                                        </Link>
+                                    </Button>
+                                    <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive">
+                                        <XCircle />
+                                        <span className="sr-only">Rechazar</span>
+                                    </Button>
+                                    <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-500/10 hover:text-green-600">
+                                        <CheckCircle />
+                                        <span className="sr-only">Aprobar</span>
+                                    </Button>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            )}
+        </CardContent>
+       </Card>
     </div>
   );
 }
