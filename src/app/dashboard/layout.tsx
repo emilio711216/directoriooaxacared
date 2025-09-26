@@ -155,7 +155,7 @@ export function DashboardLayout({
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Configuración">
-                <Link href="#">
+                <Link href="/dashboard/user/configuracion">
                   <Settings />
                   <span>Configuración</span>
                 </Link>
@@ -206,9 +206,9 @@ export function DashboardLayout({
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/dashboard/user/perfil">
+                  <Link href="/dashboard/user/configuracion">
                     <UserCircle className="mr-2 h-4 w-4" />
-                    <span>Perfil</span>
+                    <span>Perfil y Configuración</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

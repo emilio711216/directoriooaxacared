@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -14,7 +13,7 @@ import { updateProfile } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
-export default function UserProfilePage() {
+export default function UserSettingsPage() {
   const { user, loading } = useAuth();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -100,29 +99,32 @@ export default function UserProfilePage() {
     <div className="max-w-2xl mx-auto">
       <Card>
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <Avatar className="h-24 w-24 border-4 border-primary">
-              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'Avatar de usuario'} />
-              <AvatarFallback className="text-3xl">
-                {displayName ? displayName.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-          </div>
-          {isEditing ? (
-            <div className="flex justify-center">
-              <Input
-                className="text-3xl font-bold text-center h-auto p-0 border-0 shadow-none focus-visible:ring-0"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                autoFocus
-              />
-            </div>
-          ) : (
-            <CardTitle className="text-3xl">{displayName || 'Usuario'}</CardTitle>
-          )}
-          <CardDescription>{user.email}</CardDescription>
+           <CardTitle className="text-3xl">Perfil y Configuración</CardTitle>
+           <CardDescription>Gestiona tu información personal y las preferencias de tu cuenta.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
+            <div className="flex items-center gap-6 p-4 border rounded-lg">
+                <Avatar className="h-24 w-24 border-4 border-primary">
+                <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'Avatar de usuario'} />
+                <AvatarFallback className="text-3xl">
+                    {displayName ? displayName.charAt(0).toUpperCase() : user.email?.charAt(0).toUpperCase()}
+                </AvatarFallback>
+                </Avatar>
+                 <div className="flex-grow space-y-2">
+                    {isEditing ? (
+                        <Input
+                            className="text-2xl font-bold h-auto p-0 border-0 shadow-none focus-visible:ring-0"
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            autoFocus
+                        />
+                    ) : (
+                        <h2 className="text-2xl font-bold">{displayName || 'Usuario'}</h2>
+                    )}
+                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                 </div>
+            </div>
+            
             <div className="flex justify-between items-center p-3 rounded-lg border">
                 <span className="text-muted-foreground">Roles Asignados:</span>
                 <div className="flex gap-2">
