@@ -121,6 +121,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
           setBusiness(null);
           setError('not-found');
           setLoading(false);
+          setLoadingTags(false);
           return;
         }
 
@@ -141,7 +142,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         if (Array.isArray(data.owners)) data.owners.forEach(pushUid);
 
         const canManage = isAdmin || ownerUids.includes(uid);
-        if (!canManage) { setError('forbidden'); setLoading(false); return; }
+        if (!canManage) { setError('forbidden'); setLoading(false); setLoadingTags(false); return; }
 
 
         setBusiness({ id: businessSnap.id, ...data });
