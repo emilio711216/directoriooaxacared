@@ -8,7 +8,7 @@
  * Requiere Admin SDK (adminDb) para bypass de reglas y actualización atómica.
  */
 
-import { adminDb } from '@/lib/firebase-admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 
 type AddReviewTagInput = { businessId: string; tagId: string; userId: string; }
