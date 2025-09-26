@@ -167,6 +167,8 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         
         setTagCounts(normalizeTagCounts(data.reviewTagCounts));
         
+        const tagsWithVotes = Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0);
+        
       } catch (err: any) {
         console.error('Error fetching business data:', err);
         setBusiness(null);
@@ -178,12 +180,10 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
     };
 
     fetchAllData();
-  }, [businessId, user]);
+  }, [businessId, user, tagCounts]);
 
-  const tagsWithVotes = useMemo(
-    () => Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0),
-    [tagCounts]
-  );
+  const tagsWithVotes = useMemo(() => [], []);
+
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
     startTransition(async () => {
