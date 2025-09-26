@@ -29,7 +29,7 @@ export const couponSchema = z.object({
   tags: z.array(z.string()).optional(),
   restrictions: z.string().max(500, 'Las restricciones son demasiado largas.').optional().describe('Ej. No acumulable con otras promociones'),
 }).superRefine((data, ctx) => {
-    // Solo requerir discountValue si es porcentaje o monto fijo.
+    // 1. Validar discountValue para tipos numéricos
     if ((data.discountType === 'percentage' || data.discountType === 'fixed') && (!data.discountValue || data.discountValue.trim() === '')) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -38,23 +38,24 @@ export const couponSchema = z.object({
         });
     }
 
-    if (data.isOnline && (!data.redeemUrl || !z.string().url().safeParse(data.redeemUrl).success)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['redeemUrl'],
-          message: 'Se requiere una URL válida para cupones en línea.',
-        });
-    }
-
-    if (!data.isOnline && (!data.location || data.location.trim().length < 3)) {
-         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['location'],
-          message: 'La ubicación es requerida para cupones físicos.',
-        });
+    // 2. Validar condicionalmente redeemUrl o location
+    if (data.isOnline) {
+        if (!data.redeemUrl || !z.string().url().safeParse(data.redeemUrl).success) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['redeemUrl'],
+              message: 'Se requiere una URL válida para cupones en línea.',
+            });
+        }
+    } else { // Si no es online (es físico)
+        if (!data.location || data.location.trim().length < 3) {
+             ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['location'],
+              message: 'La ubicación es requerida para cupones físicos.',
+            });
+        }
     }
 });
 
 export type CouponFormData = z.infer<typeof couponSchema>;
-
-    
