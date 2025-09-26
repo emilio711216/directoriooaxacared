@@ -26,6 +26,12 @@ import Logo from './logo';
 import SmartSearch from './smart-search';
 import { useState } from 'react';
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -39,6 +45,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from './ui/scroll-area';
 
 export default function Header() {
   const { user, pendingBookingsCount } = useAuth();
@@ -61,10 +68,10 @@ export default function Header() {
   const oportunidadesOptions = ['Autos', 'Bienes Raices', 'Otros'].sort();
 
   const comunidadOptions = [
-      {label: 'Empleos', href: '/comunidad/empleos'},
-      {label: 'Cupones', href: '/comunidad/cupones'},
-      {label: 'Eventos', href: '/comunidad/eventos'},
-  ].sort((a,b) => a.label.localeCompare(b.label));
+    { label: 'Empleos', href: '/comunidad/empleos' },
+    { label: 'Cupones', href: '/comunidad/cupones' },
+    { label: 'Eventos', href: '/comunidad/eventos' },
+  ].sort((a, b) => a.label.localeCompare(b.label));
 
   const sabiasQueOptions = ['Programas Sociales', 'Escuelas', 'Otros'].sort();
 
@@ -74,6 +81,14 @@ export default function Header() {
     await signOut(auth);
     router.push('/');
   };
+
+  const MobileNavLink = ({ href, children }: { href: string; children: React.ReactNode; }) => (
+    <SheetClose asChild>
+      <Link href={href} className="block rounded-md px-3 py-2 text-base font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
+        {children}
+      </Link>
+    </SheetClose>
+  );
 
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -85,8 +100,8 @@ export default function Header() {
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left">
-              <SheetHeader>
+            <SheetContent side="left" className="p-0">
+              <SheetHeader className="p-4 border-b">
                 <SheetTitle>
                   <Logo />
                 </SheetTitle>
@@ -94,23 +109,46 @@ export default function Header() {
                   Navegación principal del sitio
                 </SheetDescription>
               </SheetHeader>
-
-              <nav className="mt-6 flex flex-col space-y-2">
-                {mainNavLinks.map((link) => (
-                  <SheetClose asChild key={link.label}>
-                    <Link
-                      href={link.href}
-                      className="rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
-                    >
-                      {link.label}
-                    </Link>
-                  </SheetClose>
-                ))}
-                 <div className="border-t pt-4 mt-4 space-y-2">
+                <ScrollArea className="h-[calc(100%-150px)]">
+                    <nav className="mt-6 flex flex-col space-y-1 px-4">
+                        {mainNavLinks.map((link) => (
+                            <MobileNavLink key={link.label} href={link.href}>
+                            {link.label}
+                            </MobileNavLink>
+                        ))}
+                         <Accordion type="multiple" className="w-full">
+                            <AccordionItem value="unete">
+                                <AccordionTrigger className="px-3 py-2 text-base font-medium text-foreground hover:no-underline">Únete</AccordionTrigger>
+                                <AccordionContent className="pl-6">
+                                {uneteOptions.map(option => <MobileNavLink key={option} href="#">{option}</MobileNavLink>)}
+                                </AccordionContent>
+                            </AccordionItem>
+                             <AccordionItem value="comunidad">
+                                <AccordionTrigger className="px-3 py-2 text-base font-medium text-foreground hover:no-underline">Comunidad</AccordionTrigger>
+                                <AccordionContent className="pl-6">
+                                {comunidadOptions.map(option => <MobileNavLink key={option.label} href={option.href}>{option.label}</MobileNavLink>)}
+                                </AccordionContent>
+                            </AccordionItem>
+                             <AccordionItem value="oportunidades">
+                                <AccordionTrigger className="px-3 py-2 text-base font-medium text-foreground hover:no-underline">Oportunidades</AccordionTrigger>
+                                <AccordionContent className="pl-6">
+                                {oportunidadesOptions.map(option => <MobileNavLink key={option} href="#">{option}</MobileNavLink>)}
+                                </AccordionContent>
+                            </AccordionItem>
+                             <AccordionItem value="sabias-que">
+                                <AccordionTrigger className="px-3 py-2 text-base font-medium text-foreground hover:no-underline">¿Sabías que?</AccordionTrigger>
+                                <AccordionContent className="pl-6">
+                                {sabiasQueOptions.map(option => <MobileNavLink key={option} href="#">{option}</MobileNavLink>)}
+                                </AccordionContent>
+                            </AccordionItem>
+                         </Accordion>
+                    </nav>
+                </ScrollArea>
+                <div className="absolute bottom-0 w-full border-t p-4 space-y-2 bg-background">
                   {user ? (
                     <>
                        <SheetClose asChild>
-                        <Link href="/dashboard" className="flex items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
+                        <Link href="/dashboard" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
                           <LayoutDashboard />
                           <span>Dashboard</span>
                         </Link>
@@ -125,13 +163,13 @@ export default function Header() {
                   ) : (
                     <>
                        <SheetClose asChild>
-                        <Link href="/acceso" className="flex items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
+                        <Link href="/acceso" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
                           <UserCircle />
                           <span>Iniciar Sesión</span>
                         </Link>
                       </SheetClose>
                       <SheetClose asChild>
-                         <Link href="/dashboard/registrar-negocio" className="flex items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
+                         <Link href="/dashboard/registrar-negocio" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
                            <Briefcase />
                            <span>Registrar Negocio</span>
                          </Link>
@@ -139,7 +177,6 @@ export default function Header() {
                     </>
                   )}
                 </div>
-              </nav>
             </SheetContent>
           </Sheet>
           <Logo />
