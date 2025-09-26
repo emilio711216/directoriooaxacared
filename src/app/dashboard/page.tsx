@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -11,11 +10,13 @@ import {
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
-import { BookMarked, BarChart2, Eye, PlusCircle, Sparkles } from 'lucide-react';
+import { BookMarked, BarChart2, Eye, PlusCircle, Sparkles, Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
-export default function DashboardPage() {
+function UserDashboard() {
   const { user } = useAuth();
-
+  
   return (
     <div className="space-y-8">
       <div>
@@ -119,4 +120,36 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+
+export default function DashboardPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && user) {
+      const roles = user.roles || [];
+      if (roles.includes('admin')) {
+        router.replace('/dashboard/admin');
+      } else if (roles.includes('agent')) {
+        router.replace('/dashboard/agent');
+      } else if (roles.includes('municipality')) {
+        router.replace('/dashboard/municipality');
+      }
+      // Si no es ninguno de esos, se queda aquí para mostrar el UserDashboard
+    }
+  }, [user, loading, router]);
+  
+  if (loading || !user || user.roles?.includes('admin') || user.roles?.includes('agent') || user.roles?.includes('municipality')) {
+      // Muestra un loader mientras se decide a dónde redirigir o mientras carga
+      return (
+          <div className="flex h-64 items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+      );
+  }
+
+  // Solo los usuarios sin un rol especial ven este dashboard
+  return <UserDashboard />;
 }
