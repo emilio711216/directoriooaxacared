@@ -111,6 +111,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
     const fetchAllData = async () => {
       setLoading(true);
       setError(null);
+      setLoadingTags(true);
 
       try {
         const businessRef = doc(db, 'businesses', businessId);
