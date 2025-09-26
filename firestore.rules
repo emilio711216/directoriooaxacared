@@ -2,66 +2,46 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // PERFIL DE USUARIO:
-    // - Cualquiera puede leer perfiles (para mostrar nombres/fotos).
-    // - El usuario solo puede crear/actualizar su propio perfil.
+
+    // Perfiles de Usuario
+    // - Cualquiera puede leer perfiles (para mostrar nombres, etc.)
+    // - Solo el propio usuario o un admin puede escribir en su perfil.
+    // - Cualquiera puede crear su propio perfil.
     match /users/{userId} {
-      allow read;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow read: if true;
+      allow write: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
+      allow create: if request.auth.uid == userId;
     }
 
-    // NEGOCIOS:
+    // Negocios
+    // - Lectura pública para negocios activos.
+    // - El dueño o un admin puede leer su negocio sin importar el estado.
+    // - Los admins pueden listar todos los negocios (para el panel de "pendientes").
+    // - Solo el dueño o un admin puede crear/actualizar.
     match /businesses/{businessId} {
-      // LECTURA:
-      // - Cualquiera puede leer negocios ACTIVOS.
-      // - El dueño puede leer SU negocio, sin importar el estado.
       allow read: if resource.data.status == 'active' 
-                  || (request.auth != null && request.auth.uid == resource.data.ownerId);
+                  || request.auth.uid == resource.data.ownerId 
+                  || request.auth.uid in resource.data.owners
+                  || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
+      
+      allow list: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
 
-      // ESCRITURA (Crear, Actualizar, Borrar):
-      // - Un usuario autenticado puede crear un negocio si se asigna como ownerId.
-      // - El dueño puede actualizar/borrar su propio negocio.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      allow create, update: if request.auth.uid == request.resource.data.ownerId 
+                          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
       
-      // SUBCOLECCIONES DE NEGOCIos
-      
-      // OPINIONES (VOTOS):
-      // Un usuario autenticado puede crear un voto (documento) en la subcolección.
-      // No se permite actualizar o borrar para mantener la integridad.
+      // Sub-colecciones
+      match /{allChildren=**} {
+        allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active'
+                    || request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId
+                    || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
+      }
+
+      // Opiniones (tags)
+      // - Cualquier usuario autenticado puede crear (votar), pero no el dueño.
+      // - Nadie puede sobre-escribir o borrar su voto desde el cliente.
       match /reviewTags/{voteId} {
-          allow read;
-          allow create: if request.auth != null;
-          allow update, delete: if false;
-      }
-      
-      // RESERVAS (BOOKINGS):
-      // - El dueño del negocio puede leer/escribir todas las reservas.
-      // - El cliente puede crear su propia reserva y leer/actualizarla.
-      match /bookings/{bookingId} {
-        allow read, update, delete: if request.auth != null && (
-            request.auth.uid == resource.data.businessOwnerId || request.auth.uid == resource.data.clientId
-        );
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.clientId;
-      }
-
-      // El dueño del negocio tiene acceso total a estas subcolecciones.
-      // Otros usuarios solo pueden leer si el negocio principal está activo.
-      match /coupons/{couponId} {
-        allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' 
-                     || (request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
-        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
-      }
-      match /events/{eventId} {
-         allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' 
-                     || (request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
-        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
-      }
-       match /jobs/{jobId} {
-         allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' 
-                     || (request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
-        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+        allow create: if request.auth.uid != null && request.auth.uid != resource.data.ownerId;
+        allow read, update, delete: if false;
       }
     }
   }
