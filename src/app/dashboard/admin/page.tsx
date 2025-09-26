@@ -41,19 +41,21 @@ export default function AdminPage() {
       </Card>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building className="h-5 w-5"/>
-              <span>Negocios Pendientes</span>
-            </CardTitle>
-            <CardDescription>Revisa y aprueba nuevos negocios.</CardDescription>
-          </CardHeader>
-           <CardContent>
-             <p className="text-3xl font-bold">5</p>
-             <p className="text-xs text-muted-foreground">negocios esperando revisión</p>
-          </CardContent>
-        </Card>
+        <Link href="/dashboard/admin/negocios-pendientes">
+          <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors h-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building className="h-5 w-5"/>
+                <span>Negocios Pendientes</span>
+              </CardTitle>
+              <CardDescription>Revisa y aprueba nuevos negocios.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-3xl font-bold">5</p>
+              <p className="text-xs text-muted-foreground">negocios esperando revisión</p>
+            </CardContent>
+          </Card>
+        </Link>
          <Card className="hover:border-primary/50 hover:bg-primary/5 transition-colors">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
