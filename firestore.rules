@@ -1,84 +1,52 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- Funciones de Utilidad ---
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Un usuario es dueño si su UID coincide con ownerId, createdBy o está en el array 'owners'.
-    function isBusinessOwner(businessId) {
-      let businessData = get(/databases/$(database)/documents/businesses/$(businessId)).data;
-      return isSignedIn() && (
-        businessData.ownerId == request.auth.uid ||
-        businessData.createdBy == request.auth.uid ||
-        (businessData.owners is list && request.auth.uid in businessData.owners)
-      );
-    }
-    
-    // --- Colección de Perfiles de Usuario ---
+    // Perfil de Usuario
     match /users/{userId} {
-      // Cualquiera puede leer un perfil de usuario (información pública).
+      // Cualquiera puede leer perfiles públicos.
       allow read: if true;
-      // Solo el propio usuario o un administrador puede crear o actualizar su perfil.
-      allow write: if isSignedIn() && (request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
+      
+      // Un usuario solo puede crear o modificar su propio perfil.
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // --- Colección Principal de Negocios ---
+    // Negocios
     match /businesses/{businessId} {
-      // LECTURA PÚBLICA: Cualquiera puede leer un negocio si está activo.
-      allow read: if resource.data.status == 'active';
-      // LECTURA DE DUEÑO: El dueño puede leer su propio negocio sin importar el estado.
-      allow get: if isBusinessOwner(businessId);
+      // LECTURA:
+      // - Cualquiera puede leer negocios activos.
+      // - El dueño puede leer su propio negocio sin importar el estado.
+      allow read: if resource.data.status == 'active' || (request.auth != null && request.auth.uid == resource.data.ownerId);
+
+      // CREACIÓN:
+      // - Cualquier usuario autenticado puede crear un borrador de negocio.
+      // - La lógica de la app DEBE asignar ownerId = request.auth.uid
+      allow create: if request.auth != null;
+
+      // ACTUALIZACIÓN:
+      // - El dueño puede actualizar su propio negocio.
+      allow update: if request.auth != null && request.auth.uid == resource.data.ownerId;
       
-      // ESCRITURA (Crear): Solo usuarios autenticados pueden crear negocios.
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      // ESCRITURA (Actualizar): Solo el dueño o un admin pueden actualizar.
-      allow update: if isBusinessOwner(businessId) || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
-      // ESCRITURA (Borrar): Solo el dueño o un admin pueden borrar.
-      allow delete: if isBusinessOwner(businessId) || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
-
-      // --- Subcolecciones de Negocios ---
-
-      // --- Opiniones de la Comunidad (Review Tags) ---
+      // BORRADO:
+      // - El dueño puede borrar su propio negocio.
+      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
+        
+      // SUBCOLECCIONES
+      match /{allPaths=**} {
+        // PERMISO GENERAL PARA DUEÑOS: El dueño del negocio tiene acceso total a todas las subcolecciones.
+        allow read, write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      }
+      
+      // SUBCOLECCIÓN DE OPINIONES (VOTOS)
       match /reviewTags/{voteId} {
-        // LECTURA: El dueño puede leer los votos, y un usuario puede leer su propio voto.
-        allow read: if isBusinessOwner(businessId) || (isSignedIn() && voteId == request.auth.uid);
-        // ESCRITURA (Crear): Un usuario autenticado puede crear su voto (y solo el suyo).
-        allow create: if isSignedIn() && voteId == request.auth.uid;
-        // No se permite actualizar ni borrar votos.
-        allow update, delete: if false;
-      }
-      
-      // --- Subcolecciones Públicas (Empleos, Cupones, Eventos) ---
-      match /{subcollection}/{docId} 
-        where subcollection in ['jobs', 'coupons', 'events'] {
+        // LECTURA: Cualquiera puede leer los votos.
+        allow read: if true;
         
-        // LECTURA PÚBLICA: Cualquiera puede leer si el documento y el negocio padre están activos.
-        allow read: if resource.data.status == 'active' && get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active';
-        
-        // ACCESO TOTAL PARA EL DUEÑO: El dueño puede leer, escribir y borrar en sus subcolecciones sin importar el estado.
-        allow list, get, write, delete: if isBusinessOwner(businessId);
-      }
-
-      // --- Subcolección de Reservas (Bookings) ---
-      match /bookings/{bookingId} {
-        // LECTURA: El dueño del negocio y el cliente que hizo la reserva pueden leerla.
-        allow read: if isBusinessOwner(businessId) || (isSignedIn() && resource.data.clientId == request.auth.uid);
-        // CREAR: Solo un usuario autenticado puede crear una reserva para sí mismo.
-        // Se valida que la data entrante sea mínima y segura.
-        allow create: if isSignedIn() 
-                      && request.resource.data.clientId == request.auth.uid
-                      && request.resource.data.businessOwnerId == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId
-                      && request.resource.data.status == 'pending'
-                      && request.resource.data.keys().hasAll(['clientId', 'businessId', 'businessOwnerId', 'bookingDate', 'type', 'notes', 'status', 'createdAt', 'clientName', 'clientEmail', 'clientPhone', 'durationInMinutes']);
-        
-        // ACTUALIZAR: El dueño puede actualizar el estado (confirmar, cancelar), el cliente no puede.
-        allow update: if isBusinessOwner(businessId);
-        // BORRAR: El dueño puede borrar reservas.
-        allow delete: if isBusinessOwner(businessId);
+        // ESCRITURA (VOTO): Un usuario autenticado puede crear un voto, pero no modificarlo ni borrarlo.
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+        allow update, delete: if false; // Nadie puede modificar/borrar votos
       }
     }
   }
