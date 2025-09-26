@@ -3,51 +3,78 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Perfil de Usuario
+  
+    // --- Users Collection ---
+    // Anyone can read a user's public profile.
+    // Only the user themselves or an admin can create or update their profile.
     match /users/{userId} {
-      // Cualquiera puede leer perfiles públicos.
-      allow read: if true;
-      
-      // Un usuario solo puede crear o modificar su propio perfil.
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read;
+      allow write: if request.auth != null && (request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
     }
 
-    // Negocios
+    // --- Businesses Collection ---
+    // Anyone can read active businesses.
+    // Business owners and admins can manage their own business documents.
     match /businesses/{businessId} {
-      // LECTURA:
-      // - Cualquiera puede leer negocios activos.
-      // - El dueño puede leer su propio negocio sin importar el estado.
-      allow read: if resource.data.status == 'active' || (request.auth != null && request.auth.uid == resource.data.ownerId);
+      // READ: Allow public read for active businesses.
+      allow read: if resource.data.status == 'active';
+      
+      // READ (Owner): Allow owner to read their own business regardless of status.
+      allow read: if request.auth != null && request.auth.uid == resource.data.ownerId;
 
-      // CREACIÓN:
-      // - Cualquier usuario autenticado puede crear un borrador de negocio.
-      // - La lógica de la app DEBE asignar ownerId = request.auth.uid
+      // CREATE: Any authenticated user can create a business document.
+      // The ownership is set and verified in the application logic.
       allow create: if request.auth != null;
 
-      // ACTUALIZACIÓN:
-      // - El dueño puede actualizar su propio negocio.
-      allow update: if request.auth != null && request.auth.uid == resource.data.ownerId;
+      // UPDATE: Only the owner or an admin can update.
+      allow update: if request.auth != null && (request.auth.uid == resource.data.ownerId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
+
+      // DELETE: Only the owner or an admin can delete.
+      allow delete: if request.auth != null && (request.auth.uid == resource.data.ownerId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
       
-      // BORRADO:
-      // - El dueño puede borrar su propio negocio.
-      allow delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
-        
-      // SUBCOLECCIONES
-      match /{allPaths=**} {
-        // PERMISO GENERAL PARA DUEÑOS: El dueño del negocio tiene acceso total a todas las subcolecciones.
-        allow read, write: if request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+      // --- Subcollections ---
+      match /{subcollection}/{docId} {
+        // DEFAULT: Deny by default for all subcollections unless specified.
+        allow read, write: if false;
       }
-      
-      // SUBCOLECCIÓN DE OPINIONES (VOTOS)
+
+      // Explicit rules for 'reviewTags' subcollection
       match /reviewTags/{voteId} {
-        // LECTURA: Cualquiera puede leer los votos.
-        allow read: if true;
+        // Anyone authenticated can create their own vote (docId == uid).
+        // They cannot update or delete it.
+        allow create: if request.auth != null && request.auth.uid == voteId;
         
-        // ESCRITURA (VOTO): Un usuario autenticado puede crear un voto, pero no modificarlo ni borrarlo.
-        allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
-        allow update, delete: if false; // Nadie puede modificar/borrar votos
+        // No one can update or delete votes from the client.
+        allow update, delete: if false;
+
+        // Public can read votes.
+        allow read;
       }
+      
+      // Explicit rules for 'bookings' subcollection
+      match /bookings/{bookingId} {
+        // Any authenticated user can create a booking.
+        allow create: if request.auth != null;
+        
+        // Only the owner of the business can read/update/delete bookings.
+        allow read, update, delete: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
+
+       // Rules for jobs, coupons, events
+      match /(jobs|coupons|events)/{itemId} {
+        allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active';
+        allow list: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active';
+
+        // Owners can manage their items.
+        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
+    }
+
+    // --- Collection Group Queries ---
+
+    // Allow business owners to query for their pending bookings across all businesses.
+    match /{path=**}/bookings/{bookingId} {
+      allow read: if request.auth != null && resource.data.businessOwnerId == request.auth.uid;
     }
   }
 }

@@ -96,12 +96,19 @@ function CouponForm() {
                 couponData.discountValue = Number(data.discountValue);
             }
              
-            // Limpiar campos no necesarios
+            // Limpiar campos no necesarios o indefinidos
             if (data.isOnline) {
                 delete couponData.location;
             } else {
                 delete couponData.redeemUrl;
             }
+
+            // Limpiar campos opcionales que están vacíos o undefined
+            Object.keys(couponData).forEach(key => {
+              if (couponData[key] === undefined || couponData[key] === '') {
+                delete couponData[key];
+              }
+            });
 
             await addDoc(collection(db, `businesses/${businessId}/coupons`), couponData);
             
@@ -109,7 +116,7 @@ function CouponForm() {
             router.push(`/dashboard/mis-negocios/${businessId}`);
         } catch (error: any) {
             console.error("Error creating coupon: ", error);
-            toast({ title: 'Error', description: 'No se pudo crear el cupón.', variant: 'destructive' });
+            toast({ title: 'Error', description: `No se pudo crear el cupón. ${error.message}`, variant: 'destructive' });
         } finally {
             setIsSubmitting(false);
         }
