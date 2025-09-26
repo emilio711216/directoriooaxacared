@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
@@ -12,7 +13,7 @@ import type { ReviewTag } from '@/schemas/review-tags.schema';
 import { addReviewTag } from '@/ai/flows/manage-review-tags';
 import { cn } from '@/lib/utils';
 import { db } from '@/lib/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, getDoc } from 'firebase/firestore';
 
 type Props = { businessId: string; ownerId?: string | null; initialCounts: Record<string, number> }
 
@@ -25,27 +26,51 @@ export default function ReviewTagger({ businessId, ownerId, initialCounts }: Pro
   const [userVote, setUserVote] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // 1) Suscríbete al doc del negocio para leer reviewTagCounts en tiempo real
+  // Suscripción al documento del negocio para los conteos de votos
   useEffect(() => {
     if (!businessId) return;
     const bizRef = doc(db, 'businesses', businessId);
-    const unsub = onSnapshot(bizRef, (snap) => {
-      const data = snap.data() || {};
-      setTagCounts((data.reviewTagCounts as Record<string, number>) || {});
-      if (loading) setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
-  }, [businessId, loading]);
+    const unsubCounts = onSnapshot(bizRef, (snap) => {
+        const data = snap.data() || {};
+        setTagCounts(data.reviewTagCounts || {});
+    });
+    return () => unsubCounts();
+  }, [businessId]);
 
-  // 2) Suscríbete al doc del voto del usuario (solo su doc)
+  // Obtener el voto inicial del usuario y luego escuchar cambios
   useEffect(() => {
-    if (!user || !businessId) { setUserVote(null); return; }
-    const voteRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
-    const unsub = onSnapshot(voteRef, (snap) => {
-      setUserVote(snap.exists() ? String(snap.data()?.tagId || '') : null);
-    }, (e) => console.error("Error fetching user vote", e));
-    return () => unsub();
+    let unsubVote: () => void = () => {};
+    async function fetchAndListenUserVote() {
+        if (!user || !businessId) {
+            setUserVote(null);
+            setLoading(false);
+            return;
+        }
+
+        setLoading(true);
+        const voteRef = doc(db, 'businesses', businessId, 'reviewTags', user.uid);
+        
+        try {
+            // Lectura inicial
+            const voteSnap = await getDoc(voteRef);
+            setUserVote(voteSnap.exists() ? String(voteSnap.data()?.tagId || '') : null);
+
+            // Suscripción a cambios
+            unsubVote = onSnapshot(voteRef, (snap) => {
+                setUserVote(snap.exists() ? String(snap.data()?.tagId || '') : null);
+            }, (e) => console.error("Error listening to user vote", e));
+
+        } catch (error) {
+             console.error("Error fetching initial user vote", error);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    fetchAndListenUserVote();
+    return () => unsubVote();
   }, [businessId, user]);
+
 
   const handleTagClick = (tag: ReviewTag) => {
     if (!user) {
@@ -72,21 +97,11 @@ export default function ReviewTagger({ businessId, ownerId, initialCounts }: Pro
       return;
     }
 
-    // Enviamos al servidor; los conteos se reflejarán en el doc del negocio
     startTransition(async () => {
-      // Optimistic UI Update
-      const oldVote = userVote;
-      setUserVote(tag.id);
-      setTagCounts((prev) => ({ ...prev, [tag.id]: (prev[tag.id] || 0) + 1 }));
-
       try {
         await addReviewTag({ businessId, tagId: tag.id, userId: user.uid });
         toast({ title: '¡Gracias por tu opinión!', description: `Has votado por "${tag.label}".` });
       } catch (e: any) {
-        // Revert optimistic UI
-        setUserVote(oldVote);
-        setTagCounts((prev) => ({ ...prev, [tag.id]: Math.max(0, (prev[tag.id] || 1) - 1) }));
-
         const msg =
           e?.message?.includes('Ya has votado') ? 'Ya has votado por este negocio.' :
           e?.message?.includes('propietario') ? 'El propietario no puede votar su negocio.' :

@@ -5,7 +5,7 @@ import { useEffect, useState }from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot, DocumentData } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp } from 'lucide-react';
@@ -82,53 +82,48 @@ export default function BusinessDashboardPage() {
       return;
     }
 
-    const fetchBusinessData = async () => {
-      try {
-        const businessDocRef = doc(db, 'businesses', businessId);
-        const businessSnap = await getDoc(businessDocRef);
+    const businessDocRef = doc(db, 'businesses', businessId);
 
-        if (businessSnap.exists() && businessSnap.data().ownerId === user.uid) {
-          const businessData = { id: businessSnap.id, ...businessSnap.data() } as Business;
-          setBusiness(businessData);
-          setTagCounts(businessData.reviewTagCounts || {});
+    // Suscripción en tiempo real a los datos del negocio
+    const unsubBusiness = onSnapshot(businessDocRef, async (businessSnap) => {
+      if (businessSnap.exists() && (businessSnap.data().ownerId === user.uid || businessSnap.data()?.owners?.includes(user.uid))) {
+        const businessData = { id: businessSnap.id, ...businessSnap.data() } as Business;
+        setBusiness(businessData);
+        setTagCounts(businessData.reviewTagCounts || {});
 
-          // Fetch related items
-          const couponsQuery = query(collection(db, `businesses/${businessId}/coupons`), orderBy('createdAt', 'desc'));
-          const eventsQuery = query(collection(db, `businesses/${businessId}/events`), orderBy('createdAt', 'desc'));
-          const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), orderBy('createdAt', 'desc'));
+        // Fetch subcollections only if business exists and user is owner
+        const collectionsToFetch = [
+            { name: 'coupons', setter: setCoupons, type: 'coupon' as const },
+            { name: 'events', setter: setEvents, type: 'event' as const },
+            { name: 'jobs', setter: setJobs, type: 'job' as const }
+        ];
 
-          const [couponsSnap, eventsSnap, jobsSnap] = await Promise.all([
-            getDocs(couponsQuery),
-            getDocs(eventsQuery),
-            getDocs(jobsQuery),
-          ]);
-
-          setCoupons(couponsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Coupon)));
-          setEvents(eventsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Event)));
-          setJobs(jobsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Job)));
-
-        } else {
-          router.push('/dashboard/mis-negocios');
+        for (const { name, setter } of collectionsToFetch) {
+            try {
+                const q = query(collection(db, `businesses/${businessId}/${name}`), orderBy('createdAt', 'desc'));
+                const snapshot = await getDocs(q);
+                setter(snapshot.docs.map(doc => ({ id: doc.id, ...(doc.data() as any) })));
+            } catch (e) {
+                console.error(`Error fetching ${name}:`, e);
+                // Handle subcollection fetch error, maybe show a toast
+            }
         }
-      } catch (error) {
-        console.error("Error fetching business data:", error);
-      } finally {
         setLoading(false);
+      } else {
+        // Business doesn't exist or user is not the owner
+        toast({ title: "Sin permisos", description: "No tienes permisos para ver este negocio.", variant: "destructive" });
+        router.push('/dashboard/mis-negocios');
       }
-    };
-    
-    fetchBusinessData();
-
-    // Suscripción en tiempo real a los votos del negocio
-    const unsub = onSnapshot(doc(db, 'businesses', businessId), (doc) => {
-        if (doc.exists()) {
-            setTagCounts(doc.data().reviewTagCounts || {});
-        }
+    }, (error) => {
+        console.error("Error listening to business data:", error);
+        toast({ title: "Error", description: "No se pudo cargar la información del negocio.", variant: "destructive" });
+        setLoading(false);
     });
 
-    return () => unsub(); // Cleanup subscription on unmount
+    return () => unsubBusiness(); // Cleanup subscription on unmount
 
   }, [user, authLoading, businessId, router]);
+
 
   if (loading || authLoading) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -147,8 +142,8 @@ export default function BusinessDashboardPage() {
         const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
         return tagInfo ? { ...tagInfo, count } : null;
     })
-    .filter(Boolean)
-    .sort((a, b) => b!.count - a!.count);
+    .filter((tag): tag is NonNullable<typeof tag> => tag !== null)
+    .sort((a, b) => b.count - a.count);
 
   const ActionButtonWrapper = ({ children, disabled, tooltipText }: { children: React.ReactNode, disabled: boolean, tooltipText: string }) => {
     if (disabled) {
@@ -183,7 +178,7 @@ export default function BusinessDashboardPage() {
       
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{business.name}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{business.businessName}</h1>
           <p className="text-muted-foreground">Panel de control de tu negocio.</p>
         </div>
         <Button variant="outline" asChild>
@@ -255,8 +250,8 @@ export default function BusinessDashboardPage() {
             {tagsWithVotes.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                     {tagsWithVotes.map(tag => (
-                        <Badge key={tag!.id} variant="secondary" className="px-3 py-1 text-sm">
-                           <span className="mr-2">{tag!.icon}</span> {tag!.label} <span className="ml-2 font-bold">{tag!.count}</span>
+                        <Badge key={tag.id} variant="secondary" className="px-3 py-1 text-sm">
+                           <span className="mr-2">{tag.icon}</span> {tag.label} <span className="ml-2 font-bold">{tag.count}</span>
                         </Badge>
                     ))}
                 </div>
@@ -313,4 +308,3 @@ export default function BusinessDashboardPage() {
     </div>
   );
 }
-

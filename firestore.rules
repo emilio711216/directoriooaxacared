@@ -1,80 +1,68 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // --- Users Collection ---
-    // Anyone can read a user's public profile.
-    // Only the user themselves or an admin can create or update their profile.
+    
+    // PERFIL DE USUARIO:
+    // - Cualquiera puede leer perfiles (para mostrar nombres/fotos).
+    // - El usuario solo puede crear/actualizar su propio perfil.
     match /users/{userId} {
       allow read;
-      allow write: if request.auth != null && (request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
+      allow create, update: if request.auth != null && request.auth.uid == userId;
     }
 
-    // --- Businesses Collection ---
-    // Anyone can read active businesses.
-    // Business owners and admins can manage their own business documents.
+    // NEGOCIOS:
     match /businesses/{businessId} {
-      // READ: Allow public read for active businesses.
-      allow read: if resource.data.status == 'active';
+      // LECTURA:
+      // - Cualquiera puede leer negocios ACTIVOS.
+      // - El dueño puede leer SU negocio, sin importar el estado.
+      allow read: if resource.data.status == 'active' 
+                  || (request.auth != null && request.auth.uid == resource.data.ownerId);
+
+      // ESCRITURA (Crear, Actualizar, Borrar):
+      // - Un usuario autenticado puede crear un negocio si se asigna como ownerId.
+      // - El dueño puede actualizar/borrar su propio negocio.
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.ownerId;
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.ownerId;
       
-      // READ (Owner): Allow owner to read their own business regardless of status.
-      allow read: if request.auth != null && request.auth.uid == resource.data.ownerId;
-
-      // CREATE: Any authenticated user can create a business document.
-      // The ownership is set and verified in the application logic.
-      allow create: if request.auth != null;
-
-      // UPDATE: Only the owner or an admin can update.
-      allow update: if request.auth != null && (request.auth.uid == resource.data.ownerId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
-
-      // DELETE: Only the owner or an admin can delete.
-      allow delete: if request.auth != null && (request.auth.uid == resource.data.ownerId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']));
+      // SUBCOLECCIONES DE NEGOCIos
       
-      // --- Subcollections ---
-      match /{subcollection}/{docId} {
-        // DEFAULT: Deny by default for all subcollections unless specified.
-        allow read, write: if false;
-      }
-
-      // Explicit rules for 'reviewTags' subcollection
+      // OPINIONES (VOTOS):
+      // Un usuario autenticado puede crear un voto (documento) en la subcolección.
+      // No se permite actualizar o borrar para mantener la integridad.
       match /reviewTags/{voteId} {
-        // Anyone authenticated can create their own vote (docId == uid).
-        // They cannot update or delete it.
-        allow create: if request.auth != null && request.auth.uid == voteId;
-        
-        // No one can update or delete votes from the client.
-        allow update, delete: if false;
-
-        // Public can read votes.
-        allow read;
+          allow read;
+          allow create: if request.auth != null;
+          allow update, delete: if false;
       }
       
-      // Explicit rules for 'bookings' subcollection
+      // RESERVAS (BOOKINGS):
+      // - El dueño del negocio puede leer/escribir todas las reservas.
+      // - El cliente puede crear su propia reserva y leer/actualizarla.
       match /bookings/{bookingId} {
-        // Any authenticated user can create a booking.
-        allow create: if request.auth != null;
-        
-        // Only the owner of the business can read/update/delete bookings.
-        allow read, update, delete: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+        allow read, update, delete: if request.auth != null && (
+            request.auth.uid == resource.data.businessOwnerId || request.auth.uid == resource.data.clientId
+        );
+        allow create: if request.auth != null && request.auth.uid == request.resource.data.clientId;
       }
 
-       // Rules for jobs, coupons, events
-      match /(jobs|coupons|events)/{itemId} {
-        allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active';
-        allow list: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active';
-
-        // Owners can manage their items.
+      // El dueño del negocio tiene acceso total a estas subcolecciones.
+      // Otros usuarios solo pueden leer si el negocio principal está activo.
+      match /coupons/{couponId} {
+        allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' 
+                     || (request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
         allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
       }
-    }
-
-    // --- Collection Group Queries ---
-
-    // Allow business owners to query for their pending bookings across all businesses.
-    match /{path=**}/bookings/{bookingId} {
-      allow read: if request.auth != null && resource.data.businessOwnerId == request.auth.uid;
+      match /events/{eventId} {
+         allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' 
+                     || (request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
+        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
+       match /jobs/{jobId} {
+         allow read: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' 
+                     || (request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
+        allow write: if request.auth != null && request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+      }
     }
   }
 }
