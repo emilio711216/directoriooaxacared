@@ -42,7 +42,7 @@ export default function PendingBusinessesPage() {
   const { toast } = useToast();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updatingState, setUpdatingState] = useState<{ id: string | null; action: 'approving' | 'rejecting' | null }>({ id: null, action: null });
 
   // Check if the user is an admin
   const isAdmin = roles.includes('admin');
@@ -80,7 +80,7 @@ export default function PendingBusinessesPage() {
   }, [user, isAdmin]);
 
   const handleUpdateStatus = async (businessId: string, newStatus: 'active' | 'rejected') => {
-    setUpdatingId(businessId);
+    setUpdatingState({ id: businessId, action: newStatus === 'active' ? 'approving' : 'rejecting' });
     try {
         await updateBusinessStatus({ businessId, status: newStatus });
         toast({ 
@@ -93,7 +93,7 @@ export default function PendingBusinessesPage() {
         console.error("Error updating business status:", error);
         toast({ title: "Error", description: "No se pudo actualizar el negocio.", variant: "destructive" });
     } finally {
-        setUpdatingId(null);
+        setUpdatingState({ id: null, action: null });
     }
   }
 
@@ -148,7 +148,7 @@ export default function PendingBusinessesPage() {
                 </TableHeader>
                 <TableBody>
                     {businesses.map(business => (
-                        <TableRow key={business.id} className={updatingId === business.id ? 'opacity-50' : ''}>
+                        <TableRow key={business.id} className={updatingState.id === business.id ? 'opacity-50' : ''}>
                             <TableCell className="font-medium">{business.businessName}</TableCell>
                             <TableCell>{PLANES[business.planId]?.nombre || 'No especificado'}</TableCell>
                             <TableCell>
@@ -167,9 +167,9 @@ export default function PendingBusinessesPage() {
                                     size="icon" 
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                     onClick={() => handleUpdateStatus(business.id, 'rejected')}
-                                    disabled={!!updatingId}
+                                    disabled={!!updatingState.id}
                                 >
-                                    {updatingId === business.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <XCircle className="h-5 w-5" />}
+                                    {updatingState.id === business.id && updatingState.action === 'rejecting' ? <Loader2 className="h-4 w-4 animate-spin"/> : <XCircle className="h-5 w-5" />}
                                     <span className="sr-only">Rechazar</span>
                                 </Button>
                                 <Button 
@@ -177,9 +177,9 @@ export default function PendingBusinessesPage() {
                                     size="icon" 
                                     className="text-green-600 hover:bg-green-500/10 hover:text-green-600"
                                     onClick={() => handleUpdateStatus(business.id, 'active')}
-                                    disabled={!!updatingId}
+                                    disabled={!!updatingState.id}
                                 >
-                                    {updatingId === business.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle className="h-5 w-5" />}
+                                    {updatingState.id === business.id && updatingState.action === 'approving' ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle className="h-5 w-5" />}
                                     <span className="sr-only">Aprobar</span>
                                 </Button>
                             </TableCell>
