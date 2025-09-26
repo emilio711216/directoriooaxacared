@@ -60,6 +60,7 @@ function CouponForm() {
             discountValue: '',
             isOnline: false,
             redeemUrl: '',
+            location: '',
             usageLimit: 0,
             conditions: '',
             restrictions: '',
@@ -96,8 +97,10 @@ function CouponForm() {
             }
              
             // Limpiar campos no necesarios
-            if (data.discountType === 'free-shipping') {
-                delete couponData.discountValue;
+            if (data.isOnline) {
+                delete couponData.location;
+            } else {
+                delete couponData.redeemUrl;
             }
 
             await addDoc(collection(db, `businesses/${businessId}/coupons`), couponData);
@@ -221,7 +224,7 @@ function CouponForm() {
                             <FormField control={form.control} name="usageLimit" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Límite de Usos (Opcional)</FormLabel>
-                                    <FormControl><Input type="number" placeholder="Ej. 100" {...field} /></FormControl>
+                                    <FormControl><Input type="number" placeholder="Ej. 100" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl>
                                     <FormDescription>Número total de veces que este cupón puede ser usado. Deja en 0 para ilimitado.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
@@ -331,11 +334,11 @@ function CreateCouponPage() {
                 const querySnapshot = await getDocs(couponsQuery);
                 const recentPostsCount = querySnapshot.size;
                 
-                if (recentPostsCount >= maxCupones) {
+                if (maxCupones !== -1 && recentPostsCount >= maxCupones) {
                      setPostsLeft(0);
                      setVerificationState('denied');
                 } else {
-                     setPostsLeft(maxCupones - recentPostsCount);
+                     setPostsLeft(maxCupones === -1 ? Infinity : maxCupones - recentPostsCount);
                      setVerificationState('allowed');
                 }
 
@@ -390,7 +393,7 @@ function CreateCouponPage() {
                            <Link href={`/planes?businessId=${businessId}`}>Mejorar Plan</Link>
                          </Button>
                           <Button onClick={handleBuyPost} variant="secondary">
-                            Comprar 1 Publicación Extra ($100 MXN)
+                            Comprar 1 Publicación Extra
                          </Button>
                     </div>
                 </CardContent>

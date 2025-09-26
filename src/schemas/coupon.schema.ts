@@ -22,7 +22,7 @@ export const couponSchema = z.object({
 
   // --- Ubicación / Alcance ---
   isOnline: z.boolean().default(false),
-  redeemUrl: z.string().url('Debe ser una URL válida.').optional().or(z.literal('')),
+  redeemUrl: z.string().optional(),
   location: z.string().optional(),
   
   // --- Extras ---
@@ -35,6 +35,22 @@ export const couponSchema = z.object({
             code: z.ZodIssueCode.custom,
             path: ['discountValue'],
             message: 'El valor del descuento es obligatorio para este tipo de promoción.',
+        });
+    }
+
+    if (data.isOnline && (!data.redeemUrl || !z.string().url().safeParse(data.redeemUrl).success)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['redeemUrl'],
+          message: 'Se requiere una URL válida para cupones en línea.',
+        });
+    }
+
+    if (!data.isOnline && (!data.location || data.location.trim().length < 3)) {
+         ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['location'],
+          message: 'La ubicación es requerida para cupones físicos.',
         });
     }
 });
