@@ -1,9 +1,6 @@
 
-import { CATEGORIAS_OAX, type Categoria } from './data/categorias-oax';
+import { CATEGORIAS_OAX } from './data/categorias-oax';
 import type { PlanId } from '@/config/plans';
-
-// Re-export Categoria type from the new file
-export type { Categoria };
 
 export type Region = {
   id: string;
@@ -349,7 +346,7 @@ export const municipalities: Municipality[] = [
   { id: "santiago_lalopa", name: "Santiago Lalopa", regionId: "sierra_norte" },
   { id: "santiago_laxopa", name: "Santiago Laxopa", regionId: "sierra_norte" },
   { id: "santiago_xiacui", name: "Santiago Xiacuí", regionId: "sierra_norte" },
-  { id: "santiago_zacatepec", name: "Santiago Zacatepec", "regionId": "sierra_norte" },
+  { id: "santiago_zacatepec", "regionId": "sierra_norte" },
   { id: "santo_domingo_roayaga", name: "Santo Domingo Roayaga", regionId: "sierra_norte" },
   { id: "santo_domingo_xagacia", name: "Santo Domingo Xagacía", regionId: "sierra_norte" },
   { id: "tanetze_de_zaragoza", name: "Tanetze de Zaragoza", regionId: "sierra_norte" },
@@ -573,5 +570,6 @@ export const businesses: Business[] = [];
 
 
     
+
 
 
