@@ -205,7 +205,12 @@ export function DashboardLayout({
                     <span>Ver Sitio Público</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>Perfil</DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/user/perfil">
+                    <UserCircle className="mr-2 h-4 w-4" />
+                    <span>Perfil</span>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
