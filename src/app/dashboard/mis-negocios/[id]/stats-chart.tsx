@@ -10,20 +10,19 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
-// Datos simulados para el gráfico
-const data = [
-  { name: 'Hace 6 días', visitas: Math.floor(Math.random() * 20) + 5 },
-  { name: 'Hace 5 días', visitas: Math.floor(Math.random() * 25) + 10 },
-  { name: 'Hace 4 días', visitas: Math.floor(Math.random() * 30) + 15 },
-  { name: 'Hace 3 días', visitas: Math.floor(Math.random() * 35) + 20 },
-  { name: 'Hace 2 días', visitas: Math.floor(Math.random() * 40) + 25 },
-  { name: 'Ayer', visitas: Math.floor(Math.random() * 50) + 30 },
-  { name: 'Hoy', visitas: Math.floor(Math.random() * 60) + 35 },
-];
+// Datos de ejemplo vacíos. Se llenarán con datos reales en el futuro.
+const data: { name: string; visitas: number }[] = [];
 
 export default function StatsChart() {
+  if (data.length === 0) {
+    return (
+      <div className="flex h-full items-center justify-center text-center text-sm text-muted-foreground bg-muted/50 rounded-lg">
+        <p>No hay suficientes datos de visitas para mostrar un gráfico.<br/>¡Vuelve pronto!</p>
+      </div>
+    );
+  }
+
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart

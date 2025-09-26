@@ -1,6 +1,8 @@
 
 import { CATEGORIAS_OAX } from './data/categorias-oax';
 import type { PlanId } from '@/config/plans';
+import type { Categoria } from './data/categorias-oax';
+
 
 export type Region = {
   id: string;
@@ -551,25 +553,3 @@ export type Business = {
 };
 
 export const businesses: Business[] = [];
-
-
-
-
-
-
-
-
-    
-
-
-
-    
-
-    
-
-
-
-    
-
-
-

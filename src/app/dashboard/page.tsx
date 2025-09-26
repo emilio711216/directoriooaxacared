@@ -13,11 +13,54 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { BookMarked, BarChart2, Eye, PlusCircle, Sparkles, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 function UserDashboard() {
   const { user } = useAuth();
-  
+  const [stats, setStats] = useState({
+    businessCount: 0,
+    totalViews: 0,
+    recentActivity: 0,
+  });
+  const [loadingStats, setLoadingStats] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setLoadingStats(false);
+      return;
+    }
+
+    const fetchStats = async () => {
+      setLoadingStats(true);
+      try {
+        const businessesQuery = query(collection(db, 'businesses'), where('ownerId', '==', user.uid));
+        const querySnapshot = await getDocs(businessesQuery);
+        
+        const businesses = querySnapshot.docs.map(doc => doc.data());
+        const businessCount = businesses.length;
+        const totalViews = businesses.reduce((sum, business) => sum + (business.viewCount || 0), 0);
+
+        // La actividad reciente es más compleja, por ahora la dejaremos en 0
+        const recentActivity = 0;
+
+        setStats({
+          businessCount,
+          totalViews,
+          recentActivity,
+        });
+
+      } catch (error) {
+        console.error("Error fetching user stats:", error);
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+
+    fetchStats();
+  }, [user]);
+
   return (
     <div className="space-y-8">
       <div>
@@ -38,7 +81,7 @@ function UserDashboard() {
             <BookMarked className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1</div>
+            {loadingStats ? <Loader2 className="h-6 w-6 animate-spin" /> : <div className="text-2xl font-bold">{stats.businessCount}</div>}
             <p className="text-xs text-muted-foreground">
               Negocios bajo tu administración
             </p>
@@ -52,9 +95,9 @@ function UserDashboard() {
             <Eye className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1,234</div>
+             {loadingStats ? <Loader2 className="h-6 w-6 animate-spin" /> : <div className="text-2xl font-bold">{stats.totalViews}</div>}
             <p className="text-xs text-muted-foreground">
-              +15% que el mes pasado
+              Suma de visitas en todos tus negocios.
             </p>
           </CardContent>
         </Card>
@@ -66,9 +109,9 @@ function UserDashboard() {
             <BarChart2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+5</div>
+            {loadingStats ? <Loader2 className="h-6 w-6 animate-spin" /> : <div className="text-2xl font-bold">{stats.recentActivity}</div>}
             <p className="text-xs text-muted-foreground">
-              Nuevas opiniones esta semana
+              Nuevas opiniones esta semana.
             </p>
           </CardContent>
         </Card>
