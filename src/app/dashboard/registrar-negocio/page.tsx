@@ -193,6 +193,14 @@ const BusinessFormContent = () => {
             businessDataForDb.coverImageUrl = defaultCoverImage;
         }
 
+        // IMPORTANT: Remove any fields that are undefined before sending to Firestore
+        Object.keys(businessDataForDb).forEach(key => {
+            if (businessDataForDb[key] === undefined) {
+                delete businessDataForDb[key];
+            }
+        });
+
+
         await addDoc(collection(db, 'businesses'), businessDataForDb);
         
         toast({
