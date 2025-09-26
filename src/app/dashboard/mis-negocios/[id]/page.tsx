@@ -162,6 +162,7 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         setCoupons(couponsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setEvents(eventsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
         setBookings(bookingsSnapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+        
         setTagCounts(normalizeTagCounts(data.reviewTagCounts));
         setLoadingTags(false);
 
@@ -176,6 +177,11 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
 
     fetchAllData();
   }, [businessId, user]);
+
+  const tagsWithVotes = useMemo(
+    () => Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0),
+    [tagCounts]
+  );
 
   const handleUpdateStatus = (collectionName: string, itemId: string, newStatus: string) => {
     startTransition(async () => {
@@ -222,11 +228,6 @@ function ManageBusinessPage({ user }: { user: UserProfile }) {
         }
     });
   };
-
-  const tagsWithVotes = useMemo(
-    () => Object.entries(tagCounts ?? {}).filter(([, c]) => (c ?? 0) > 0),
-    [tagCounts]
-  );
 
   if (loading) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
