@@ -98,7 +98,8 @@ export default function PendingBusinessesPage() {
             title: "Negocio Actualizado", 
             description: `El negocio ha sido actualizado.`,
         });
-        setBusinesses(prev => prev.filter(b => b.id !== businessId));
+        // Recargar la lista para reflejar el cambio
+        await fetchBusinesses();
     } catch (error) {
         console.error("Error updating business status:", error);
         toast({ title: "Error", description: "No se pudo actualizar el negocio.", variant: "destructive" });
