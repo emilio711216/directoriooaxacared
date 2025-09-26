@@ -37,7 +37,8 @@ interface Business extends DocumentData {
 }
 
 export default function PendingBusinessesPage() {
-  const { user, roles } = useAuth();
+  const { user } = useAuth();
+  const roles = user?.roles || [];
   const { toast } = useToast();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
@@ -192,5 +193,3 @@ export default function PendingBusinessesPage() {
     </div>
   );
 }
-
-    
