@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 
 export default function Logo() {
@@ -27,7 +28,7 @@ export default function Logo() {
           OAXACA
         </text>
         <text
-          x="115"
+          x="105"
           y="22"
           fontFamily="Alegreya, serif"
           fontSize="24"
