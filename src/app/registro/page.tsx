@@ -1,0 +1,265 @@
+
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { useForm, FormProvider } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+  CardDescription,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
+import { REQUIRES_PROFESSIONAL_INFO } from '@/lib/data/categorias-oax';
+import Stepper from '@/components/registro/stepper';
+import Step1 from '@/components/registro/step-1';
+import Step2 from '@/components/registro/step-2';
+import Step3 from '@/components/registro/step-3';
+import StepProfessionalInfo from '@/components/registro/step-professional-info';
+import Step4 from '@/components/registro/step-4';
+import Step5 from '@/components/registro/step-5';
+import Step6 from '@/components/registro/step-6';
+import Step7 from '@/components/registro/step-7';
+import Step8 from '@/components/registro/step-8';
+import Step9 from '@/components/registro/step-9';
+import Step10 from '@/components/registro/step-10';
+import type { PlanId } from '@/config/plans';
+import { PLANES } from '@/config/plans';
+import { useAuth } from '@/contexts/auth-context';
+import { Loader2 } from 'lucide-react';
+
+const staticSteps = [
+  { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
+  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description', 'phone', 'website', 'instagram', 'facebook', 'x', 'tiktok', 'whatsapp', 'telegram'] },
+  { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
+  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
+  { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
+  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['logoUrl', 'coverImageUrl', 'galleryImageUrls'] },
+  { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
+  { id: 'Paso 8', 'name': 'Revisión', component: Step8, fields: [] },
+  { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
+  { id: 'Paso 10', name: 'Confirmación', component: Step10, fields: [] },
+];
+
+const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
+const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
+const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
+
+const defaultValues: Omit<BusinessFormData, 'ownerId'> = {
+  planId: 'gratis',
+  businessName: '',
+  description: '',
+  phone: '',
+  website: '',
+  instagram: '',
+  facebook: '',
+  x: '',
+  tiktok: '',
+  whatsapp: '',
+  telegram: '',
+  categoryId: '',
+  subcategories: [],
+  tags: [],
+  region: '',
+  municipality: '',
+  address: '',
+  latitude: 17.0608,
+  longitude: -96.7250,
+  logoUrl: '',
+  coverImageUrl: defaultCoverImage,
+  galleryImageUrls: [],
+  hours: [
+    { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Jueves', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Viernes', isOpen: true, open: '09:00', close: '18:00' },
+    { day: 'Sábado', isOpen: false, open: '', close: '' },
+    { day: 'Domingo', isOpen: false, open: '', close: '' },
+  ],
+  services: [],
+  paymentMethods: [],
+  professionalInfo: {
+    cedula: '',
+    isPasante: false,
+    institution: '',
+    pasantiaYear: undefined,
+    isOrganization: false,
+  },
+  truequeType: undefined,
+  truequeDescription: '',
+  termsAccepted: false,
+};
+
+const BusinessFormContent = () => {
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  
+  const methods = useForm<BusinessFormData>({
+    resolver: zodResolver(businessRegistrationSchema),
+    mode: 'onTouched',
+    defaultValues: defaultValues,
+  });
+
+  const { trigger, handleSubmit, control } = methods;
+
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const planFromUrl = searchParams.get('plan') as PlanId;
+    if (planFromUrl && Object.keys(PLANES).includes(planFromUrl)) {
+        methods.setValue('planId', planFromUrl);
+    }
+  }, [searchParams, methods]);
+
+  const categoryId = methods.watch('categoryId');
+  const showProfessionalStep = REQUIRES_PROFESSIONAL_INFO.includes(categoryId);
+
+  const steps = React.useMemo(() => {
+    const allSteps = [...staticSteps];
+    if (showProfessionalStep) {
+      allSteps.splice(3, 0, professionalStep);
+    }
+    return allSteps;
+  }, [showProfessionalStep]);
+  
+  const nextStep = async () => {
+    const fieldsToValidate = steps[currentStepIndex].fields as (keyof BusinessFormData)[];
+    
+    if (fieldsToValidate.length > 0) {
+        const output = await trigger(fieldsToValidate, { shouldFocus: true });
+        if (!output) return;
+    }
+
+    if (currentStepIndex < steps.length - 1) {
+      setCurrentStepIndex(step => step + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStepIndex > 0) {
+      setCurrentStepIndex(step => step - 1);
+    }
+  };
+  
+  const onSubmit = async (data: BusinessFormData) => {
+    setIsSubmitting(true);
+    try {
+      // TODO: Call registerBusiness flow
+      // const result = await registerBusinessFlow(data);
+      console.log("Data to be sent to flow:", data);
+
+      toast({
+        title: '¡Negocio Registrado!',
+        description: 'Tus datos han sido guardados y están pendientes de revisión.',
+      });
+      nextStep();
+
+    } catch (error) {
+      console.error('Error saving business:', error);
+      toast({
+        title: 'Error al Guardar',
+        description: 'Hubo un problema al guardar tu negocio. Por favor, inténtalo de nuevo.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  
+  const handleGoToStep = (stepIndex: number) => {
+    if (stepIndex >= 0 && stepIndex < currentStepIndex) {
+      setCurrentStepIndex(stepIndex);
+    }
+  };
+  
+  const CurrentStepComponent = steps[currentStepIndex].component;
+  const isFinalizingStep = currentStepIndex === steps.length - 2;
+  const isConfirmationStep = currentStepIndex === steps.length - 1;
+
+  const stepperDisplaySteps = staticSteps.slice(0, staticSteps.length - 1);
+  const currentVisualStep = staticSteps.findIndex(s => s.id === steps[currentStepIndex].id);
+
+  return (
+     <FormProvider {...methods}>
+      <Card className="w-full max-w-4xl mx-auto">
+        <CardHeader>
+          <CardTitle>Registra tu Negocio</CardTitle>
+          {!isConfirmationStep ? (
+            <div className="mt-4">
+               <Stepper steps={stepperDisplaySteps} currentStep={currentVisualStep >= 0 ? currentVisualStep : currentStepIndex} goToStep={handleGoToStep} />
+            </div>
+          ) : (
+            <CardDescription>¡Registro completado!</CardDescription>
+          )}
+        </CardHeader>
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <CardContent className="min-h-[400px]">
+            <CurrentStepComponent goToStep={handleGoToStep} />
+          </CardContent>
+          
+          {!isConfirmationStep && (
+            <CardFooter className="flex justify-between">
+              <Button type="button" variant="outline" onClick={prevStep} disabled={currentStepIndex === 0}>
+                Anterior
+              </Button>
+              {isFinalizingStep ? (
+                 <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Finalizar y Confirmar
+                 </Button>
+              ) : (
+                 <Button type="button" onClick={nextStep}>
+                    Siguiente
+                 </Button>
+              )}
+            </CardFooter>
+          )}
+        </form>
+      </Card>
+    </FormProvider>
+  );
+}
+
+
+function AuthWrapper() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      const plan = searchParams.get('plan');
+      const redirectPath = plan ? `/registro?plan=${plan}` : '/registro';
+      router.push(`/acceso?redirect=${encodeURIComponent(redirectPath)}`);
+    }
+  }, [user, loading, router, searchParams]);
+
+  if (loading || !user) {
+    return (
+      <div className="flex h-96 items-center justify-center">
+        <p>Para registrar un negocio, por favor <a href="/acceso" className="underline">inicia sesión</a> o <a href="/acceso" className="underline">créate una cuenta</a>.</p>
+      </div>
+    );
+  }
+
+  return <BusinessFormContent />;
+}
+
+export default function RegisterBusinessPage() {
+  return (
+    <React.Suspense fallback={
+        <div className="flex h-96 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    }>
+      <AuthWrapper />
+    </React.Suspense>
+  )
+}

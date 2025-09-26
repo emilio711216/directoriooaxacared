@@ -25,7 +25,7 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
-import { Loader2, AlertTriangle, Calendar as CalendarIcon, Link as LinkIcon, Users, DollarSign, Ticket, Tv, Info, Contact } from 'lucide-react';
+import { Loader2, AlertTriangle, Calendar as CalendarIcon, Link as LinkIcon, Users, DollarSign, Ticket, Tv, Info, Contact, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -80,7 +80,6 @@ function EventForm() {
                 status: 'active',
             };
             
-            // Clean undefined fields before sending to Firestore
             Object.keys(eventData).forEach(key => {
               if (eventData[key] === undefined) {
                 delete eventData[key];
@@ -108,7 +107,6 @@ function EventForm() {
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                         
-                        {/* --- Sección de Información General --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                             <h3 className="text-lg font-semibold flex items-center gap-2"><Info /> Información General</h3>
                             <FormField control={form.control} name="title" render={({ field }) => (
@@ -157,7 +155,6 @@ function EventForm() {
                             )}/>
                         </div>
 
-                         {/* --- Sección de Fecha y Hora --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                             <h3 className="text-lg font-semibold flex items-center gap-2"><CalendarIcon /> Fecha y Hora</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -215,7 +212,6 @@ function EventForm() {
                             </div>
                         </div>
 
-                         {/* --- Sección de Ubicación (Presencial / Virtual) --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                             <FormField control={form.control} name="isOnline" render={({ field }) => (
                                 <FormItem className="flex flex-row items-center space-x-3 space-y-0">
@@ -288,7 +284,6 @@ function EventForm() {
                             )}
                         </div>
 
-                         {/* --- Sección de Contacto --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                             <h3 className="text-lg font-semibold flex items-center gap-2"><Contact/> Información de Contacto (Opcional)</h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -321,6 +316,7 @@ function EventForm() {
     );
 }
 
+
 function CreateEventPage() {
     const { user, loading: authLoading } = useAuth();
     const params = useParams();
@@ -328,29 +324,46 @@ function CreateEventPage() {
     const router = useRouter();
     const { toast } = useToast();
 
-    const [verificationState, setVerificationState] = useState<'loading' | 'allowed' | 'denied'>('loading');
+    const [verificationState, setVerificationState] = useState<'loading' | 'allowed' | 'denied_limit' | 'denied_status' | 'denied_auth'>('loading');
     const [planName, setPlanName] = useState('');
 
     useEffect(() => {
-        if (authLoading || !user || !businessId) return;
+        if (authLoading) return;
+        if (!user || !businessId) {
+             if (!authLoading) router.push(`/acceso?redirect=/dashboard/mis-negocios/${businessId}/eventos/crear`);
+            return;
+        }
 
-        async function verifyPlan() {
+        async function verifyAccessAndPlan() {
             try {
                 const businessRef = doc(db, 'businesses', businessId);
                 const businessSnap = await getDoc(businessRef);
                 if (!businessSnap.exists() || businessSnap.data().ownerId !== user.uid) {
                     toast({title: "No autorizado", description: "No tienes permiso para acceder a este negocio.", variant: "destructive"});
+                    setVerificationState('denied_auth');
                     router.push('/dashboard');
                     return;
                 }
 
-                const planId = businessSnap.data().planId as PlanId || 'gratis';
+                const businessData = businessSnap.data();
+                
+                if (businessData.status !== 'active') {
+                    setVerificationState('denied_status');
+                    return;
+                }
+
+                const planId = businessData.planId as PlanId || 'gratis';
                 const plan = PLANES[planId];
                 setPlanName(plan.nombre);
                 const maxEventos = plan.features.maxEventos;
 
                 if (maxEventos === 0) {
-                    setVerificationState('denied');
+                    setVerificationState('denied_limit');
+                    return;
+                }
+                
+                if (maxEventos === -1) {
+                    setVerificationState('allowed');
                     return;
                 }
 
@@ -365,7 +378,7 @@ function CreateEventPage() {
                 const recentPostsCount = querySnapshot.size;
                 
                 if (recentPostsCount >= maxEventos) {
-                     setVerificationState('denied');
+                     setVerificationState('denied_limit');
                 } else {
                      setVerificationState('allowed');
                 }
@@ -373,56 +386,64 @@ function CreateEventPage() {
             } catch (error) {
                 console.error("Error verifying plan for event posting:", error);
                 toast({title: "Error de verificación", description: "No se pudo verificar tu plan.", variant: "destructive"});
-                setVerificationState('denied');
+                setVerificationState('denied_auth');
             }
         }
         
-        verifyPlan();
+        verifyAccessAndPlan();
 
     }, [user, authLoading, businessId, router, toast]);
-
-    const handleBuyPost = () => {
-        toast({
-            title: 'Función Próximamente',
-            description: 'La pasarela de pago para comprar publicaciones extra aún no está habilitada. Por favor, contacta a soporte.',
-        });
-    }
 
     if (verificationState === 'loading') {
         return (
             <div className="flex flex-col items-center justify-center h-64 gap-4">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-muted-foreground">Verificando tu plan...</p>
+                <p className="text-muted-foreground">Verificando acceso y plan...</p>
             </div>
         )
     }
 
-    if (verificationState === 'denied') {
+    if (verificationState !== 'allowed') {
+        let title = "Acceso Denegado";
+        let description = "No tienes permitido realizar esta acción.";
+        let icon = <AlertTriangle className="text-destructive" />;
+
+        switch (verificationState) {
+            case 'denied_status':
+                title = "Negocio no Activo";
+                description = "Tu negocio debe ser revisado y aprobado por un administrador antes de poder crear eventos. Por favor, espera a que tu negocio sea activado.";
+                icon = <ShieldAlert className="text-amber-500" />;
+                break;
+            case 'denied_limit':
+                title = "Límite de Eventos Alcanzado";
+                description = `Has alcanzado el límite de publicaciones de tu plan ${planName ? `(${planName})` : ''} para el ciclo actual. Considera mejorar tu plan para crear más.`;
+                break;
+        }
+
         return (
              <Card className="max-w-2xl mx-auto">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <AlertTriangle className="text-destructive" />
-                        <span>Límite de Eventos Alcanzado</span>
+                        {icon}
+                        <span>{title}</span>
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <Alert variant="destructive">
-                        <AlertTitle>No puedes publicar más eventos.</AlertTitle>
+                    <Alert variant={verificationState === 'denied_limit' ? 'destructive' : 'default'}>
+                         <AlertTitle>No puedes crear un evento en este momento</AlertTitle>
                         <AlertDescription>
-                            Has alcanzado el límite de publicaciones de tu plan <span className="font-bold">{planName}</span> para el ciclo actual.
+                           {description}
                         </AlertDescription>
                     </Alert>
                     <div className="mt-6 flex flex-col sm:flex-row justify-center gap-4">
                          <Button variant="outline" asChild>
                            <Link href={`/dashboard/mis-negocios/${businessId}`}>Volver al Panel</Link>
                          </Button>
-                         <Button asChild>
-                           <Link href={`/planes?businessId=${businessId}`}>Mejorar Plan</Link>
-                         </Button>
-                         <Button onClick={handleBuyPost} variant="secondary">
-                            Comprar 1 Publicación Extra ($100 MXN)
-                         </Button>
+                         {verificationState === 'denied_limit' && (
+                             <Button asChild>
+                               <Link href={`/planes?businessId=${businessId}`}>Mejorar Plan</Link>
+                             </Button>
+                         )}
                     </div>
                 </CardContent>
             </Card>
@@ -433,5 +454,3 @@ function CreateEventPage() {
 }
 
 export default CreateEventPage;
-
-    

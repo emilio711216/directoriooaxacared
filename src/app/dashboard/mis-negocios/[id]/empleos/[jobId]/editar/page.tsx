@@ -1,18 +1,16 @@
 
 'use client';
 
-// Este es un componente wrapper para cargar la página de edición de forma segura.
 import { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import JobFormPageContent from '@/app/dashboard/mis-negocios/[id]/empleos/crear/page';
+import JobForm from '@/app/dashboard/mis-negocios/[id]/empleos/job-form';
 
 function EditJobPage() {
-    const searchParams = useSearchParams();
-    const jobId = searchParams.get('jobId');
+    const params = useParams();
+    const jobId = params.jobId as string;
 
-    // Reutilizamos el componente de creación, pasándole el jobId para que actúe en modo edición.
-    return <JobFormPageContent jobId={jobId} />;
+    return <JobForm jobId={jobId} />;
 }
 
 export default function EditJobPageWrapper() {

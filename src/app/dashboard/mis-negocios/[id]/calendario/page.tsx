@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Loader2, AlertTriangle, CalendarDays, PlusCircle, Trash2, Info } from 'lucide-react';
+import { Loader2, AlertTriangle, CalendarDays, PlusCircle, Trash2, Info, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useRouter, useParams } from 'next/navigation';
 import { db } from '@/lib/firebase';
@@ -41,6 +41,7 @@ import { PLANES, PlanId } from '@/config/plans';
 import Link from 'next/link';
 import { Textarea } from '@/components/ui/textarea';
 import { calendarSettingsSchema } from '@/schemas/businessRegistration.schema';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
 
@@ -462,8 +463,7 @@ function CalendarPage() {
   const { toast } = useToast();
 
   const [initialData, setInitialData] = useState<CalendarSettingsFormData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isAllowed, setIsAllowed] = useState(false);
+  const [pageState, setPageState] = useState<'loading' | 'allowed' | 'denied_plan' | 'denied_status'>('loading');
 
   useEffect(() => {
     if (authLoading || !user || !businessId) return;
@@ -473,24 +473,24 @@ function CalendarPage() {
         const businessRef = doc(db, 'businesses', businessId);
         const businessSnap = await getDoc(businessRef);
         if (!businessSnap.exists() || businessSnap.data().ownerId !== user.uid) {
-          toast({
-            title: 'No autorizado',
-            description: 'No tienes permiso para acceder a este negocio.',
-            variant: 'destructive',
-          });
+          toast({ title: 'No autorizado', variant: 'destructive' });
           router.push('/dashboard');
           return;
         }
 
         const businessData = businessSnap.data();
+
+        if (businessData.status !== 'active') {
+            setPageState('denied_status');
+            return;
+        }
+
         const planId = (businessData.planId as PlanId) || 'gratis';
         const plan = PLANES[planId];
 
         if (!plan.features.calendario) {
-          setIsAllowed(false);
+          setPageState('denied_plan');
         } else {
-          setIsAllowed(true);
-          // Ensure all expected fields have default values
           const settings = businessData.calendarSettings || {};
           setInitialData({
             type: settings.type || 'disabled',
@@ -502,24 +502,19 @@ function CalendarPage() {
             reservationTypes: settings.reservationTypes || [],
             reservationPolicy: settings.reservationPolicy || '',
           });
+          setPageState('allowed');
         }
       } catch (error) {
         console.error('Error verifying plan:', error);
-        toast({
-          title: 'Error de verificación',
-          description: 'No se pudo verificar tu plan.',
-          variant: 'destructive',
-        });
+        toast({ title: 'Error de verificación', variant: 'destructive' });
         router.push(`/dashboard/mis-negocios/${businessId}`);
-      } finally {
-        setLoading(false);
-      }
+      } 
     }
 
     verifyPlanAndGetData();
   }, [user, authLoading, businessId, router, toast]);
 
-  if (loading || authLoading) {
+  if (pageState === 'loading' || authLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -527,26 +522,47 @@ function CalendarPage() {
     );
   }
 
-  if (!isAllowed) {
+  if (pageState !== 'allowed') {
+      let title = "Acceso Denegado";
+      let description = "No tienes permitido realizar esta acción.";
+      let icon = <AlertTriangle className="text-destructive" />;
+
+       switch (pageState) {
+            case 'denied_status':
+                title = "Negocio no Activo";
+                description = "Tu negocio debe ser revisado y aprobado por un administrador antes de poder configurar el calendario. Por favor, espera a que tu negocio sea activado.";
+                icon = <ShieldAlert className="text-amber-500" />;
+                break;
+            case 'denied_plan':
+                title = "Función no Disponible en tu Plan";
+                description = `La función de calendario no está incluida en tu plan actual. Considera mejorar tu plan para activarla.`;
+                break;
+        }
+
     return (
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="text-destructive" />
-            <span>Función no disponible</span>
+            {icon}
+            <span>{title}</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
-           <p>La función de calendario de citas no está incluida en tu plan actual. Para activarla, considera mejorar tu plan.</p>
+          <Alert variant={pageState === 'denied_plan' ? 'destructive' : 'default'}>
+                <AlertTitle>No puedes configurar el calendario en este momento</AlertTitle>
+                <AlertDescription>{description}</AlertDescription>
+            </Alert>
           <div className="mt-6 flex justify-center gap-4">
             <Button variant="outline" asChild>
               <Link href={`/dashboard/mis-negocios/${businessId}`}>
                 Volver al Panel
               </Link>
             </Button>
-            <Button asChild>
-              <Link href={`/planes?businessId=${businessId}`}>Ver Planes</Link>
-            </Button>
+            {pageState === 'denied_plan' && (
+                <Button asChild>
+                <Link href={`/planes?businessId=${businessId}`}>Ver Planes</Link>
+                </Button>
+            )}
           </div>
         </CardContent>
       </Card>

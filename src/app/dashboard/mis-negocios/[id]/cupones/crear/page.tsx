@@ -24,7 +24,7 @@ import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { PLANES, PlanId } from '@/config/plans';
-import { Loader2, AlertTriangle, Calendar as CalendarIcon, Tag, Percent, Ticket, Ship } from 'lucide-react';
+import { Loader2, AlertTriangle, Calendar as CalendarIcon, Tag, Percent, Ticket, Ship, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import {
@@ -91,19 +91,16 @@ function CouponForm() {
                 couponData.expiresAt = Timestamp.fromDate(data.expiresAt);
             }
 
-            // Convertir a número si es porcentaje o fijo
             if ((data.discountType === 'percentage' || data.discountType === 'fixed') && data.discountValue) {
                 couponData.discountValue = Number(data.discountValue);
             }
              
-            // Limpiar campos no necesarios o indefinidos
             if (data.isOnline) {
                 delete couponData.location;
             } else {
                 delete couponData.redeemUrl;
             }
 
-            // Limpiar campos opcionales que están vacíos o undefined
             Object.keys(couponData).forEach(key => {
               if (couponData[key] === undefined || couponData[key] === '') {
                 delete couponData[key];
@@ -132,7 +129,6 @@ function CouponForm() {
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
 
-                        {/* --- Sección Esenciales --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                            <h3 className="text-lg font-semibold">Información Esencial</h3>
                             <FormField control={form.control} name="title" render={({ field }) => (
@@ -188,7 +184,6 @@ function CouponForm() {
                             </div>
                         </div>
 
-                         {/* --- Sección Descuento --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                            <h3 className="text-lg font-semibold">Detalles del Descuento</h3>
                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -238,7 +233,6 @@ function CouponForm() {
                             )}/>
                         </div>
 
-                        {/* --- Sección Alcance y Restricciones --- */}
                         <div className="space-y-6 p-6 border rounded-lg">
                            <h3 className="text-lg font-semibold">Alcance y Restricciones</h3>
                             <FormField control={form.control} name="isOnline" render={({ field }) => (
@@ -296,6 +290,7 @@ function CouponForm() {
     );
 }
 
+// Main component with verification logic
 function CreateCouponPage() {
     const { user, loading: authLoading } = useAuth();
     const params = useParams();
@@ -303,31 +298,50 @@ function CreateCouponPage() {
     const router = useRouter();
     const { toast } = useToast();
 
-    const [verificationState, setVerificationState] = useState<'loading' | 'allowed' | 'denied'>('loading');
+    const [verificationState, setVerificationState] = useState<'loading' | 'allowed' | 'denied_limit' | 'denied_status' | 'denied_auth'>('loading');
     const [planName, setPlanName] = useState('');
-    const [postsLeft, setPostsLeft] = useState(0);
 
     useEffect(() => {
-        if (authLoading || !user || !businessId) return;
+        if (authLoading) return; // Wait until auth is resolved
+        if (!user || !businessId) {
+            if (!authLoading) { // only push if auth is done and still no user
+                 router.push(`/acceso?redirect=/dashboard/mis-negocios/${businessId}/cupones/crear`);
+            }
+            return;
+        }
 
-        async function verifyPlan() {
+        async function verifyAccessAndPlan() {
             try {
                 const businessRef = doc(db, 'businesses', businessId);
                 const businessSnap = await getDoc(businessRef);
                 if (!businessSnap.exists() || businessSnap.data().ownerId !== user.uid) {
                     toast({title: "No autorizado", description: "No tienes permiso para acceder a este negocio.", variant: "destructive"});
+                    setVerificationState('denied_auth');
                     router.push('/dashboard');
                     return;
                 }
+                
+                const businessData = businessSnap.data();
 
-                const planId = businessSnap.data().planId as PlanId || 'gratis';
+                // **NUEVA VERIFICACIÓN: Comprobar el estado del negocio**
+                if (businessData.status !== 'active') {
+                    setVerificationState('denied_status');
+                    return;
+                }
+
+                // Verificación de plan existente
+                const planId = businessData.planId as PlanId || 'gratis';
                 const plan = PLANES[planId];
                 setPlanName(plan.nombre);
                 const maxCupones = plan.features.maxCupones;
 
                 if (maxCupones === 0) {
-                    setPostsLeft(0);
-                    setVerificationState('denied');
+                    setVerificationState('denied_limit');
+                    return;
+                }
+
+                if (maxCupones === -1) { // -1 es ilimitado
+                    setVerificationState('allowed');
                     return;
                 }
 
@@ -341,67 +355,73 @@ function CreateCouponPage() {
                 const querySnapshot = await getDocs(couponsQuery);
                 const recentPostsCount = querySnapshot.size;
                 
-                if (maxCupones !== -1 && recentPostsCount >= maxCupones) {
-                     setPostsLeft(0);
-                     setVerificationState('denied');
+                if (recentPostsCount >= maxCupones) {
+                     setVerificationState('denied_limit');
                 } else {
-                     setPostsLeft(maxCupones === -1 ? Infinity : maxCupones - recentPostsCount);
                      setVerificationState('allowed');
                 }
 
             } catch (error) {
                 console.error("Error verifying plan for coupon posting:", error);
                 toast({title: "Error de verificación", description: "No se pudo verificar tu plan.", variant: "destructive"});
-                setVerificationState('denied');
+                setVerificationState('denied_auth'); // Generic denial on error
             }
         }
         
-        verifyPlan();
+        verifyAccessAndPlan();
 
     }, [user, authLoading, businessId, router, toast]);
-
-    const handleBuyPost = () => {
-        toast({
-            title: 'Función Próximamente',
-            description: 'La pasarela de pago para comprar publicaciones extra aún no está habilitada. Por favor, contacta a soporte.',
-        });
-    }
 
     if (verificationState === 'loading') {
         return (
             <div className="flex flex-col items-center justify-center h-64 gap-4">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-muted-foreground">Verificando tu plan...</p>
+                <p className="text-muted-foreground">Verificando acceso y plan...</p>
             </div>
         )
     }
 
-    if (verificationState === 'denied') {
+    if (verificationState !== 'allowed') {
+        let title = "Acceso Denegado";
+        let description = "No tienes permitido realizar esta acción.";
+        let icon = <AlertTriangle className="text-destructive" />;
+
+        switch (verificationState) {
+            case 'denied_status':
+                title = "Negocio no Activo";
+                description = "Tu negocio debe ser revisado y aprobado por un administrador antes de poder crear cupones. Por favor, espera a que tu negocio sea activado.";
+                icon = <ShieldAlert className="text-amber-500" />;
+                break;
+            case 'denied_limit':
+                title = "Límite de Cupones Alcanzado";
+                description = `Has alcanzado el límite de publicaciones de tu plan ${planName ? `(${planName})` : ''} para el ciclo actual. Considera mejorar tu plan para crear más.`;
+                break;
+        }
+
         return (
              <Card className="max-w-2xl mx-auto">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <AlertTriangle className="text-destructive" />
-                        <span>Límite de Cupones Alcanzado</span>
+                        {icon}
+                        <span>{title}</span>
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <Alert variant="destructive">
-                        <AlertTitle>No puedes crear más cupones.</AlertTitle>
+                    <Alert variant={verificationState === 'denied_limit' ? 'destructive' : 'default'}>
+                         <AlertTitle>No puedes crear un cupón en este momento</AlertTitle>
                         <AlertDescription>
-                            Has alcanzado el límite de publicaciones de tu plan <span className="font-bold">{planName}</span> para el ciclo actual.
+                           {description}
                         </AlertDescription>
                     </Alert>
                     <div className="mt-6 flex flex-col sm:flex-row justify-center gap-4">
                          <Button variant="outline" asChild>
                            <Link href={`/dashboard/mis-negocios/${businessId}`}>Volver al Panel</Link>
                          </Button>
-                         <Button asChild>
-                           <Link href={`/planes?businessId=${businessId}`}>Mejorar Plan</Link>
-                         </Button>
-                          <Button onClick={handleBuyPost} variant="secondary">
-                            Comprar 1 Publicación Extra
-                         </Button>
+                         {verificationState === 'denied_limit' && (
+                             <Button asChild>
+                               <Link href={`/planes?businessId=${businessId}`}>Mejorar Plan</Link>
+                             </Button>
+                         )}
                     </div>
                 </CardContent>
             </Card>
