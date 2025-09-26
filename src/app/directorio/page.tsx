@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { collection, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
+import { collection, getDocs, QueryDocumentSnapshot, DocumentData, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { regions, municipalities } from '@/lib/data';
 import { CATEGORY_OPTIONS, CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
@@ -42,7 +42,9 @@ export default function DirectorioPage() {
     const fetchBusinesses = async () => {
       setLoading(true);
       try {
-        const querySnapshot = await getDocs(collection(db, 'businesses'));
+        const businessesQuery = query(collection(db, 'businesses'), where('status', '==', 'active'));
+        const querySnapshot = await getDocs(businessesQuery);
+        
         const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
            const data = doc.data();
            const planId = (data.planId as PlanId) || 'gratis';
@@ -53,8 +55,8 @@ export default function DirectorioPage() {
              category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
              image: 'business-1',
-             rating: (data.businessName.length % 4) + 1.5, // Mock rating
-             reviewsCount: Math.floor(((data.businessName.length % 4) + 1.5) * 13), // Mock reviews
+             rating: (data.businessName?.length % 4) + 1.5, // Mock rating
+             reviewsCount: Math.floor(((data.businessName?.length % 4) + 1.5) * 13), // Mock reviews
              regionId: data.region || '',
              municipalityId: data.municipality || '',
              planId: planId,
@@ -83,28 +85,21 @@ export default function DirectorioPage() {
     fetchBusinesses();
   }, []);
 
-  const handleFilterChange = (
-    region: string,
-    municipality: string,
-    category: string
-  ) => {
-    setSelectedRegion(region);
-    setSelectedMunicipality(municipality);
-    setSelectedCategory(category);
-
+  // useEffect para manejar el filtrado cuando cambian las selecciones
+  useEffect(() => {
     let filtered = allBusinesses;
 
-    if (region && region !== 'all') {
-      filtered = filtered.filter((business) => business.regionId === region);
+    if (selectedRegion && selectedRegion !== 'all') {
+      filtered = filtered.filter((business) => business.regionId === selectedRegion);
     }
-    if (municipality && municipality !== 'all') {
+    if (selectedMunicipality && selectedMunicipality !== 'all') {
       filtered = filtered.filter(
-        (business) => business.municipalityId === municipality
+        (business) => business.municipalityId === selectedMunicipality
       );
     }
-    if (category && category !== 'all') {
+    if (selectedCategory && selectedCategory !== 'all') {
       filtered = filtered.filter(
-        (business) => business.categoryId === category
+        (business) => business.categoryId === selectedCategory
       );
     }
     
@@ -116,18 +111,20 @@ export default function DirectorioPage() {
     });
 
     setFilteredBusinesses(filtered);
-  };
+  }, [selectedRegion, selectedMunicipality, selectedCategory, allBusinesses]);
+
 
   const handleRegionChange = (value: string) => {
-    handleFilterChange(value, 'all', selectedCategory);
+    setSelectedRegion(value);
+    setSelectedMunicipality('all'); // Reset municipality when region changes
   };
 
   const handleMunicipalityChange = (value: string) => {
-    handleFilterChange(selectedRegion, value, selectedCategory);
+    setSelectedMunicipality(value);
   };
 
   const handleCategoryChange = (value: string) => {
-    handleFilterChange(selectedRegion, selectedMunicipality, value);
+    setSelectedCategory(value);
   };
 
   const availableMunicipalities =
