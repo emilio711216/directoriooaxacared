@@ -60,8 +60,8 @@ function useEvents() {
                             eventsData.push({
                                 id: eventDoc.id,
                                 ...eventData,
-                                businessName: businessData.businessName || 'Nombre no disponible',
-                                businessLogo: businessData.logoUrl || null,
+                                businessName: businessData.name || 'Nombre no disponible',
+                                businessLogo: businessData.images?.logoUrl || null,
                                 businessId: businessRef.id,
                                 startDate: eventData.startDate ? convertTimestamp(eventData.startDate) : null,
                                 endDate: eventData.endDate ? convertTimestamp(eventData.endDate) : null,

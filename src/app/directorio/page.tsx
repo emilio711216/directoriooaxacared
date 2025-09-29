@@ -50,19 +50,19 @@ export default function DirectorioPage() {
            const planId = (data.planId as PlanId) || 'gratis';
            return {
              id: doc.id,
-             name: data.businessName || 'Nombre no disponible',
+             name: data.name || 'Nombre no disponible',
              description: data.description || 'Descripción no disponible.',
              category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
              image: 'business-1',
-             rating: (data.businessName?.length % 3) + 2.5, // Mock rating
-             reviewsCount: Math.floor(((data.businessName?.length % 3) + 2.5) * 13), // Mock reviews
-             regionId: data.region || '',
-             municipalityId: data.municipality || '',
+             rating: (data.name?.length % 3) + 2.5, // Mock rating
+             reviewsCount: Math.floor(((data.name?.length % 3) + 2.5) * 13), // Mock reviews
+             regionId: data.location?.region || '',
+             municipalityId: data.location?.municipality || '',
              planId: planId,
              isFeatured: PLANES[planId]?.features.publicacionDestacada || false,
-             latitude: data.latitude || 0,
-             longitude: data.longitude || 0,
+             latitude: data.location?.lat || 0,
+             longitude: data.location?.lng || 0,
            } as Business;
         });
 

@@ -61,8 +61,8 @@ function useCoupons() {
                             couponsData.push({
                                 id: couponDoc.id,
                                 ...couponData,
-                                businessName: businessData.businessName || 'Nombre no disponible',
-                                businessLogo: businessData.logoUrl || null,
+                                businessName: businessData.name || 'Nombre no disponible',
+                                businessLogo: businessData.images?.logoUrl || null,
                                 businessId: businessRef.id,
                                 expiresAt: couponData.expiresAt ? convertTimestamp(couponData.expiresAt) : null,
                             });
