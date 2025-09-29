@@ -1,7 +1,9 @@
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminDb } from '@/lib/firebase-admin'; 
+import { adminDb } from '@/lib/firebase/admin'; 
+import { PLANES } from '@/config/plans';
+import type { PlanId } from '@/config/plans';
 
 // Nota: Este ejemplo NO incluye autenticación/autorización.
 // En un entorno real, DEBES proteger este endpoint.
@@ -10,7 +12,6 @@ const BodySchema = z.object({
   businessId: z.string().min(1),
   // Se añade 'pending_payment' a los estados válidos que puede recibir el API
   status: z.enum(['active', 'rejected', 'pending_payment']),
-  reason: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -24,34 +25,42 @@ export async function POST(req: Request) {
     // const adminUserId = session.user.id;
     
     const body = await req.json();
-    const { businessId, status, reason } = BodySchema.parse(body);
+    const { businessId, status } = BodySchema.parse(body);
 
-    const db = adminDb;
-    const ref = db.collection('businesses').doc(businessId);
+    const businessRef = adminDb.collection('businesses').doc(businessId);
+    
+    const dataToUpdate: { status: string; paymentFolio?: string } = {
+        status: status,
+    };
 
-    const snap = await ref.get();
-    if (!snap.exists) {
-      return NextResponse.json({ error: 'Negocio no existe' }, { status: 404 });
+    // Si el negocio se aprueba y es de pago, se genera un folio.
+    if (status === 'pending_payment') {
+        const businessSnap = await businessRef.get();
+        if (businessSnap.exists) {
+            const businessData = businessSnap.data();
+            const planId = businessData?.planId as PlanId | undefined;
+            const plan = planId ? PLANES[planId] : null;
+
+            if (plan && plan.precioMensual > 0) {
+                 dataToUpdate.paymentFolio = `OAX-RED-${businessId.substring(0, 6).toUpperCase()}`;
+            }
+        }
     }
+    
+    await businessRef.update(dataToUpdate);
 
-    const now = new Date();
-    await ref.update({
-      status,
-      review: {
-        //decidedBy: adminUserId, // Descomentar cuando tengas la sesión del admin
-        decidedAt: now.toISOString(),
-        reason: reason ?? null,
-      },
-      updatedAt: now,
-    });
+    return NextResponse.json({ success: true, newStatus: status });
 
-    return NextResponse.json({ ok: true });
   } catch (err: any) {
     console.error('[API_ADMIN_UPDATE_STATUS] Error:', err);
-    const msg = err.message || 'Error inesperado en el servidor.';
-    if (err.issues) {
-        return NextResponse.json({ error: err.issues }, { status: 400 });
+    let errorMessage = 'Error inesperado en el servidor.';
+    if (err instanceof z.ZodError) {
+      errorMessage = err.issues.map(i => i.message).join(', ');
+      return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
-    return NextResponse.json({ error: msg }, { status: 500 });
+    if (err.message) {
+      errorMessage = err.message;
+    }
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

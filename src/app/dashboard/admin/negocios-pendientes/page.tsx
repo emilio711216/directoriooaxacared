@@ -28,8 +28,6 @@ import type { PlanId } from '@/config/plans';
 import { PLANES } from '@/config/plans';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { updateBusinessStatus } from '@/ai/flows/manage-business-status';
-
 
 interface Business extends DocumentData {
     id: string;
@@ -89,15 +87,23 @@ export default function PendingBusinessesPage() {
     }
   }, [user, isAdmin]);
 
-
-  async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment', reason?: string) {
+  async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment') {
     const action = status === 'active' ? 'activating' : status === 'rejected' ? 'rejecting' : 'approving';
     setIsUpdating({ id: businessId, action });
     
     try {
-      const result = await updateBusinessStatus({ businessId, status });
-      if (!result.success) {
-          throw new Error('La actualización del estado del negocio falló en el servidor.');
+      const response = await fetch('/api/admin/negocios/update-status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ businessId, status }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Falló la llamada a la API');
       }
       
       toast({ 
