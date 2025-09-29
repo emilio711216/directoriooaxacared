@@ -39,8 +39,7 @@ export const businessRegistrationSchema = z.object({
     message: "Plan inválido",
   }).default('gratis'),
   
-  name: z.string().min(1, "El nombre del negocio es obligatorio."),
-  slug: z.string().optional(), // Se generará en el servidor
+  name: z.string().min(3, "El nombre del negocio debe tener al menos 3 caracteres."),
   description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
   
   contact: z.object({
@@ -63,7 +62,7 @@ export const businessRegistrationSchema = z.object({
     lng: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
   }),
 
-  categories: z.array(z.string()).min(1, "Debes seleccionar al menos una categoría."),
+  categoryId: z.string().min(1, "Debes seleccionar una categoría."),
   subcategories: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   
@@ -146,7 +145,7 @@ export const businessRegistrationSchema = z.object({
         }
     }
 
-    if (data.categories && REQUIRES_PROFESSIONAL_INFO.some(cat => data.categories.includes(cat))) {
+    if (data.categoryId && REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
       const professionalInfo = data.professionalInfo;
 
       if (professionalInfo?.isOrganization) {
