@@ -55,8 +55,8 @@ export default function DirectorioPage() {
              category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
              image: 'business-1',
-             rating: (data.businessName?.length % 4) + 1.5, // Mock rating
-             reviewsCount: Math.floor(((data.businessName?.length % 4) + 1.5) * 13), // Mock reviews
+             rating: (data.businessName?.length % 3) + 2.5, // Mock rating
+             reviewsCount: Math.floor(((data.businessName?.length % 3) + 2.5) * 13), // Mock reviews
              regionId: data.region || '',
              municipalityId: data.municipality || '',
              planId: planId,
