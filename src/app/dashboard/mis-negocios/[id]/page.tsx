@@ -8,7 +8,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot, DocumentData } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Business } from '@/types/business';
 import { Coupon } from '@/types/coupon';
@@ -25,29 +25,57 @@ import StatsChart from './stats-chart';
 import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
 import { Badge } from '@/components/ui/badge';
 
+const WHATSAPP_CONTACT_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_CONTACT_NUMBER || '5219511234567';
+
 // Helper to get status message
 const getStatusInfo = (business: Business) => {
   switch (business.status) {
     case 'pending_review':
       return {
-        title: 'Pendiente de Revisión',
-        description: 'Tu negocio está siendo revisado por nuestro equipo. Te notificaremos cuando esté activo.',
         variant: 'default' as const,
-        icon: <ShieldAlert className="h-4 w-4 text-amber-500" />
+        content: (
+            <>
+                <ShieldAlert className="h-4 w-4 text-amber-500" />
+                <AlertTitle>Pendiente de Revisión</AlertTitle>
+                <AlertDescription>
+                    Tu negocio está siendo revisado por nuestro equipo. Te notificaremos cuando esté activo.
+                </AlertDescription>
+            </>
+        )
       };
     case 'pending_payment':
+      const folio = business.paymentFolio || 'N/A';
+      const whatsappMessage = encodeURIComponent(`Hola Oaxaca Red, quiero reportar el pago para mi negocio "${business.businessName}" con el folio ${folio}. Adjunto mi comprobante.`);
+      const whatsappLink = `https://wa.me/${WHATSAPP_CONTACT_NUMBER}?text=${whatsappMessage}`;
+      
       return {
-        title: 'Pago Pendiente',
-        description: `Tu negocio ha sido aprobado. Para activarlo, realiza el pago y repórtalo con el siguiente folio: ${business.paymentFolio || 'N/A'}.`,
         variant: 'default' as const,
-        icon: <DollarSign className="h-4 w-4 text-blue-500" />
+        content: (
+            <>
+                <DollarSign className="h-4 w-4 text-blue-500" />
+                <AlertTitle>Pago Pendiente</AlertTitle>
+                <AlertDescription>
+                    <p className="mb-2">Tu negocio ha sido aprobado. Para activarlo, realiza el pago y repórtalo con el siguiente folio: <strong className="font-mono">{folio}</strong></p>
+                    <Button asChild>
+                        <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                            <MessageCircle className="mr-2 h-4 w-4"/>
+                            Reportar Pago por WhatsApp
+                        </a>
+                    </Button>
+                </AlertDescription>
+            </>
+        )
       };
     case 'paused':
       return {
-        title: 'Negocio Pausado',
-        description: 'Tu negocio está actualmente pausado y no es visible para los clientes.',
         variant: 'destructive' as const,
-        icon: <ShieldAlert className="h-4 w-4" />
+        content: (
+            <>
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>Negocio Pausado</AlertTitle>
+                <AlertDescription>Tu negocio está actualmente pausado y no es visible para los clientes.</AlertDescription>
+            </>
+        )
       };
     default:
       return null;
@@ -168,11 +196,7 @@ export default function BusinessDashboardPage() {
       
       {statusInfo && (
         <Alert variant={statusInfo.variant}>
-          {statusInfo.icon}
-          <AlertTitle>{statusInfo.title}</AlertTitle>
-          <AlertDescription>
-            {statusInfo.description}
-          </AlertDescription>
+          {statusInfo.content}
         </Alert>
       )}
       
