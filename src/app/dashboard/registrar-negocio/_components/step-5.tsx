@@ -16,11 +16,11 @@ import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 function DayRow({ control, index }: { control: any; index: number }) {
   const isOpen = useWatch({
     control,
-    name: `hours.${index}.isOpen`,
+    name: `schedule.${index}.isOpen`,
   });
   const dayName = useWatch({
     control,
-    name: `hours.${index}.day`,
+    name: `schedule.${index}.day`,
   });
 
   return (
@@ -31,7 +31,7 @@ function DayRow({ control, index }: { control: any; index: number }) {
 
       <FormField
         control={control}
-        name={`hours.${index}.isOpen`}
+        name={`schedule.${index}.isOpen`}
         render={({ field: switchField }) => (
           <FormItem className="flex items-center justify-end gap-x-4">
             <FormLabel>{switchField.value ? 'Abierto' : 'Cerrado'}</FormLabel>
@@ -47,7 +47,7 @@ function DayRow({ control, index }: { control: any; index: number }) {
 
       <FormField
         control={control}
-        name={`hours.${index}.open`}
+        name={`schedule.${index}.open`}
         render={({ field: openField }) => (
           <FormItem>
             <FormControl>
@@ -59,7 +59,7 @@ function DayRow({ control, index }: { control: any; index: number }) {
 
       <FormField
         control={control}
-        name={`hours.${index}.close`}
+        name={`schedule.${index}.close`}
         render={({ field: closeField }) => (
           <FormItem>
             <FormControl>
@@ -77,7 +77,7 @@ export default function Step5({ goToStep }: { goToStep?: (step: number) => void 
   const { control } = useFormContext<BusinessFormData>();
   const { fields } = useFieldArray({
     control,
-    name: 'hours',
+    name: 'schedule',
   });
 
   return (

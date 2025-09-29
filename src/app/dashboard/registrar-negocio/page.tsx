@@ -17,34 +17,31 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { REQUIRES_PROFESSIONAL_INFO } from '@/lib/data/categorias-oax';
-import Stepper from '@/components/registro/stepper';
-import Step1 from '@/components/registro/step-1';
-import Step2 from '@/components/registro/step-2';
-import Step3 from '@/components/registro/step-3';
-import StepProfessionalInfo from '@/components/registro/step-professional-info';
-import Step4 from '@/components/registro/step-4';
-import Step5 from '@/components/registro/step-5';
-import Step6 from '@/components/registro/step-6';
-import Step7 from '@/components/registro/step-7';
-import Step8 from '@/components/registro/step-8';
-import Step9 from '@/components/registro/step-9';
-import Step10 from '@/components/registro/step-10';
+import Stepper from './_components/stepper';
+import Step1 from './_components/step-1';
+import Step2 from './_components/step-2';
+import Step3 from './_components/step-3';
+import StepProfessionalInfo from './_components/step-professional-info';
+import Step4 from './_components/step-4';
+import Step5 from './_components/step-5';
+import Step6 from './_components/step-6';
+import Step7 from './_components/step-7';
+import Step8 from './_components/step-8';
+import Step9 from './_components/step-9';
+import Step10 from './_components/step-10';
 import type { PlanId } from '@/config/plans';
 import { PLANES } from '@/config/plans';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-
 
 const staticSteps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
-  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description', 'phone', 'website', 'instagram', 'facebook', 'x', 'tiktok', 'whatsapp', 'telegram'] },
+  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['name', 'description', 'contact'] },
   { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
   // Step 4 (professional info) is conditional
-  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
-  { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
-  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['logoUrl', 'coverImageUrl', 'galleryImageUrls'] },
+  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['location'] },
+  { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['schedule'] },
+  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['images'] },
   { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
   { id: 'Paso 8', 'name': 'Revisión', component: Step8, fields: [] },
   { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
@@ -52,33 +49,39 @@ const staticSteps = [
 ];
 
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
-const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
 const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
 
-const defaultValues: BusinessFormData = {
+const defaultValues: Omit<BusinessFormData, 'ownerId'> = {
   planId: 'gratis',
-  businessName: '',
+  name: '',
   description: '',
-  phone: '',
-  website: '',
-  instagram: '',
-  facebook: '',
-  x: '',
-  tiktok: '',
-  whatsapp: '',
-  telegram: '',
+  contact: {
+    phone: '',
+    whatsapp: '',
+    email: '',
+    website: '',
+    instagram: '',
+    facebook: '',
+    x: '',
+    tiktok: '',
+    telegram: '',
+  },
   categoryId: '',
   subcategories: [],
   tags: [],
-  region: '',
-  municipality: '',
-  address: '',
-  latitude: 17.0608,
-  longitude: -96.7250,
-  logoUrl: '',
-  coverImageUrl: defaultCoverImage,
-  galleryImageUrls: [],
-  hours: [
+  location: {
+    region: '',
+    municipality: '',
+    address: '',
+    lat: 17.0608,
+    lng: -96.7250,
+  },
+  images: {
+    logoUrl: '',
+    coverUrl: defaultCoverImage,
+    gallery: [],
+  },
+  schedule: [
     { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
     { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
     { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
@@ -101,7 +104,6 @@ const defaultValues: BusinessFormData = {
   termsAccepted: false,
 };
 
-
 // This is the core form component for CREATING a business.
 const BusinessFormContent = () => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -115,7 +117,7 @@ const BusinessFormContent = () => {
     defaultValues: defaultValues,
   });
 
-  const { trigger, handleSubmit, control } = methods;
+  const { trigger, handleSubmit } = methods;
 
   // Set initial plan from URL params
   const searchParams = useSearchParams();
@@ -169,39 +171,20 @@ const BusinessFormContent = () => {
     setIsSubmitting(true);
 
     try {
-        const businessDataForDb: any = { 
-            ...data,
-            ownerId: user.uid,
-            createdBy: user.uid,
-            owners: [user.uid],
-            createdAt: serverTimestamp(),
-            status: 'pending_review',
-        };
-
-        // Filter out professionalInfo if not needed
-        if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
-            delete businessDataForDb.professionalInfo;
-        }
-
-        // Assign default logo for 'gratis' plan if logoUrl is empty
-        if (businessDataForDb.planId === 'gratis' && !businessDataForDb.logoUrl) {
-            businessDataForDb.logoUrl = defaultGratisLogo;
-        }
-        
-        // Assign default cover if it's empty
-        if (!businessDataForDb.coverImageUrl) {
-            businessDataForDb.coverImageUrl = defaultCoverImage;
-        }
-
-        // IMPORTANT: Remove any fields that are undefined before sending to Firestore
-        Object.keys(businessDataForDb).forEach(key => {
-            if (businessDataForDb[key] === undefined) {
-                delete businessDataForDb[key];
-            }
+        const token = await user.getIdToken();
+        const response = await fetch('/api/business/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(data),
         });
 
-
-        await addDoc(collection(db, 'businesses'), businessDataForDb);
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Falló la creación del negocio.');
+        }
         
         toast({
             title: '¡Negocio Registrado!',
@@ -209,11 +192,11 @@ const BusinessFormContent = () => {
         });
         nextStep(); // Advance to confirmation step
 
-    } catch (error) {
+    } catch (error: any) {
         console.error('Error saving business:', error);
         toast({
             title: 'Error al Guardar',
-            description: 'Hubo un problema al guardar tu negocio. Por favor, inténtalo de nuevo.',
+            description: `Hubo un problema al guardar tu negocio: ${error.message}`,
             variant: 'destructive',
         });
     } finally {
