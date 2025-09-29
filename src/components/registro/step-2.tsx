@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { Separator } from '@/components/ui/separator';
-import { Globe, Phone, MessageSquare, Instagram, Facebook, Twitter, AppWindow } from 'lucide-react'; // Placeholder for TikTok, X
+import { Globe, Phone, MessageSquare, Instagram, Facebook } from 'lucide-react';
 
 const XIcon = () => (
   <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 fill-current">
@@ -32,7 +32,6 @@ const WhatsappIcon = () => (
         <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.497.099-.198.05-.371-.025-.52s-.67-.816-.917-1.103c-.247-.287-.494-.248-.67.025-.174.273-.767.917-.94 1.103-.173.186-.347.297-.52.297-.172 0-.346-.05-.494-.05-1.017.025-1.875.223-2.525.867-1.125 1.125-1.625 2.7-1.625 4.35 0 2.012 1.05 3.738 2.4 5.187 1.52 1.6 3.46 2.65 5.75 3.25.61.15 1.16.223 1.65.223.67 0 1.25-.125 1.65-.25.51-.15 1.48-.625 1.8-1.25s.625-1.25.075-1.5c.075-.25.075-.475.025-.625-.05-.15-.175-.25-.375-.4z"/>
     </svg>
 )
-
 
 export default function Step2({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();

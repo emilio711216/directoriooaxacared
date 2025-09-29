@@ -386,6 +386,18 @@ const PageContent = ({ params }: { params: { id: string } }) => {
                     {business.contact?.website && (
                       <div className="flex items-center gap-2 text-muted-foreground"><Globe size={16} className="text-sky-500" /><a href={business.contact.website} target="_blank" rel="noopener noreferrer" className="hover:text-sky-600 truncate">{business.contact.website}</a></div>
                     )}
+                    {business.contact?.facebook && (
+                      <div className="flex items-center gap-2 text-muted-foreground"><Facebook size={16} className="text-blue-600" /><a href={business.contact.facebook} target="_blank" rel="noopener noreferrer" className="hover:text-blue-700 truncate">Facebook</a></div>
+                    )}
+                     {business.contact?.instagram && (
+                      <div className="flex items-center gap-2 text-muted-foreground"><Instagram size={16} className="text-pink-600" /><a href={business.contact.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-pink-700 truncate">Instagram</a></div>
+                    )}
+                     {business.contact?.x && (
+                      <div className="flex items-center gap-2 text-muted-foreground"><XIcon /><a href={business.contact.x} target="_blank" rel="noopener noreferrer" className="hover:text-foreground truncate">X (Twitter)</a></div>
+                    )}
+                     {business.contact?.tiktok && (
+                      <div className="flex items-center gap-2 text-muted-foreground"><TikTokIcon /><a href={business.contact.tiktok} target="_blank" rel="noopener noreferrer" className="hover:text-foreground truncate">TikTok</a></div>
+                    )}
                 </CardContent>
            </Card>
             <Card>
