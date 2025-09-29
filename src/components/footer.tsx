@@ -107,7 +107,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-8 border-t border-border pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} DirectorioOaxacaRed. Todos los derechos reservados.</p>
+          <p>&copy; {new Date().getFullYear()} Oaxaca Red. Todos los derechos reservados.</p>
         </div>
       </div>
     </footer>
