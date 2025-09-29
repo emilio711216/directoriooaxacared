@@ -40,21 +40,21 @@ export default function Step2({ goToStep }: { goToStep?: (step: number) => void 
   const descriptionLength = descriptionValue?.length || 0;
 
   const socialFields = [
-    { name: 'phone', icon: Phone, placeholder: '9511234567', label: 'Teléfono de Contacto' },
-    { name: 'website', icon: Globe, placeholder: 'https://tu-negocio.com', label: 'Sitio Web' },
-    { name: 'whatsapp', icon: WhatsappIcon, placeholder: 'Número o enlace de WhatsApp', label: 'WhatsApp' },
-    { name: 'telegram', icon: MessageSquare, placeholder: 'Usuario o enlace de Telegram', label: 'Telegram' },
-    { name: 'facebook', icon: Facebook, placeholder: 'URL de tu página de Facebook', label: 'Facebook' },
-    { name: 'instagram', icon: Instagram, placeholder: 'URL de tu perfil de Instagram', label: 'Instagram' },
-    { name: 'x', icon: XIcon, placeholder: 'URL de tu perfil de X', label: 'X (antes Twitter)' },
-    { name: 'tiktok', icon: TikTokIcon, placeholder: 'URL de tu perfil de TikTok', label: 'TikTok' },
+    { name: 'contact.phone', icon: Phone, placeholder: '9511234567', label: 'Teléfono de Contacto' },
+    { name: 'contact.website', icon: Globe, placeholder: 'https://tu-negocio.com', label: 'Sitio Web' },
+    { name: 'contact.whatsapp', icon: WhatsappIcon, placeholder: 'Número o enlace de WhatsApp', label: 'WhatsApp' },
+    { name: 'contact.telegram', icon: MessageSquare, placeholder: 'Usuario o enlace de Telegram', label: 'Telegram' },
+    { name: 'contact.facebook', icon: Facebook, placeholder: 'URL de tu página de Facebook', label: 'Facebook' },
+    { name: 'contact.instagram', icon: Instagram, placeholder: 'URL de tu perfil de Instagram', label: 'Instagram' },
+    { name: 'contact.x', icon: XIcon, placeholder: 'URL de tu perfil de X', label: 'X (antes Twitter)' },
+    { name: 'contact.tiktok', icon: TikTokIcon, placeholder: 'URL de tu perfil de TikTok', label: 'TikTok' },
   ] as const;
 
   return (
     <div className="space-y-6">
       <FormField
         control={control}
-        name="businessName"
+        name="name"
         render={({ field }) => (
           <FormItem>
             <FormLabel>Nombre del Negocio</FormLabel>

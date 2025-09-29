@@ -56,8 +56,8 @@ function GeocoderControl(props: Omit<GeocoderOptions, 'accessToken' | 'mapboxgl'
 
 export default function Step4({ goToStep }: { goToStep?: (step: number) => void }) {
   const { control, setValue, getValues } = useFormContext<BusinessFormData>();
-  const selectedRegion = useWatch({ control, name: 'region' });
-  const coords = useWatch({ control, name: ['latitude', 'longitude'] });
+  const selectedRegion = useWatch({ control, name: 'location.region' });
+  const coords = useWatch({ control, name: ['location.lat', 'location.lng'] });
   const [latitude, longitude] = coords;
 
   const availableMunicipalities = selectedRegion
@@ -69,9 +69,9 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
       const { result } = e;
       const location = result?.geometry?.coordinates;
       if (location) {
-        setValue('longitude', location[0], { shouldValidate: true });
-        setValue('latitude', location[1], { shouldValidate: true });
-        setValue('address', result.place_name, { shouldValidate: true });
+        setValue('location.lng', location[0], { shouldValidate: true });
+        setValue('location.lat', location[1], { shouldValidate: true });
+        setValue('location.address', result.place_name, { shouldValidate: true });
       }
     },
     [setValue]
@@ -79,15 +79,15 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
   
   const handleMapClick = useCallback((event: any) => {
     const { lng, lat } = event.lngLat;
-    setValue('longitude', lng, { shouldValidate: true });
-    setValue('latitude', lat, { shouldValidate: true });
+    setValue('location.lng', lng, { shouldValidate: true });
+    setValue('location.lat', lat, { shouldValidate: true });
   }, [setValue]);
 
   return (
     <div className="space-y-6">
       <FormField
         control={control}
-        name="region"
+        name="location.region"
         render={({ field }) => (
           <FormItem>
             <FormLabel>Región</FormLabel>
@@ -112,7 +112,7 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
 
       <FormField
         control={control}
-        name="municipality"
+        name="location.municipality"
         render={({ field }) => (
           <FormItem>
             <FormLabel>Municipio</FormLabel>
@@ -169,8 +169,8 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
                 {latitude && longitude && (
                     <Marker longitude={longitude} latitude={latitude} anchor="bottom" draggable onDragEnd={(e) => {
                          const { lng, lat } = e.lngLat;
-                         setValue('longitude', lng);
-                         setValue('latitude', lat);
+                         setValue('location.lng', lng);
+                         setValue('location.lat', lat);
                     }}>
                         <MapPin className="h-8 w-8 text-primary fill-primary/70" />
                     </Marker>
@@ -180,7 +180,7 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
 
         <FormField
             control={control}
-            name="address"
+            name="location.address"
             render={({ field }) => (
             <FormItem className="mt-4">
                 <FormLabel>Dirección de Texto</FormLabel>
@@ -197,7 +197,7 @@ export default function Step4({ goToStep }: { goToStep?: (step: number) => void 
             </FormItem>
             )}
       />
-        <FormMessage>{getValues('latitude') === 0 && 'Debes seleccionar una ubicación en el mapa.'}</FormMessage>
+        <FormMessage>{getValues('location.lat') === 0 && 'Debes seleccionar una ubicación en el mapa.'}</FormMessage>
       </div>
     </div>
   );

@@ -87,14 +87,14 @@ function ImagePreview({ url }: { url: string }) {
 
 function GalleryImageItem({ index, onRemove }: { index: number; onRemove: (index: number) => void }) {
   const { control } = useFormContext<BusinessFormData>();
-  const imageUrl = useWatch({ control, name: `galleryImageUrls.${index}.url` });
+  const imageUrl = useWatch({ control, name: `images.gallery.${index}.url` });
 
   return (
     <div className="flex items-start gap-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow items-start">
             <FormField
                 control={control}
-                name={`galleryImageUrls.${index}.url`}
+                name={`images.gallery.${index}.url`}
                 render={({ field: formField }) => (
                     <FormItem>
                     <FormLabel className="sr-only">URL de Imagen {index + 1}</FormLabel>
@@ -127,7 +127,7 @@ export default function Step6() {
   const { control } = useFormContext<BusinessFormData>();
   const { fields, append, remove } = useFieldArray({
     control,
-    name: 'galleryImageUrls',
+    name: 'images.gallery',
   });
 
   const planId = useWatch({ control, name: 'planId' }) as PlanId | 'gratis';
@@ -136,8 +136,8 @@ export default function Step6() {
   const hasLogo = plan.limites.maxGallery > 0;
   const hasCover = plan.limites.maxGallery > 1; 
 
-  const logoUrl = useWatch({ control, name: 'logoUrl' });
-  const coverImageUrl = useWatch({ control, name: 'coverImageUrl' });
+  const logoUrl = useWatch({ control, name: 'images.logoUrl' });
+  const coverImageUrl = useWatch({ control, name: 'images.coverUrl' });
 
 
   return (
@@ -163,7 +163,7 @@ export default function Step6() {
                 <div className={cn("space-y-2", !hasLogo && "opacity-50")}>
                     <FormField
                         control={control}
-                        name="logoUrl"
+                        name="images.logoUrl"
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>URL del Logo { !hasLogo && `(No incluido en plan ${plan.nombre})` }</FormLabel>
@@ -181,7 +181,7 @@ export default function Step6() {
                  <div className={cn("space-y-2", !hasCover && "opacity-50")}>
                     <FormField
                         control={control}
-                        name="coverImageUrl"
+                        name="images.coverUrl"
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>URL de Imagen de Portada { !hasCover && `(No incluido en plan ${plan.nombre})` }</FormLabel>

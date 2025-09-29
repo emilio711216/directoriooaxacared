@@ -38,34 +38,42 @@ export const businessRegistrationSchema = z.object({
   planId: z.custom<PlanId>(val => Object.keys(PLANES).includes(val as string), {
     message: "Plan inválido",
   }).default('gratis'),
-  businessName: z.string().min(1, "El nombre del negocio es obligatorio."),
+  
+  name: z.string().min(1, "El nombre del negocio es obligatorio."),
+  slug: z.string().optional(), // Se generará en el servidor
   description: z.string().max(280, "La descripción no puede exceder los 280 caracteres.").min(1, "La descripción es obligatoria."),
   
-  phone: z.string().optional(),
-  website: z.string().url("Debe ser una URL válida (ej. https://ejemplo.com)").optional().or(z.literal('')),
-  instagram: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
-  facebook: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
-  x: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
-  tiktok: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
-  whatsapp: z.string().optional(),
-  telegram: z.string().optional(),
+  contact: z.object({
+    phone: z.string().optional(),
+    whatsapp: z.string().optional(),
+    email: z.string().email("Debe ser un email válido").optional().or(z.literal('')),
+    website: z.string().url("Debe ser una URL válida (ej. https://ejemplo.com)").optional().or(z.literal('')),
+    instagram: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+    facebook: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+    x: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+    tiktok: z.string().url("Debe ser una URL válida").optional().or(z.literal('')),
+    telegram: z.string().optional(),
+  }),
+  
+  location: z.object({
+    region: z.string().min(1, "Debes seleccionar una región."),
+    municipality: z.string().min(1, "Debes seleccionar un municipio."),
+    address: z.string().min(1, "La dirección es obligatoria."),
+    lat: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
+    lng: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
+  }),
 
-  categoryId: z.string().min(1, "Debes seleccionar una categoría."),
+  categories: z.array(z.string()).min(1, "Debes seleccionar al menos una categoría."),
   subcategories: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   
-  region: z.string().min(1, "Debes seleccionar una región."),
-  municipality: z.string().min(1, "Debes seleccionar un municipio."),
-  address: z.string().min(1, "La dirección es obligatoria."),
-  
-  latitude: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
-  longitude: z.number().refine(val => val !== 0, { message: "Debes seleccionar una ubicación en el mapa." }),
+  images: z.object({
+      logoUrl: z.string().url("La URL del logo no es válida.").optional().or(z.literal('')),
+      coverUrl: z.string().url("La URL de la imagen de portada no es válida.").optional().or(z.literal('')),
+      gallery: z.array(z.object({ url: z.string().url("La URL de la imagen de galería no es válida.") })).optional(),
+  }),
 
-  logoUrl: z.string().url("La URL del logo no es válida.").optional().or(z.literal('')),
-  coverImageUrl: z.string().url("La URL de la imagen de portada no es válida.").optional().or(z.literal('')),
-  galleryImageUrls: z.array(z.object({ url: z.string().url("La URL de la imagen de galería no es válida.") })).optional(),
-
-  hours: z.array(z.object({
+  schedule: z.array(z.object({
     day: z.string(),
     isOpen: z.boolean(),
     open: z.string(),
@@ -96,7 +104,6 @@ export const businessRegistrationSchema = z.object({
             code: z.ZodIssueCode.too_big,
             maximum: plan.limites.maxSubcategorias,
             type: "array",
-            inclusive: true,
             path: ['subcategories'],
             message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxSubcategorias} subcategorías.`,
         });
@@ -107,7 +114,6 @@ export const businessRegistrationSchema = z.object({
             code: z.ZodIssueCode.too_big,
             maximum: plan.limites.maxTags,
             type: "array",
-            inclusive: true,
             path: ['tags'],
             message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxTags} etiquetas.`,
         });
@@ -118,7 +124,6 @@ export const businessRegistrationSchema = z.object({
             code: z.ZodIssueCode.too_big,
             maximum: plan.limites.maxServicios,
             type: "array",
-            inclusive: true,
             path: ['services'],
             message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxServicios} servicios.`,
         });
@@ -141,7 +146,7 @@ export const businessRegistrationSchema = z.object({
         }
     }
 
-    if (REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
+    if (data.categories && REQUIRES_PROFESSIONAL_INFO.some(cat => data.categories.includes(cat))) {
       const professionalInfo = data.professionalInfo;
 
       if (professionalInfo?.isOrganization) {
