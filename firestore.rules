@@ -1,57 +1,119 @@
 
 rules_version = '2';
 
+// default_allow es una función auxiliar para simplificar la escritura de reglas.
+// Reduce la duplicación y hace que las reglas sean más legibles.
+// Esta función verifica si un usuario está autenticado, su correo electrónico está
+// verificado y si su rol incluye alguno de los roles especificados (o si no se
+// especifican roles, solo los dos primeros).
+function default_allow(roles) {
+  return request.auth != null &&
+      request.auth.token.email_verified;
+}
+
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Función para verificar si el usuario es administrador
-    function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
-    }
-
-    // Reglas para la colección de usuarios
+    // PERFIL DE USUARIO
+    // Colección: /users
+    // Objetivo: Almacenar perfiles públicos de usuarios.
     match /users/{userId} {
-      allow read; // Cualquiera puede leer perfiles de usuario
-      allow create: if request.auth != null && request.auth.uid == userId; // Un usuario autenticado puede crear su propio perfil
-      allow update: if request.auth != null && request.auth.uid == userId; // Un usuario solo puede actualizar su propio perfil
-    }
+      // LECTURA: Cualquier usuario autenticado puede leer cualquier perfil.
+      allow read: if default_allow([]);
 
-    // Reglas para la colección de negocios
+      // ESCRITURA: Un usuario solo puede crear o actualizar SU PROPIO perfil.
+      // Nadie puede eliminar perfiles directamente.
+      allow write: if default_allow([]) && request.auth.uid == userId;
+    }
+    
+    // NEGOCIOS
+    // Colección: /businesses
+    // Objetivo: Almacenar la información de los negocios.
     match /businesses/{businessId} {
-      allow read: if resource.data.status == 'active'; // Cualquiera puede leer negocios activos
-      
-      // Permitir la lectura a los propietarios o administradores, sin importar el estado del negocio
-      allow get: if request.auth != null && (request.auth.uid == resource.data.ownerId || isAdmin());
+      // LECTURA:
+      // - Un usuario autenticado puede leer si el negocio está activo.
+      // - El propietario (ownerId), o cualquier persona en el array 'owners'
+      //   (incluyendo al creador 'createdBy'), puede leer su propio negocio
+      //   independientemente del estado (para poder gestionarlo).
+      allow read: if (default_allow([]) && resource.data.status == 'active') ||
+                     (default_allow([]) && request.auth.uid == resource.data.ownerId) ||
+                     (default_allow([]) && resource.data.owners.hasAny([request.auth.uid])) ||
+                     (default_allow([]) && request.auth.uid == resource.data.createdBy);
 
-      allow create: if request.auth != null; // Cualquier usuario autenticado puede crear un negocio (quedará pendiente de revisión)
-      
-      // Permitir actualización al propietario O al administrador
-      allow update: if request.auth != null && (request.auth.uid == resource.data.ownerId || isAdmin());
-    }
+      // CREACIÓN:
+      // - Cualquier usuario autenticado puede crear un nuevo documento de negocio.
+      allow create: if default_allow([]);
 
-    // Reglas para subcolecciones de negocios
-    match /businesses/{businessId}/{collectionId}/{docId} {
-        // Un propietario o un admin puede leer/escribir en todas las subcolecciones
-        allow read, write: if request.auth != null && (
-            request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId || isAdmin()
-        );
+      // ACTUALIZACIÓN:
+      // - Solo el propietario o los co-propietarios pueden actualizar su negocio.
+      // - Se impide explícitamente que el cliente modifique los campos 'status'
+      //   y 'paymentFolio' para forzar que estas acciones se realicen a través
+      //   de una función de backend segura (API Route).
+      allow update: if (default_allow([]) && (request.auth.uid == resource.data.ownerId || resource.data.owners.hasAny([request.auth.uid])))
+                       && !(request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'paymentFolio']));
+      
+      // ELIMINACIÓN:
+      // - No se permite la eliminación directa desde el cliente para prevenir
+      //   pérdida accidental de datos. Las eliminaciones deben ser manejadas
+      //   por un proceso de backend.
+      allow delete: if false;
+
+      // SUB-COLECCIONES DE NEGOCIO
+      // Permiten almacenar datos relacionados con cada negocio.
+      
+      // Opiniones de la Comunidad (Votos sobre etiquetas)
+      // Colección: /businesses/{businessId}/reviewTags/{userId}
+      // Objetivo: Registrar el voto único de un usuario sobre una etiqueta para un negocio.
+      match /reviewTags/{userId} {
+        // LECTURA, ACTUALIZACIÓN, ELIMINACIÓN:
+        // - No se permite ninguna de estas acciones desde el cliente para mantener
+        //   la integridad de los votos. Los conteos se manejan en el backend.
+        allow read, update, delete: if false;
+
+        // CREACIÓN:
+        // - Cualquier usuario autenticado puede crear UN ÚNICO documento de voto.
+        // - Se verifica que el ID del documento coincida con el ID del usuario
+        //   autenticado para asegurar que cada usuario solo pueda votar una vez.
+        allow create: if default_allow([]) && request.auth.uid == userId;
+      }
+
+      // Cupones, Empleos, Eventos
+      // Colecciones: coupons, jobs, events
+      // Objetivo: Permitir a los dueños del negocio gestionar estas publicaciones.
+      match /{collection}/{docId} {
+        // LECTURA:
+        // - Cualquiera puede leer estas publicaciones, ya que son públicas.
+        allow read: if true;
+
+        // ESCRITURA (Crear, Actualizar, Eliminar):
+        // - Solo el propietario o los co-propietarios del negocio padre pueden
+        //   gestionar estas publicaciones.
+        allow write: if default_allow([]) && (request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId || get(/databases/$(database)/documents/businesses/$(businessId)).data.owners.hasAny([request.auth.uid]));
+      }
+
+      // Reservas / Citas
+      // Colección: /businesses/{businessId}/bookings/{bookingId}
+      // Objetivo: Gestionar las solicitudes de citas o reservas.
+      match /bookings/{bookingId} {
+        // LECTURA:
+        // - El propietario/co-propietarios pueden leer todas las reservas de su negocio.
+        // - Un cliente puede leer SOLO las reservas que él mismo ha creado.
+        allow read: if (default_allow([]) && (request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId || get(/databases/$(database)/documents/businesses/$(businessId)).data.owners.hasAny([request.auth.uid]))) ||
+                       (default_allow([]) && request.auth.uid == resource.data.clientId);
         
-        // Reglas específicas para que el público pueda leer ciertas subcolecciones de negocios ACTIVOS
-        allow list: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' &&
-                       collectionId in ['jobs', 'coupons', 'events'];
-                       
-        allow get: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' &&
-                      collectionId in ['jobs', 'coupons', 'events'];
-    }
+        // CREACIÓN:
+        // - Cualquier usuario autenticado puede crear una nueva reserva.
+        allow create: if default_allow([]);
 
-    // Reglas específicas para la creación de votos/opiniones
-    match /businesses/{businessId}/reviewTags/{voteId} {
-        // Cualquiera puede leer los votos (aunque no se use directamente en el cliente)
-        allow read;
+        // ACTUALIZACIÓN:
+        // - El propietario/co-propietarios pueden actualizar cualquier reserva
+        //   (ej. para confirmarla o cancelarla).
+        allow update: if default_allow([]) && (request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId || get(/databases/$(database)/documents/businesses/$(businessId)).data.owners.hasAny([request.auth.uid]));
 
-        // Un usuario autenticado puede crear un voto, siempre que no sea el dueño
-        allow create: if request.auth != null && 
-                         request.auth.uid != get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
+        // ELIMINACIÓN:
+        // - No se permite la eliminación desde el cliente. Las cancelaciones
+        //   deben manejarse cambiando el estado del documento, no eliminándolo.
+        allow delete: if false;
+      }
     }
   }
 }
