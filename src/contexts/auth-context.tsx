@@ -39,12 +39,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const userDoc = await getDoc(userRef);
           const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
-          // Solo actualizamos el estado una vez que tenemos toda la info
-          setUser({ ...firebaseUser, roles });
+          
+          // Asigna los roles al objeto de usuario de Firebase directamente.
+          // Esto preserva métodos como getIdToken().
+          const userWithRoles = firebaseUser as UserProfile;
+          userWithRoles.roles = roles;
+
+          setUser(userWithRoles);
+
         } catch (error) {
           console.error("Error fetching user profile:", error);
-          // Si hay un error, asignamos un rol por defecto para no bloquear la app
-          setUser({ ...firebaseUser, roles: ['user'] });
+          // Si hay un error, asignamos un rol por defecto y lo añadimos al objeto.
+          const userWithRoles = firebaseUser as UserProfile;
+          userWithRoles.roles = ['user'];
+          setUser(userWithRoles);
         } finally {
             setLoading(false);
         }
