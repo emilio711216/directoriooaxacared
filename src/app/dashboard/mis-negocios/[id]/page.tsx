@@ -8,7 +8,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot, DocumentData } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign, MessageCircle, Settings } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign, MessageCircle, Settings, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { Business } from '@/types/business';
 import { Coupon } from '@/types/coupon';
@@ -117,6 +117,8 @@ export default function BusinessDashboardPage() {
       if (businessSnap.exists() && (businessSnap.data().ownerId === user.uid || businessSnap.data()?.owners?.includes(user.uid))) {
         const businessData = { id: businessSnap.id, ...businessSnap.data() } as Business;
         setBusiness(businessData);
+        
+        // Actualizamos los conteos de tags directamente desde el snapshot del negocio
         setTagCounts(businessData.reviewTagCounts || {});
 
         // Fetch subcollections only if business exists and user is owner
@@ -151,7 +153,15 @@ export default function BusinessDashboardPage() {
     return () => unsubBusiness(); // Cleanup subscription on unmount
 
   }, [user, authLoading, businessId, router]);
-
+  
+  // Calcula los tags con votos para mostrar
+  const tagsWithVotes = Object.entries(tagCounts)
+    .map(([tagId, count]) => {
+        const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
+        return tagInfo ? { ...tagInfo, count } : null;
+    })
+    .filter((tag): tag is NonNullable<typeof tag> => tag !== null)
+    .sort((a, b) => b.count - a.count);
 
   if (loading || authLoading) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -163,15 +173,6 @@ export default function BusinessDashboardPage() {
 
   const isBusinessActive = business.status === 'active';
   const statusInfo = getStatusInfo(business);
-
-  // Calcula los tags con votos para mostrar
-  const tagsWithVotes = Object.entries(tagCounts)
-    .map(([tagId, count]) => {
-        const tagInfo = REVIEW_TAG_OPTIONS.find(t => t.id === tagId);
-        return tagInfo ? { ...tagInfo, count } : null;
-    })
-    .filter((tag): tag is NonNullable<typeof tag> => tag !== null)
-    .sort((a, b) => b.count - a.count);
 
   const ActionButtonWrapper = ({ children, disabled, tooltipText }: { children: React.ReactNode, disabled: boolean, tooltipText: string }) => {
     if (disabled) {
@@ -302,13 +303,13 @@ export default function BusinessDashboardPage() {
               <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para gestionar contenido.">
                  <div className="grid grid-cols-2 gap-4">
                     <Button className="w-full" disabled={!isBusinessActive} asChild>
-                        <Link href={`/dashboard/mis-negocios/${businessId}/coupons`}><Settings className="mr-2 h-4 w-4" /> Gestionar Cupones</Link>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/cupones`}><Settings className="mr-2 h-4 w-4" /> Gestionar Cupones</Link>
                     </Button>
                     <Button className="w-full" disabled={!isBusinessActive} asChild>
-                        <Link href={`/dashboard/mis-negocios/${businessId}/events`}><Settings className="mr-2 h-4 w-4" /> Gestionar Eventos</Link>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/eventos`}><Calendar className="mr-2 h-4 w-4" /> Gestionar Eventos</Link>
                     </Button>
                     <Button className="w-full" disabled={!isBusinessActive} asChild>
-                        <Link href={`/dashboard/mis-negocios/${businessId}/jobs`}><Settings className="mr-2 h-4 w-4" /> Gestionar Empleos</Link>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/empleos`}><Briefcase className="mr-2 h-4 w-4" /> Gestionar Empleos</Link>
                     </Button>
                     <Button className="w-full" disabled={!isBusinessActive} asChild>
                         <Link href={`/dashboard/mis-negocios/${businessId}/calendario`}><Calendar className="mr-2 h-4 w-4" /> Configurar Calendario</Link>
