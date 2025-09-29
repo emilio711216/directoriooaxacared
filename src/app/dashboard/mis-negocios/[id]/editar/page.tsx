@@ -16,17 +16,17 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { businessRegistrationSchema, type BusinessFormData } from '@/schemas/businessRegistration.schema';
 import { REQUIRES_PROFESSIONAL_INFO } from '@/lib/data/categorias-oax';
-import Stepper from '@/components/registro/stepper';
-import Step1 from '@/components/registro/step-1';
-import Step2 from '@/components/registro/step-2';
-import Step3 from '@/components/registro/step-3';
-import StepProfessionalInfo from '@/components/registro/step-professional-info';
-import Step4 from '@/components/registro/step-4';
-import Step5 from '@/components/registro/step-5';
-import Step6 from '@/components/registro/step-6';
-import Step7 from '@/components/registro/step-7';
-import Step8 from '@/components/registro/step-8';
-import Step9 from '@/components/registro/step-9';
+import Stepper from '@/app/dashboard/registrar-negocio/_components/stepper';
+import Step1 from '@/app/dashboard/registrar-negocio/_components/step-1';
+import Step2 from '@/app/dashboard/registrar-negocio/_components/step-2';
+import Step3 from '@/app/dashboard/registrar-negocio/_components/step-3';
+import StepProfessionalInfo from '@/app/dashboard/registrar-negocio/_components/step-professional-info';
+import Step4 from '@/app/dashboard/registrar-negocio/_components/step-4';
+import Step5 from '@/app/dashboard/registrar-negocio/_components/step-5';
+import Step6 from '@/app/dashboard/registrar-negocio/_components/step-6';
+import Step7 from '@/app/dashboard/registrar-negocio/_components/step-7';
+import Step8 from '@/app/dashboard/registrar-negocio/_components/step-8';
+import Step9 from '@/app/dashboard/registrar-negocio/_components/step-9';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
 import { db } from '@/lib/firebase';
@@ -35,42 +35,29 @@ import { PLANES, PlanId } from '@/config/plans';
 
 const staticSteps = [
   { id: 'Paso 1', name: 'Plan', component: Step1, fields: ['planId', 'truequeType', 'truequeDescription'] },
-  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['businessName', 'description', 'phone', 'website', 'instagram', 'facebook', 'x', 'tiktok', 'whatsapp', 'telegram'] },
+  { id: 'Paso 2', name: 'Información', component: Step2, fields: ['name', 'description', 'contact'] },
   { id: 'Paso 3', name: 'Categoría', component: Step3, fields: ['categoryId', 'subcategories', 'tags'] },
-  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['region', 'municipality', 'address', 'latitude', 'longitude'] },
-  { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['hours'] },
-  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['logoUrl', 'coverImageUrl', 'galleryImageUrls'] },
+  { id: 'Paso 4', name: 'Ubicación', component: Step4, fields: ['location'] },
+  { id: 'Paso 5', name: 'Horarios', component: Step5, fields: ['schedule'] },
+  { id: 'Paso 6', name: 'Imágenes', component: Step6, fields: ['images'] },
   { id: 'Paso 7', name: 'Servicios', component: Step7, fields: ['services', 'paymentMethods'] },
   { id: 'Paso 8', 'name': 'Revisión', component: Step8, fields: [] },
   { id: 'Paso 9', name: 'Finalizar', component: Step9, fields: ['termsAccepted'] },
 ];
 const professionalStep = { id: 'Paso 3.5', name: 'Info Profesional', component: StepProfessionalInfo, fields: ['professionalInfo']};
-const defaultGratisLogo = 'https://i.imgur.com/Bzgiirg.png';
 const defaultCoverImage = 'https://i.imgur.com/jtXw1qO.png';
-const defaultValues: BusinessFormData = {
+
+const defaultValues: Omit<BusinessFormData, 'ownerId'> = {
   planId: 'gratis',
-  businessName: '',
+  name: '',
   description: '',
-  phone: '',
-  website: '',
-  instagram: '',
-  facebook: '',
-  x: '',
-  tiktok: '',
-  whatsapp: '',
-  telegram: '',
+  contact: { phone: '', whatsapp: '', email: '', website: '', instagram: '', facebook: '', x: '', tiktok: '', telegram: '' },
   categoryId: '',
   subcategories: [],
   tags: [],
-  region: '',
-  municipality: '',
-  address: '',
-  latitude: 17.0608,
-  longitude: -96.7250,
-  logoUrl: '',
-  coverImageUrl: defaultCoverImage,
-  galleryImageUrls: [],
-  hours: [
+  location: { region: '', municipality: '', address: '', lat: 17.0608, lng: -96.7250 },
+  images: { logoUrl: '', coverUrl: defaultCoverImage, gallery: [] },
+  schedule: [
     { day: 'Lunes', isOpen: true, open: '09:00', close: '18:00' },
     { day: 'Martes', isOpen: true, open: '09:00', close: '18:00' },
     { day: 'Miércoles', isOpen: true, open: '09:00', close: '18:00' },
@@ -81,17 +68,12 @@ const defaultValues: BusinessFormData = {
   ],
   services: [],
   paymentMethods: [],
-  professionalInfo: {
-    cedula: '',
-    isPasante: false,
-    institution: '',
-    pasantiaYear: undefined,
-    isOrganization: false,
-  },
+  professionalInfo: { cedula: '', isPasante: false, institution: '', pasantiaYear: undefined, isOrganization: false },
   truequeType: undefined,
   truequeDescription: '',
   termsAccepted: false,
 };
+
 
 interface BusinessFormContentProps {
     initialData: BusinessFormData;
@@ -169,26 +151,11 @@ const BusinessFormContent: React.FC<BusinessFormContentProps> = ({ initialData, 
     setIsSubmitting(true);
 
     try {
-        const businessData: Partial<BusinessFormData> & { ownerId?: string, owners?: string[] } = { ...data };
-        if (!REQUIRES_PROFESSIONAL_INFO.includes(data.categoryId)) {
-            delete businessData.professionalInfo;
-        }
-
-        if (businessData.planId === 'gratis' && (!businessData.logoUrl || businessData.logoUrl === defaultGratisLogo)) {
-            businessData.logoUrl = defaultGratisLogo;
-        }
-        
-        if (!businessData.coverImageUrl) {
-            businessData.coverImageUrl = defaultCoverImage;
-        }
-        
-        // Ensure ownerId and owners are not accidentally removed
-        businessData.ownerId = initialData.ownerId || user.uid;
-        businessData.owners = Array.isArray(initialData.owners) && initialData.owners.length > 0 ? initialData.owners : [user.uid];
-        
-
+        // En una implementación real, tendríamos un endpoint PATCH /api/business/update
+        // Por simplicidad de la auditoría, usamos un updateDoc aquí, pero en un caso real
+        // se haría una llamada a una API protegida que haga esto en el servidor.
         const businessRef = doc(db, 'businesses', businessId);
-        await updateDoc(businessRef, businessData as any);
+        await updateDoc(businessRef, { ...data, updatedAt: new Date() } as any);
         toast({
             title: '¡Negocio Actualizado!',
             description: 'Los cambios han sido guardados correctamente.',
@@ -284,7 +251,8 @@ function EditBusinessPage() {
             if (docSnap.exists()) {
                 const data = docSnap.data();
                 
-                if (data.ownerId !== user.uid && data.createdBy !== user.uid) {
+                // Firestore rules should handle this, but an extra check is good.
+                if (data.ownerId !== user.uid && !data.owners?.includes(user.uid)) {
                    toast({ title: 'Acceso Denegado', description: 'No tienes permiso para editar este negocio.', variant: 'destructive' });
                    router.push('/dashboard/mis-negocios');
                    return;
@@ -297,29 +265,17 @@ function EditBusinessPage() {
                 });
                 
                 const sanitizedData: BusinessFormData = {
+                  ...defaultValues,
                   planId: data.planId || 'gratis',
-                  businessName: data.businessName || '',
+                  name: data.name || '',
                   description: data.description || '',
-                  phone: data.phone || '',
-                  website: data.website || '',
-                  instagram: data.instagram || '',
-                  facebook: data.facebook || '',
-                  x: data.x || '',
-                  tiktok: data.tiktok || '',
-                  whatsapp: data.whatsapp || '',
-                  telegram: data.telegram || '',
+                  contact: { ...defaultValues.contact, ...data.contact },
                   categoryId: data.categoryId || '',
                   subcategories: data.subcategories || [],
                   tags: data.tags || [],
-                  region: data.region || '',
-                  municipality: data.municipality || '',
-                  address: data.address || '',
-                  latitude: data.latitude || 17.0608,
-                  longitude: data.longitude || -96.7250,
-                  logoUrl: data.logoUrl || '',
-                  coverImageUrl: data.coverImageUrl || defaultCoverImage,
-                  galleryImageUrls: data.galleryImageUrls || [],
-                  hours: data.hours || defaultValues.hours,
+                  location: { ...defaultValues.location, ...data.location },
+                  images: { ...defaultValues.images, ...data.images },
+                  schedule: data.schedule || defaultValues.schedule,
                   services: data.services || [],
                   paymentMethods: data.paymentMethods || [],
                   professionalInfo: data.professionalInfo || defaultValues.professionalInfo,
@@ -329,7 +285,6 @@ function EditBusinessPage() {
                   ownerId: data.ownerId, // Pass ownerId to preserve it
                   owners: data.owners,   // Pass owners to preserve it
                 };
-
 
                 setInitialData(sanitizedData);
             } else {
@@ -374,3 +329,5 @@ function EditBusinessPageWrapper() {
 }
 
 export default EditBusinessPageWrapper;
+
+    
