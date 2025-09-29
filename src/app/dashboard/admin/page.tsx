@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -70,7 +71,7 @@ export default function AdminDashboardPage() {
                 { label: 'Negocios Totales', value: totalSnap.data().count, icon: <Building2 className="h-4 w-4 text-muted-foreground" /> },
                 { label: 'Negocios Activos', value: activeSnap.data().count, icon: <Building2 className="h-4 w-4 text-muted-foreground" /> },
                 { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar', href: '/dashboard/admin/negocios-pendientes', icon: <Building2 className="h-4 w-4 text-muted-foreground" /> },
-                { label: 'Configuración del Sitio', value: 'Editar', hint: 'Logo, Hero, etc.', href: '/dashboard/admin/site-settings', icon: <Settings className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Configuración del Sitio', value: 'Editar', hint: 'Logo, Carrusel, etc.', href: '/dashboard/admin/site-settings', icon: <Settings className="h-4 w-4 text-muted-foreground" /> },
                 { label: 'Cupones Activos', value: 0, icon: <Ticket className="h-4 w-4 text-muted-foreground" /> },
                 { label: 'Empleos Activos', value: 0, icon: <Briefcase className="h-4 w-4 text-muted-foreground" /> },
                 { label: 'Eventos Vigentes', value: 0, icon: <Calendar className="h-4 w-4 text-muted-foreground" /> },
@@ -212,7 +213,6 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
-       {/* La sección de negocios pendientes ha sido eliminada como se solicitó */}
     </div>
   );
 }

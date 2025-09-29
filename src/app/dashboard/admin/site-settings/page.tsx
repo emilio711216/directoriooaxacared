@@ -23,10 +23,9 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, PlusCircle, Trash2, Image as ImageIcon } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
-import Image from 'next/image';
 
 const heroImageSchema = z.object({
   url: z.string().optional().or(z.literal('')),
@@ -109,7 +108,9 @@ function SiteSettingsPage() {
         setPageLoading(false);
       }
     }
-    fetchSettings();
+    if (user) {
+        fetchSettings();
+    }
   }, [user, reset, toast]);
 
   const onSubmit = async (data: SiteSettingsFormData) => {
@@ -254,5 +255,3 @@ function SiteSettingsPage() {
 }
 
 export default SiteSettingsPage;
-
-    

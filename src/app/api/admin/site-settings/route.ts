@@ -11,8 +11,8 @@ const heroImageSchema = z.object({
 });
 
 const siteSettingsSchema = z.object({
-  logoUrl: z.string().url().optional().or(z.literal('')),
-  heroImages: z.array(heroImageSchema).min(1),
+  logoUrl: z.string().url('La URL del logo no es válida.').optional().or(z.literal('')),
+  heroImages: z.array(heroImageSchema),
 });
 
 const SETTINGS_DOC_PATH = 'siteConfiguration/main';
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       // Devuelve valores por defecto si el documento no existe
       return NextResponse.json({
         logoUrl: '',
-        heroImages: [{ url: '', alt: '', link: '' }],
+        heroImages: [],
       });
     }
   } catch (err: any) {
