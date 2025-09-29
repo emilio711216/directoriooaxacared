@@ -117,6 +117,16 @@ export const businessRegistrationSchema = z.object({
             message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxTags} etiquetas.`,
         });
     }
+    
+    if (data.images.gallery && data.images.gallery.length > plan.limites.maxGallery) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.too_big,
+            maximum: plan.limites.maxGallery,
+            type: "array",
+            path: ['images', 'gallery'],
+            message: `Tu plan ${plan.nombre} permite hasta ${plan.limites.maxGallery} imágenes en la galería.`,
+        });
+    }
 
     if (data.services && data.services.length > plan.limites.maxServicios) {
         ctx.addIssue({
@@ -184,3 +194,5 @@ export const businessRegistrationSchema = z.object({
 
 export type BusinessFormData = z.infer<typeof businessRegistrationSchema>;
 export type CalendarSettingsFormData = z.infer<typeof calendarSettingsSchema>;
+
+    
