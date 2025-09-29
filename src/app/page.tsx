@@ -15,20 +15,68 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import FeaturedBusinesses from './featured-businesses';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { adminDb } from '@/lib/firebase/admin';
 
-export default function Home() {
-  const heroImage = PlaceHolderImages.find((img) => img.id === 'hero-oaxaca');
+// Revalidar cada hora para obtener nuevas configuraciones
+export const revalidate = 3600;
+
+async function getSiteSettings() {
+  try {
+    const docRef = adminDb.doc('siteConfiguration/main');
+    const docSnap = await docRef.get();
+    if (docSnap.exists()) {
+      return docSnap.data();
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching site settings for homepage:", error);
+    return null;
+  }
+}
+
+export default async function Home() {
+  const siteSettings = await getSiteSettings();
+  const heroImages = siteSettings?.heroImages || [];
+  const defaultHeroImage = PlaceHolderImages.find((img) => img.id === 'hero-oaxaca');
 
   return (
     <div className="flex flex-col">
       <section className="relative h-[60vh] w-full text-white">
-        {heroImage && (
+        {heroImages.length > 0 ? (
+           <Carousel
+            opts={{ loop: true }}
+            className="h-full w-full"
+           >
+            <CarouselContent className="h-full">
+              {heroImages.map((image: any, index: React.Key | null | undefined) => (
+                <CarouselItem key={index} className="relative h-full w-full">
+                  <Image
+                    src={image.url}
+                    alt={image.alt}
+                    fill
+                    className="object-cover"
+                    priority={index === 0}
+                  />
+                  {image.link && (
+                    <Link href={image.link} target="_blank" className="absolute inset-0 z-10" aria-label={image.alt} />
+                  )}
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            {heroImages.length > 1 && (
+                <>
+                    <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-20" />
+                    <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-20" />
+                </>
+            )}
+          </Carousel>
+        ) : defaultHeroImage && (
           <Image
-            src={heroImage.imageUrl}
-            alt={heroImage.description}
+            src={defaultHeroImage.imageUrl}
+            alt={defaultHeroImage.description}
             fill
             className="object-cover"
-            data-ai-hint={heroImage.imageHint}
+            data-ai-hint={defaultHeroImage.imageHint}
             priority
           />
         )}
@@ -79,5 +127,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
