@@ -25,7 +25,7 @@ import StatsChart from './stats-chart';
 import { REVIEW_TAG_OPTIONS } from '@/lib/data/review-tags';
 import { Badge } from '@/components/ui/badge';
 
-const WHATSAPP_CONTACT_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_CONTACT_NUMBER || '5219511234567';
+const WHATSAPP_CONTACT_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_CONTACT_NUMBER || '5219711903366';
 
 // Helper to get status message
 const getStatusInfo = (business: Business) => {
@@ -54,8 +54,8 @@ const getStatusInfo = (business: Business) => {
             <>
                 <DollarSign className="h-4 w-4 text-blue-500" />
                 <AlertTitle>Pago Pendiente</AlertTitle>
-                <AlertDescription>
-                    <p className="mb-2">Tu negocio ha sido aprobado. Para activarlo, realiza el pago y repórtalo con el siguiente folio: <strong className="font-mono">{folio}</strong></p>
+                <AlertDescription className="space-y-3">
+                    <p>Tu negocio ha sido aprobado. Para activarlo, realiza el pago y repórtalo usando tu folio de referencia: <strong className="font-mono text-base">{folio}</strong></p>
                     <Button asChild>
                         <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
                             <MessageCircle className="mr-2 h-4 w-4"/>
