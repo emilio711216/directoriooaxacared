@@ -14,7 +14,11 @@ import BusinessCard from '@/components/business-card';
 async function getFeaturedBusinesses(): Promise<Business[]> {
     try {
         const featuredPlans: PlanId[] = ['plata', 'oro', 'codapo'];
-        const q = query(collection(db, "businesses"), where("planId", "in", featuredPlans));
+        const q = query(
+          collection(db, "businesses"), 
+          where("planId", "in", featuredPlans),
+          where("status", "==", "active")
+        );
         const querySnapshot = await getDocs(q);
         
         const businessesData = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
