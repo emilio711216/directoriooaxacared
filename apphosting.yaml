@@ -7,15 +7,16 @@ runConfig:
   memoryMiB: 1024
 
 env:
+  # Variable pública para el SDK del cliente de Firebase.
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: ${NEXT_PUBLIC_FIREBASE_API_KEY}
+    availability: [BUILD, RUNTIME]
+
+  # Variable pública de ejemplo.
   - variable: NEXT_PUBLIC_APP_NAME
     value: Oaxaca Red
     availability: [BUILD, RUNTIME]
 
-  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    secret: NEXT_PUBLIC_FIREBASE_API_KEY
-    availability: [BUILD, RUNTIME]
-  
-  # Las credenciales de administrador ahora se gestionan a través de 
-  # Application Default Credentials (ADC) en el entorno de App Hosting.
-  # Ya no se declaran explícitamente aquí para el RUNTIME.
-
+# Las credenciales del Admin SDK (FIREBASE_PROJECT_ID, etc.) ya no son necesarias aquí.
+# La inicialización se hace vía Application Default Credentials (ADC) usando la
+# identidad del servicio de App Hosting.

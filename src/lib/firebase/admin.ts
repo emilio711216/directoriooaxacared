@@ -1,41 +1,28 @@
 
-// src/lib/firebase/admin.ts
 import 'server-only';
-import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 
 function initAdminApp(): App {
+  // Si ya hay una app inicializada, la retornamos para evitar errores.
   if (getApps().length) {
     return getApps()[0];
   }
 
-  // Cargar credenciales desde variables de entorno
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-  // Reemplaza los caracteres de escape `\n` por saltos de línea reales en la clave privada
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
-
-  if (!projectId || !clientEmail || !privateKey) {
-    throw new Error(
-      'Faltan las credenciales de administrador de Firebase en las variables de entorno. ' +
-      'Asegúrate de que FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, y FIREBASE_PRIVATE_KEY estén definidas.'
-    );
-  }
-
+  // En un entorno de Google Cloud (App Hosting, Cloud Run, Functions)
+  // o en local con `gcloud auth application-default login`,
+  // initializeApp() sin argumentos funciona automáticamente.
   try {
-    return initializeApp({
-      credential: cert({
-        projectId,
-        clientEmail,
-        privateKey,
-      }),
-    });
+    return initializeApp();
   } catch (error: any) {
-    console.error('Error al inicializar Firebase Admin SDK con credenciales de entorno:', error);
-    throw new Error('No se pudo inicializar el SDK de Administrador de Firebase. Revisa las credenciales.');
+    console.error('Firebase Admin SDK initialization failed.', error);
+    throw new Error('Could not initialize Firebase Admin SDK. Check server logs for details.');
   }
 }
 
-const app: App = initAdminApp();
-export const adminDb = getFirestore(app);
+const adminApp: App = initAdminApp();
+
+export const adminDb = getFirestore(adminApp);
+export const adminAuth = getAuth(adminApp);
 export const AdminTimestamp = Timestamp;
