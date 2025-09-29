@@ -13,12 +13,13 @@ service cloud.firestore {
 
     // Reglas para Negocios
     match /businesses/{businessId} {
-      // Lectura pública para negocios activos
-      allow read: if resource.data.status == 'active';
-      
-      // Lectura para el dueño o admin sin importar el estado
-      allow get: if request.auth.uid == resource.data.ownerId || 
-                    (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin', 'agent']));
+      // Regla de lectura unificada:
+      // - Pública: Negocios activos.
+      // - Propietario: Sus propios negocios, sin importar el estado.
+      // - Administrador/Agente: Todos los negocios, sin importar el estado.
+      allow read: if resource.data.status == 'active' ||
+                   (request.auth != null && request.auth.uid == resource.data.ownerId) ||
+                   (request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin', 'agent']));
 
       // Creación: solo usuarios autenticados
       allow create: if request.auth != null;
@@ -30,7 +31,7 @@ service cloud.firestore {
                         request.resource.data.status == 'rejected' ||
                         request.resource.data.status == 'paused' ||
                         request.resource.data.status == 'pending_payment' ||
-                        request.resource.data.status == 'pending_review'); // FIX: Added pending_review
+                        request.resource.data.status == 'pending_review');
       
       // Borrado: Solo el dueño puede borrar. Considerar si se debe permitir.
       allow delete: if request.auth.uid == resource.data.ownerId;
@@ -48,7 +49,7 @@ service cloud.firestore {
         allow write: if request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
       }
 
-      // Regla específica para votos de opinión
+      // Reglas para votos de opinión
       match /reviewTags/{voteId} {
         // Cualquiera puede leer votos
         allow read;

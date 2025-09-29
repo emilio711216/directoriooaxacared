@@ -9,21 +9,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
   Users,
   Building2,
-  CheckCircle,
-  XCircle,
-  ShieldQuestion,
-  ExternalLink,
-  Loader2,
   Ticket,
   Briefcase,
   Calendar,
@@ -41,28 +28,17 @@ import { collection, query, where, getDocs, getCountFromServer, DocumentData } f
 import { db } from '@/lib/firebase';
 import { PLANES, PlanId } from '@/config/plans';
 import { regions, municipalities } from '@/lib/data';
-import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { updateBusinessStatus } from '@/ai/flows/manage-business-status';
-import { useToast } from '@/hooks/use-toast';
-
-type BusinessData = {
-  id: string;
-  businessName: string;
-  planId: PlanId;
-  createdAt: any;
-  ownerId: string;
-};
 
 type Kpi = {
     label: string;
     value: string | number;
     hint?: string;
     href?: string;
+    icon?: React.ReactNode;
 };
 
 export default function AdminDashboardPage() {
-  const { toast } = useToast();
   const [kpis, setKpis] = useState<Kpi[]>([]);
   const [loadingKpis, setLoadingKpis] = useState(true);
   
@@ -70,14 +46,9 @@ export default function AdminDashboardPage() {
   const [businessesByRegion, setBusinessesByRegion] = useState<{ name: string; total: number }[]>([]);
   const [topMunicipalities, setTopMunicipalities] = useState<{ name: string; total: number }[]>([]);
 
-  const [pendingBusinesses, setPendingBusinesses] = useState<BusinessData[]>([]);
-  const [loadingTables, setLoadingTables] = useState(true);
-  const [updatingBusinessId, setUpdatingBusinessId] = useState<string | null>(null);
-
   useEffect(() => {
     async function fetchDashboardData() {
         setLoadingKpis(true);
-        setLoadingTables(true);
         try {
             // --- KPI Fetching ---
             const businessesCollection = collection(db, 'businesses');
@@ -96,14 +67,14 @@ export default function AdminDashboardPage() {
             ]);
 
             setKpis([
-                { label: 'Negocios Totales', value: totalSnap.data().count },
-                { label: 'Negocios Activos', value: activeSnap.data().count },
-                { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar', href: '/dashboard/admin/negocios-pendientes' },
-                { label: 'Cupones Activos', value: 0 },
-                { label: 'Empleos Activos', value: 0 },
-                { label: 'Eventos Vigentes', value: 0 },
-                { label: 'Usuarios Totales', value: usersSnap.data().count },
-                { label: 'Ingresos', value: '$0.00', hint: 'Este mes' },
+                { label: 'Negocios Totales', value: totalSnap.data().count, icon: <Building2 className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Negocios Activos', value: activeSnap.data().count, icon: <Building2 className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Pendientes', value: pendingSnap.data().count, hint: 'Por aprobar', href: '/dashboard/admin/negocios-pendientes', icon: <Building2 className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Cupones Activos', value: 0, icon: <Ticket className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Empleos Activos', value: 0, icon: <Briefcase className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Eventos Vigentes', value: 0, icon: <Calendar className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Usuarios Totales', value: usersSnap.data().count, icon: <Users className="h-4 w-4 text-muted-foreground" /> },
+                { label: 'Ingresos', value: '$0.00', hint: 'Este mes', icon: <Users className="h-4 w-4 text-muted-foreground" /> },
             ]);
 
             // --- Chart Data Fetching ---
@@ -145,54 +116,33 @@ export default function AdminDashboardPage() {
                 total: count,
             })).sort((a, b) => b.total - a.total).slice(0, 10));
 
-            // --- Table Data ---
-            const pendingSnapshot = await getDocs(query(businessesCollection, where('status', '==', 'pending_review'), where('createdAt', 'asc')));
-            setPendingBusinesses(pendingSnapshot.docs.map(doc => ({
-              id: doc.id,
-              businessName: doc.data().businessName,
-              planId: doc.data().planId || 'gratis',
-              createdAt: doc.data().createdAt,
-              ownerId: doc.data().ownerId,
-            })) as BusinessData[]);
-
-
         } catch (e) {
             console.error("Error fetching dashboard data: ", e);
         } finally {
             setLoadingKpis(false);
-            setLoadingTables(false);
         }
     }
     fetchDashboardData();
   }, []);
-
-  const handleStatusUpdate = async (businessId: string, newStatus: 'active' | 'rejected') => {
-    setUpdatingBusinessId(businessId);
-    try {
-        await updateBusinessStatus({ businessId, status: newStatus });
-        setPendingBusinesses(prev => prev.filter(b => b.id !== businessId));
-        toast({
-            title: '¡Éxito!',
-            description: `El negocio ha sido ${newStatus === 'active' ? 'aprobado' : 'rechazado'}.`
-        });
-    } catch (error) {
-        console.error('Error updating business status:', error);
-        toast({
-            title: 'Error',
-            description: 'No se pudo actualizar el estado del negocio.',
-            variant: 'destructive',
-        });
-    } finally {
-        setUpdatingBusinessId(null);
-    }
-  };
   
   const KpiCard = ({ kpi }: { kpi: Kpi }) => {
+    const isPendingCard = kpi.label === 'Pendientes';
+    const hasPendingItems = isPendingCard && typeof kpi.value === 'number' && kpi.value > 0;
+    const isClear = isPendingCard && typeof kpi.value === 'number' && kpi.value === 0;
+
+    const cardClasses = `hover:shadow-lg transition-shadow ${
+        hasPendingItems
+            ? 'bg-yellow-100 border-yellow-400 dark:bg-yellow-900/30'
+            : isClear
+            ? 'bg-green-100 border-green-400 dark:bg-green-900/30'
+            : ''
+    }`;
+
     const cardContent = (
-      <Card className="hover:shadow-lg transition-shadow">
+      <Card className={cardClasses}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{kpi.label}</CardTitle>
-             <Users className="h-4 w-4 text-muted-foreground" />
+             {kpi.icon}
         </CardHeader>
         <CardContent>
             <div className="text-2xl font-bold">{kpi.value}</div>
@@ -210,9 +160,21 @@ export default function AdminDashboardPage() {
         <h2 className="text-3xl font-bold tracking-tight">Dashboard de Administrador</h2>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {kpis.map(kpi => (
-             <KpiCard key={kpi.label} kpi={kpi} />
-        ))}
+        {loadingKpis ? (
+            Array.from({ length: 8 }).map((_, i) => (
+                <Card key={i}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <div className="h-4 bg-gray-200 rounded w-2/3 animate-pulse"></div>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="h-8 bg-gray-200 rounded w-1/3 animate-pulse mb-2"></div>
+                        <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse"></div>
+                    </CardContent>
+                </Card>
+            ))
+        ) : (
+            kpis.map(kpi => <KpiCard key={kpi.label} kpi={kpi} />)
+        )}
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4">
@@ -249,71 +211,7 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       </div>
-       <Card>
-        <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-                <ShieldQuestion />
-                <span>Negocios Pendientes de Revisión</span>
-            </CardTitle>
-            <CardDescription>
-            Aquí se listan los negocios que esperan tu aprobación para ser publicados.
-            </CardDescription>
-        </CardHeader>
-        <CardContent>
-            {loadingTables ? (
-                <div className="flex items-center justify-center p-12">
-                  <Loader2 className="h-8 w-8 animate-spin" />
-                </div>
-            ) : pendingBusinesses.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground">
-                    <CheckCircle className="mx-auto h-12 w-12 text-green-500" />
-                    <h3 className="mt-4 text-xl font-semibold">¡Todo al día!</h3>
-                    <p className="mt-2">No hay negocios pendientes de revisión en este momento.</p>
-                </div>
-            ) : (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Nombre del Negocio</TableHead>
-                            <TableHead>Plan</TableHead>
-                            <TableHead>Fecha de Solicitud</TableHead>
-                            <TableHead className="text-right">Acciones</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {pendingBusinesses.map(business => (
-                            <TableRow key={business.id} className={updatingBusinessId === business.id ? 'opacity-50' : ''}>
-                                <TableCell className="font-medium">{business.businessName}</TableCell>
-                                <TableCell>{PLANES[business.planId]?.nombre || 'No especificado'}</TableCell>
-                                <TableCell>
-                                    {business.createdAt?.toDate().toLocaleDateString('es-MX', {
-                                        year: 'numeric', month: 'long', day: 'numeric'
-                                    }) || 'N/A'}
-                                </TableCell>
-                                <TableCell className="text-right space-x-2">
-                                    <Button variant="outline" size="sm" asChild>
-                                        <Link href={`/directorio/${business.id}?preview=true`} target="_blank">
-                                            <ExternalLink className="mr-2 h-4 w-4"/> Revisar Ficha
-                                        </Link>
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleStatusUpdate(business.id, 'rejected')} disabled={updatingBusinessId === business.id}>
-                                        {updatingBusinessId === business.id ? <Loader2 className="animate-spin" /> : <XCircle />}
-                                        <span className="sr-only">Rechazar</span>
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-500/10 hover:text-green-600" onClick={() => handleStatusUpdate(business.id, 'active')} disabled={updatingBusinessId === business.id}>
-                                        {updatingBusinessId === business.id ? <Loader2 className="animate-spin" /> : <CheckCircle />}
-                                        <span className="sr-only">Aprobar</span>
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            )}
-        </CardContent>
-       </Card>
+       {/* La sección de negocios pendientes ha sido eliminada como se solicitó */}
     </div>
   );
 }
-
-    
