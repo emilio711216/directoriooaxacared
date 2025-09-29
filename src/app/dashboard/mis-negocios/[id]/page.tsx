@@ -45,7 +45,7 @@ const getStatusInfo = (business: Business) => {
       };
     case 'pending_payment':
       const folio = business.paymentFolio || 'N/A';
-      const whatsappMessage = encodeURIComponent(`Hola Oaxaca Red, quiero reportar el pago para mi negocio "${business.businessName}" con el folio ${folio}. Adjunto mi comprobante.`);
+      const whatsappMessage = encodeURIComponent(`Hola Oaxaca Red, quiero reportar el pago para mi negocio "${business.name}" con el folio ${folio}. Adjunto mi comprobante.`);
       const whatsappLink = `https://wa.me/${WHATSAPP_CONTACT_NUMBER}?text=${whatsappMessage}`;
       
       return {
@@ -202,7 +202,7 @@ export default function BusinessDashboardPage() {
       
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{business.businessName}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{business.name}</h1>
           <p className="text-muted-foreground">Panel de control de tu negocio.</p>
         </div>
         <Button variant="outline" asChild>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,7 +20,7 @@ import Link from 'next/link';
 
 interface Business extends DocumentData {
     id: string;
-    businessName: string;
+    name: string;
     status: 'pending_review' | 'pending_payment' | 'active' | 'rejected' | 'paused';
     createdAt: any;
 }
@@ -119,7 +120,7 @@ export default function MisNegociosPage() {
                 {businesses.map(business => (
                     <Card key={business.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4">
                         <div className="flex-grow mb-4 sm:mb-0">
-                            <h4 className="font-semibold text-lg">{business.businessName}</h4>
+                            <h4 className="font-semibold text-lg">{business.name}</h4>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
                                 <span className={`h-2 w-2 rounded-full ${statusColors[business.status] || 'bg-gray-400'}`}></span>
                                 <span>{statusLabels[business.status] || business.status}</span>

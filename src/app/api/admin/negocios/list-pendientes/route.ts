@@ -18,7 +18,7 @@ export async function GET(req: Request) {
         const data = d.data();
         return {
             id: d.id,
-            businessName: data.businessName,
+            businessName: data.name, // Ajustado al nuevo schema
             planId: data.planId,
             status: data.status,
             createdAt: data.createdAt?.toDate()?.toISOString(), // Serializar timestamp

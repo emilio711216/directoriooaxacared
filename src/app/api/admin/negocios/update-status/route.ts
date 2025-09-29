@@ -14,7 +14,7 @@ const BodySchema = z.object({
 export async function POST(req: Request) {
   try {
     // Protección del endpoint
-    await requireAdmin(req.headers.get('authorization') || undefined);
+    const decodedToken = await requireAdmin(req.headers.get('authorization') || undefined);
     
     const body = await req.json();
     const { businessId, status } = BodySchema.parse(body);
@@ -48,6 +48,17 @@ export async function POST(req: Request) {
         if (plan && plan.precioMensual > 0) {
           update.paymentFolio = data.paymentFolio ?? `OAX-RED-${businessId.substring(0,6).toUpperCase()}`;
         }
+      }
+
+      // Añade registro de moderación
+      if (status === 'active' && from.startsWith('pending')) {
+          update.moderation = {
+              approvedAt: new Date(),
+              approvedBy: decodedToken.uid,
+          };
+          update.visibility = {
+            startAt: new Date(),
+          }
       }
       
       tx.update(ref, update);
