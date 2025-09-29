@@ -1,10 +1,11 @@
 
 import type { Metadata } from 'next';
-import { Alegreya } from 'next/font/google';
+import { Alegreya, Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/contexts/auth-context';
 import MainLayout from '@/components/main-layout';
 import { verifyDatasets } from '@/lib/guards/verify-datasets';
+import { cn } from '@/lib/utils';
 
 // Run data verification at build time
 try {
@@ -18,7 +19,13 @@ try {
 const alegreya = Alegreya({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-alegreya',
+  variable: '--font-headline',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-sans',
 });
 
 export const metadata: Metadata = {
@@ -33,8 +40,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${alegreya.variable}`}>
-      <body className="font-body antialiased">
+    <html lang="es" className={cn('scroll-smooth', alegreya.variable, inter.variable)}>
+      <body className="font-sans antialiased">
         <AuthProvider>
           <MainLayout>{children}</MainLayout>
         </AuthProvider>

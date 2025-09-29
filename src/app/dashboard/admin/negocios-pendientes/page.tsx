@@ -28,6 +28,8 @@ import type { PlanId } from '@/config/plans';
 import { PLANES } from '@/config/plans';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { updateBusinessStatus } from '@/ai/flows/manage-business-status';
+
 
 interface Business extends DocumentData {
     id: string;
@@ -52,67 +54,65 @@ export default function PendingBusinessesPage() {
   const { user } = useAuth();
   const roles = user?.roles || [];
   const { toast } = useToast();
-  const router = useRouter();
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [isPendingTransition, startTransition] = useTransition();
+  const [isUpdating, setIsUpdating] = useState<{ id: string, action: 'approving' | 'rejecting' | 'activating' } | null>(null);
 
   const isAdmin = roles.includes('admin');
 
+  async function fetchBusinesses() {
+    setLoading(true);
+    try {
+      const q = query(
+          collection(db, 'businesses'), 
+          where('status', 'in', ['pending_review', 'pending_payment']),
+          orderBy('createdAt', 'asc')
+      );
+      const querySnapshot = await getDocs(q);
+      const businessesData = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+      } as Business));
+      setBusinesses(businessesData);
+    } catch (error) {
+      console.error("Error fetching businesses: ", error);
+      toast({ title: "Error", description: "No se pudieron cargar los negocios.", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  }
+  
   useEffect(() => {
     if (user && isAdmin) {
-      const fetchBusinesses = async () => {
-          setLoading(true);
-          try {
-            const q = query(
-                collection(db, 'businesses'), 
-                where('status', 'in', ['pending_review', 'pending_payment']),
-                orderBy('createdAt', 'asc')
-            );
-            const querySnapshot = await getDocs(q);
-            const businessesData = querySnapshot.docs.map(doc => ({
-              id: doc.id,
-              ...doc.data(),
-            } as Business));
-            setBusinesses(businessesData);
-          } catch (error) {
-            console.error("Error fetching businesses: ", error);
-            toast({ title: "Error", description: "No se pudieron cargar los negocios.", variant: "destructive" });
-          } finally {
-            setLoading(false);
-          }
-        };
-        fetchBusinesses();
+      fetchBusinesses();
     }
-  }, [user, isAdmin, toast]);
+  }, [user, isAdmin]);
+
 
   async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment', reason?: string) {
-    setPendingId(businessId);
+    const action = status === 'active' ? 'activating' : status === 'rejected' ? 'rejecting' : 'approving';
+    setIsUpdating({ id: businessId, action });
+    
     try {
-      const res = await fetch('/api/admin/negocios/update-status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId, status, reason }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'No se pudo actualizar el estado.');
-
+      const result = await updateBusinessStatus({ businessId, status });
+      if (!result.success) {
+          throw new Error('La actualización del estado del negocio falló en el servidor.');
+      }
+      
       toast({ 
           title: "¡Éxito!", 
           description: `El estado del negocio ha sido actualizado.`,
       });
-
-      startTransition(() => {
-        router.refresh();
-      });
+      
+      // Recargar la lista de negocios para reflejar los cambios
+      await fetchBusinesses();
 
     } catch (e: any) {
       console.error('handleStatusUpdate Error:', e);
-      toast({ title: "Error al actualizar", description: e.message, variant: "destructive" });
+      toast({ title: "Error al actualizar", description: `No se pudo actualizar el negocio. ${e.message}`, variant: "destructive" });
     } finally {
-      setPendingId(null);
+      setIsUpdating(null);
     }
   }
 
@@ -165,10 +165,11 @@ export default function PendingBusinessesPage() {
                        const plan = PLANES[business.planId];
                        const isPaidPlan = plan?.precioMensual > 0;
                        const approvalStatus: 'active' | 'pending_payment' = isPaidPlan ? 'pending_payment' : 'active';
-                       const isUpdating = pendingId === business.id || isPendingTransition;
+                       
+                       const isCurrentAction = isUpdating?.id === business.id;
 
                        return (
-                        <TableRow key={business.id} className={isUpdating ? 'opacity-50' : ''}>
+                        <TableRow key={business.id} className={isCurrentAction ? 'opacity-50' : ''}>
                             <TableCell className="font-medium">{business.businessName}</TableCell>
                             <TableCell>{plan?.nombre || 'No especificado'}</TableCell>
                             <TableCell>
@@ -184,17 +185,17 @@ export default function PendingBusinessesPage() {
                                 
                                 {business.status === 'pending_review' && (
                                     <>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleStatusUpdate(business.id, 'rejected')} disabled={isUpdating} title="Rechazar negocio">
-                                            {pendingId === business.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <XCircle className="h-5 w-5" />}
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => handleStatusUpdate(business.id, 'rejected')} disabled={!!isUpdating} title="Rechazar negocio">
+                                            {isCurrentAction && isUpdating.action === 'rejecting' ? <Loader2 className="h-4 w-4 animate-spin"/> : <XCircle className="h-5 w-5" />}
                                         </Button>
-                                        <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-500/10 hover:text-green-600" onClick={() => handleStatusUpdate(business.id, approvalStatus)} disabled={isUpdating} title={isPaidPlan ? "Aprobar y marcar como pendiente de pago" : "Aprobar y activar"}>
-                                            {pendingId === business.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle className="h-5 w-5" />}
+                                        <Button variant="ghost" size="icon" className="text-green-600 hover:bg-green-500/10 hover:text-green-600" onClick={() => handleStatusUpdate(business.id, approvalStatus)} disabled={!!isUpdating} title={isPaidPlan ? "Aprobar y marcar como pendiente de pago" : "Aprobar y activar"}>
+                                            {isCurrentAction && isUpdating.action === 'approving' ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle className="h-5 w-5" />}
                                         </Button>
                                     </>
                                 )}
                                 {business.status === 'pending_payment' && (
-                                     <Button variant="default" size="sm" onClick={() => handleStatusUpdate(business.id, 'active')} disabled={isUpdating} title="Confirmar pago y activar negocio">
-                                        {pendingId === business.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldCheck className="mr-2 h-4 w-4" />}
+                                     <Button variant="default" size="sm" onClick={() => handleStatusUpdate(business.id, 'active')} disabled={!!isUpdating} title="Confirmar pago y activar negocio">
+                                        {isCurrentAction && isUpdating.action === 'activating' ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ShieldCheck className="mr-2 h-4 w-4" />}
                                         Activar Pago
                                     </Button>
                                 )}

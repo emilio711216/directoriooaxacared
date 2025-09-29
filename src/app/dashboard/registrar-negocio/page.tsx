@@ -175,7 +175,7 @@ const BusinessFormContent = () => {
             createdBy: user.uid,
             owners: [user.uid],
             createdAt: serverTimestamp(),
-            status: 'pending_review', // FIX: Use 'pending_review' consistently
+            status: 'pending_review',
         };
 
         // Filter out professionalInfo if not needed

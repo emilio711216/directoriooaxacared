@@ -15,9 +15,9 @@ async function getFeaturedBusinesses(): Promise<Business[]> {
     try {
         const featuredPlans: PlanId[] = ['plata', 'oro', 'codapo'];
         const q = query(
-            collection(db, "businesses"), 
-            where("planId", "in", featuredPlans),
-            where("status", "==", "active") // Ensure only active businesses are featured
+          collection(db, "businesses"), 
+          where("planId", "in", featuredPlans),
+          where("status", "==", "active")
         );
         const querySnapshot = await getDocs(q);
         
@@ -33,8 +33,8 @@ async function getFeaturedBusinesses(): Promise<Business[]> {
              category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
              categoryId: data.categoryId || '',
              image: 'business-1', // Placeholder image, can be improved later
-             rating: (data.businessName.length % 4) + 1.5, // Mock rating
-             reviewsCount: Math.floor(((data.businessName.length % 4) + 1.5) * 13), // Mock reviews
+             rating: (data.businessName?.length % 3) + 2.5, // Mock rating
+             reviewsCount: Math.floor(((data.businessName?.length % 3) + 2.5) * 13), // Mock reviews
              regionId: data.region || '',
              municipalityId: data.municipality || '',
              planId: planId,

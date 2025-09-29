@@ -32,9 +32,13 @@ export default function BusinessCard({ business }: BusinessCardProps) {
         business.isFeatured && "border-primary ring-2 ring-primary/50"
         )}>
         {business.isFeatured && (
-           <div className="absolute top-2 -right-11 z-10 transform rotate-45 bg-primary px-10 py-1 text-xs font-bold text-primary-foreground shadow-lg flex items-center gap-1">
-              <Star className="h-3 w-3" />
-              <span>DESTACADO</span>
+           <div className="absolute top-2 -right-10 z-10">
+            <div className="w-36 h-8 flex justify-center items-center bg-primary transform rotate-45">
+              <span className="text-primary-foreground text-xs font-bold flex items-center gap-1">
+                <Star className="h-3 w-3" />
+                DESTACADO
+              </span>
+            </div>
            </div>
         )}
         <CardHeader className="p-0">

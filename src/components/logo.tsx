@@ -28,7 +28,7 @@ export default function Logo() {
           OAXACA
         </text>
         <text
-          x="105"
+          x="110"
           y="22"
           fontFamily="Alegreya, serif"
           fontSize="24"
