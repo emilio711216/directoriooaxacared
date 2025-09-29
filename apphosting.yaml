@@ -15,6 +15,7 @@ env:
     secret: NEXT_PUBLIC_FIREBASE_API_KEY
     availability: [BUILD, RUNTIME]
   
-  # Las credenciales de administrador ahora se gestionan a través de variables de entorno
-  # cargadas desde .env, por lo que no se declaran aquí para el RUNTIME, 
-  # evitando conflictos con la autenticación explícita.
+  # Las credenciales de administrador ahora se gestionan a través de 
+  # Application Default Credentials (ADC) en el entorno de App Hosting.
+  # Ya no se declaran explícitamente aquí para el RUNTIME.
+
