@@ -26,20 +26,39 @@ import { Input } from '@/components/ui/input';
 import { Loader2, PlusCircle, Trash2, Image as ImageIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
-import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
-import { Separator } from '@/components/ui/separator';
 
 const heroImageSchema = z.object({
-  url: z.string().url('La URL de la imagen no es válida.'),
-  alt: z.string().min(1, 'El texto alternativo es obligatorio.'),
+  url: z.string().optional().or(z.literal('')),
+  alt: z.string().optional(),
   link: z.string().url('El enlace no es válido.').optional().or(z.literal('')),
+}).superRefine((data, ctx) => {
+    if (data.url && data.url.trim() !== '') {
+        const urlValidation = z.string().url('La URL de la imagen no es válida.').safeParse(data.url);
+        if(!urlValidation.success) {
+             ctx.addIssue({
+                path: ['url'],
+                message: 'La URL de la imagen no es válida.',
+                code: z.ZodIssueCode.custom,
+            });
+        }
+
+        if (!data.alt || data.alt.trim() === '') {
+            ctx.addIssue({
+                path: ['alt'],
+                message: 'El texto alternativo es obligatorio si hay una URL.',
+                code: z.ZodIssueCode.custom,
+            });
+        }
+    }
 });
+
 
 const siteSettingsSchema = z.object({
   logoUrl: z.string().url('La URL del logo no es válida.').optional().or(z.literal('')),
-  heroImages: z.array(heroImageSchema).min(1, 'Debes tener al menos una imagen en el carrusel.'),
+  heroImages: z.array(heroImageSchema),
 });
+
 
 type SiteSettingsFormData = z.infer<typeof siteSettingsSchema>;
 
@@ -76,8 +95,13 @@ function SiteSettingsPage() {
         });
         if (response.ok) {
           const data = await response.json();
-          setInitialData(data);
-          reset(data);
+          // Asegurarse de que heroImages siempre sea un array, incluso si está vacío en la BD
+          const sanitizedData = {
+              ...data,
+              heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }]
+          };
+          setInitialData(sanitizedData);
+          reset(sanitizedData);
         }
       } catch (error) {
         toast({ title: 'Error', description: 'No se pudo cargar la configuración.', variant: 'destructive' });
@@ -93,13 +117,20 @@ function SiteSettingsPage() {
     setIsSubmitting(true);
     try {
       const idToken = await user.getIdToken();
+      
+      // Filtrar imágenes del carrusel que están completamente vacías
+      const cleanedData = {
+        ...data,
+        heroImages: data.heroImages.filter(image => image.url && image.url.trim() !== ''),
+      };
+
       const response = await fetch('/api/admin/site-settings', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(cleanedData),
       });
 
       if (!response.ok) {
