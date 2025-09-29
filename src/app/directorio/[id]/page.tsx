@@ -4,7 +4,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { doc, getDoc, collection, query, orderBy, getDocs, DocumentData, Timestamp, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { notFound } from 'next/navigation';
+import { notFound, useSearchParams } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -16,7 +16,7 @@ import { Clock, MapPin, Phone, Globe, Info, CreditCard, Star, MessageSquare, Ins
 import Image from 'next/image';
 import Link from 'next/link';
 import BusinessMap from './business-map';
-import { CATEGORIAS_OAX } from '@/lib/data/categorias-oax';
+import { CATEGORIAS_OAX, getSubcategoryOptions } from '@/lib/data/categorias-oax';
 import StarRating from '@/components/star-rating';
 import {
   Carousel,
@@ -46,6 +46,7 @@ import { Separator } from '@/components/ui/separator';
 import { jobBenefitsOptions } from '@/schemas/job.schema';
 import QRCode from 'qrcode.react';
 import BookingCalendar from './booking-calendar';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 
 const XIcon = () => (
@@ -72,8 +73,10 @@ const convertTimestamps = (data: any) => {
   return convertedData;
 };
 
+const PageContent = ({ params }: { params: { id: string } }) => {
+  const searchParams = useSearchParams();
+  const isPreview = searchParams.get('preview') === 'true';
 
-export default function BusinessDetailPage({ params }: { params: { id: string } }) {
   const [business, setBusiness] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedJob, setSelectedJob] = useState<any | null>(null);
@@ -101,6 +104,14 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
 
             if (docSnap.exists()) {
                 const data = docSnap.data();
+                
+                // Si no está activo y no es preview, no mostrar
+                if (data.status !== 'active' && !isPreview) {
+                    setBusiness(null);
+                    setLoading(false);
+                    return;
+                }
+                
                 const businessId = docSnap.id;
 
                 const jobsQuery = query(collection(db, `businesses/${businessId}/jobs`), where('status', '==', 'active'), orderBy('createdAt', 'desc'));
@@ -120,40 +131,19 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                 const eventsSnapshot = await getDocs(eventsQuery);
                 const events = eventsSnapshot.docs.map(doc => ({ id: doc.id, ...convertTimestamps(doc.data()) }));
 
-                const mockRating = (data.businessName?.length % 4) + 1.5;
+                const mockRating = (data.name?.length % 4) + 1.5;
 
                 setBusiness({
                     id: businessId,
-                    name: data.businessName || 'Nombre no disponible',
-                    description: data.description || '',
+                    ...data,
+                    name: data.name || 'Nombre no disponible',
                     category: CATEGORIAS_OAX.find(c => c.slug === data.categoryId)?.nombre || data.categoryId || 'Sin categoría',
-                    tags: data.tags || [],
-                    address: data.address || '',
-                    latitude: data.latitude || 0,
-                    longitude: data.longitude || 0,
-                    hours: data.hours || [],
-                    services: data.services || [],
-                    paymentMethods: data.paymentMethods || [],
+                    subcategories: data.subcategories || [],
                     rating: mockRating,
                     reviewsCount: Math.floor(mockRating * 13),
-                    reviewTagCounts: data.reviewTagCounts || {},
-                    phone: data.phone || null,
-                    website: data.website || null,
-                    whatsapp: data.whatsapp || null,
-                    telegram: data.telegram || null,
-                    facebook: data.facebook || null,
-                    instagram: data.instagram || null,
-                    x: data.x || null,
-                    tiktok: data.tiktok || null,
-                    logoUrl: data.logoUrl || null,
-                    coverImageUrl: data.coverImageUrl || null,
-                    galleryImageUrls: data.galleryImageUrls || [],
-                    planId: (data.planId as PlanId) || 'gratis',
                     jobs,
                     coupons,
                     events,
-                    ownerId: data.ownerId || null,
-                    calendarSettings: data.calendarSettings || null,
                 });
             } else {
                 setBusiness(null); // Explicitly set to null if not found
@@ -166,7 +156,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
         }
     }
     getBusiness();
-  }, [params.id]);
+  }, [params.id, isPreview]);
 
   // After loading, if business is still null, then it's a real 404
   if (!loading && !business) {
@@ -190,33 +180,43 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
     );
   }
 
-  // At this point, business is guaranteed to be non-null
-  const plan = PLANES[business.planId];
-  const coverImage = business.coverImageUrl || defaultCoverImage;
+  const plan = PLANES[(business.planId as PlanId) || 'gratis'];
+  const coverImage = business.images?.coverUrl || defaultCoverImage;
   const tabs = [
       { name: 'Empleos', data: business.jobs, icon: Briefcase },
       { name: 'Cupones', data: business.coupons, icon: Ticket },
       { name: 'Eventos', data: business.events, icon: CalendarIcon },
   ].filter(tab => tab.data && tab.data.length > 0);
-
+  
   const getBenefitLabel = (benefitId: string) => {
     return jobBenefitsOptions.find(opt => opt.id === benefitId)?.label || benefitId;
   }
+  
+  const subcategoryLabels = business.subcategories?.map((slug: string) => getSubcategoryOptions(business.categoryId).find(s => s.value === slug)?.label).filter(Boolean);
 
   return (
     <div className="container mx-auto px-4 py-12">
-      <Suspense fallback={null}>
-        <ViewTracker businessId={params.id} />
-      </Suspense>
+      {!isPreview && <Suspense fallback={null}><ViewTracker businessId={params.id} /></Suspense>}
+
+      {isPreview && (
+        <Alert variant="default" className="mb-8 border-yellow-500 bg-yellow-50 text-yellow-900">
+            <Info className="h-4 w-4 !text-yellow-600" />
+            <AlertTitle>Modo de Previsualización</AlertTitle>
+            <AlertDescription>
+                Estás viendo una vista previa de cómo se verá tu negocio. Esta página no es visible públicamente todavía.
+            </AlertDescription>
+        </Alert>
+      )}
+      
       {/* Header section */}
       <section className="relative h-72 w-full rounded-lg overflow-hidden text-white mb-8">
         <Image src={coverImage} alt={business.name} fill className="object-cover" priority />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
         <div className="relative z-10 flex h-full flex-col items-end justify-between p-8 gap-6 md:flex-row">
             <div className="flex flex-row items-end gap-6 w-full">
-                {business.logoUrl && (
+                {business.images?.logoUrl && (
                     <div className="relative h-32 w-32 rounded-md border-4 border-background shadow-lg overflow-hidden flex-shrink-0 -mb-10">
-                        <Image src={business.logoUrl} alt={`Logo de ${business.name}`} fill className="object-cover" />
+                        <Image src={business.images.logoUrl} alt={`Logo de ${business.name}`} fill className="object-cover" />
                     </div>
                 )}
                 <div className="flex flex-col">
@@ -234,22 +234,21 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
         </div>
       </section>
       
-      {/* Main Content */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
         <div className="md:col-span-2 space-y-8">
             <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><Info className="text-primary" /><span>Acerca de este negocio</span></CardTitle></CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground">{business.description || 'No hay descripción disponible.'}</p>
-                    {business.tags?.length > 0 && (
+                    <p className="text-muted-foreground whitespace-pre-wrap">{business.description || 'No hay descripción disponible.'}</p>
+                    {(business.tags?.length > 0 || subcategoryLabels?.length > 0) && (
                         <div className="flex flex-wrap gap-2 mt-4">
-                            {business.tags.map((tag: string) => <Badge key={tag} variant="outline">{tag}</Badge>)}
+                            {subcategoryLabels?.map((tag: string) => <Badge key={tag} variant="outline">{tag}</Badge>)}
+                            {business.tags.map((tag: string) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
                         </div>
                     )}
                 </CardContent>
             </Card>
 
-            {/* TABS SECTION */}
             {tabs.length > 0 && (
                 <Tabs defaultValue={tabs[0].name} className="w-full">
                     <TabsList className={`grid w-full grid-cols-${tabs.length}`}>
@@ -257,8 +256,6 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                            <TabsTrigger key={tab.name} value={tab.name}><tab.icon className="mr-2 h-4 w-4"/>{tab.name}</TabsTrigger>
                        ))}
                     </TabsList>
-
-                    {/* Jobs Content */}
                     <TabsContent value="Empleos">
                         <Card>
                             <CardHeader><CardTitle>Vacantes de Empleo Disponibles</CardTitle></CardHeader>
@@ -276,8 +273,6 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                             </CardContent>
                         </Card>
                     </TabsContent>
-
-                    {/* Coupons Content */}
                     <TabsContent value="Cupones">
                          <Card>
                             <CardHeader><CardTitle>Cupones y Promociones</CardTitle></CardHeader>
@@ -295,8 +290,6 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                             </CardContent>
                         </Card>
                     </TabsContent>
-
-                    {/* Events Content */}
                     <TabsContent value="Eventos">
                          <Card>
                             <CardHeader><CardTitle>Próximos Eventos</CardTitle></CardHeader>
@@ -317,7 +310,6 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                 </Tabs>
             )}
 
-            {/* Booking Calendar */}
             {business.calendarSettings?.type && business.calendarSettings.type !== 'disabled' && (
                 <Card>
                     <CardHeader>
@@ -332,7 +324,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                     </CardHeader>
                     <CardContent>
                        <BookingCalendar 
-                            calendarSettings={business.calendarSettings || {}} 
+                            calendarSettings={business.calendarSettings} 
                             businessId={business.id}
                             businessOwnerId={business.ownerId}
                         />
@@ -340,14 +332,13 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                 </Card>
             )}
             
-            {/* Other cards */}
-            {business.galleryImageUrls?.length > 0 && (
+            {business.images?.gallery?.length > 0 && (
                  <Card>
                     <CardHeader><CardTitle className="flex items-center gap-2"><Camera className="text-primary" /><span>Galería</span></CardTitle></CardHeader>
                     <CardContent>
                         <Carousel opts={{ align: "start" }} className="w-full">
                             <CarouselContent>
-                                {business.galleryImageUrls.map((img: {url: string}, index: number) => (
+                                {business.images.gallery.map((img: {url: string}, index: number) => (
                                 <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
                                     <div className="p-1"><div className="relative aspect-video w-full rounded-md overflow-hidden"><Image src={img.url} alt={`Galería ${business.name} ${index + 1}`} fill className="object-cover" /></div></div>
                                 </CarouselItem>
@@ -383,18 +374,17 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
             </Card>
         </div>
 
-        {/* Sidebar */}
         <div className="space-y-6">
            <Card>
                 <CardHeader><CardTitle className="flex items-center gap-2"><MapPin className="text-primary" /><span>Ubicación y Contacto</span></CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                     <div className="h-64 w-full rounded-md overflow-hidden"><BusinessMap latitude={business.latitude} longitude={business.longitude} /></div>
-                    <p className="text-muted-foreground">{business.address}</p>
-                    {plan.features.botonContactoDirecto && business.phone && (
-                        <div className="flex items-center gap-2 text-muted-foreground"><Phone size={16} className="text-primary" /><a href={`tel:${business.phone}`} className="hover:text-primary">{business.phone}</a></div>
+                     <div className="h-64 w-full rounded-md overflow-hidden"><BusinessMap latitude={business.location?.lat} longitude={business.location?.lng} /></div>
+                    <p className="text-muted-foreground">{business.location?.address}</p>
+                    {plan.features.botonContactoDirecto && business.contact?.phone && (
+                        <div className="flex items-center gap-2 text-muted-foreground"><Phone size={16} className="text-primary" /><a href={`tel:${business.contact.phone}`} className="hover:text-primary">{business.contact.phone}</a></div>
                     )}
-                    {business.website && (
-                      <div className="flex items-center gap-2 text-muted-foreground"><Globe size={16} className="text-sky-500" /><a href={business.website} target="_blank" rel="noopener noreferrer" className="hover:text-sky-600 truncate">{business.website}</a></div>
+                    {business.contact?.website && (
+                      <div className="flex items-center gap-2 text-muted-foreground"><Globe size={16} className="text-sky-500" /><a href={business.contact.website} target="_blank" rel="noopener noreferrer" className="hover:text-sky-600 truncate">{business.contact.website}</a></div>
                     )}
                 </CardContent>
            </Card>
@@ -402,7 +392,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                  <CardHeader><h4 className="font-semibold flex items-center gap-2"><Clock size={16}/><span>Horario de Atención</span></h4></CardHeader>
                 <CardContent>
                     <ul className="space-y-1.5 text-sm text-muted-foreground">
-                        {business.hours?.map((h: any) => (
+                        {business.schedule?.map((h: any) => (
                             <li key={h.day} className="flex justify-between items-center">
                                 <span>{h.day}</span>
                                 <span className="font-medium text-foreground">{h.isOpen ? `${h.open || ''} - ${h.close || ''}` : 'Cerrado'}</span>
@@ -448,7 +438,9 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                          <Separator/>
                         <div>
                             <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><CheckSquare size={18}/> Requisitos</h4>
-                            <p className="text-muted-foreground whitespace-pre-wrap">{selectedJob.requirements}</p>
+                            <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                                {selectedJob.skills?.map((skill: string) => <li key={skill}>{skill}</li>)}
+                            </ul>
                         </div>
                         {selectedJob.benefits && selectedJob.benefits.length > 0 && (
                             <>
@@ -500,7 +492,7 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
               {selectedCoupon && (
                   <>
                       <SheetHeader className="mb-6 text-center">
-                          {business.logoUrl && <div className="flex justify-center mb-4"><Image src={business.logoUrl} alt={`Logo de ${business.name}`} width={80} height={80} className="rounded-lg object-cover" /></div>}
+                          {business.images?.logoUrl && <div className="flex justify-center mb-4"><Image src={business.images.logoUrl} alt={`Logo de ${business.name}`} width={80} height={80} className="rounded-lg object-cover" /></div>}
                           <SheetTitle className="text-2xl font-headline">{selectedCoupon.title}</SheetTitle>
                           <SheetDescription>
                               Ofrecido por <span className="font-bold text-primary">{business.name}</span>
@@ -535,12 +527,12 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
                               </div>
                               <p className="text-xs text-center text-muted-foreground mt-2">Escanea este código para volver a esta ficha.</p>
                           </div>
-                          {selectedCoupon.terms && (
+                          {selectedCoupon.conditions && (
                                <>
                                   <Separator/>
                                   <div>
                                       <h4 className="font-semibold text-lg flex items-center gap-2 mb-2"><Scissors size={18}/> Términos y Condiciones</h4>
-                                      <p className="text-muted-foreground whitespace-pre-wrap text-sm">{selectedCoupon.terms}</p>
+                                      <p className="text-muted-foreground whitespace-pre-wrap text-sm">{selectedCoupon.conditions}</p>
                                   </div>
                                </>
                           )}
@@ -609,4 +601,12 @@ export default function BusinessDetailPage({ params }: { params: { id: string } 
 
     </div>
   );
+}
+
+export default function BusinessDetailPage({ params }: { params: { id: string } }) {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center"><Skeleton className="h-72 w-full" /></div>}>
+      <PageContent params={params} />
+    </Suspense>
+  )
 }

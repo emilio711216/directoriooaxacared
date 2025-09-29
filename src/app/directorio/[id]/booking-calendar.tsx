@@ -42,26 +42,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-
-interface CalendarSettings {
-  type: 'appointments' | 'reservations' | 'disabled';
-  slotDuration?: number;
-  appointmentTypes?: { value: string }[];
-  paymentPolicy?: string;
-  reservationDuration?: number;
-  reservationTypes?: { name: string; duration: number }[];
-  reservationPolicy?: string;
-  workingHours: {
-    day: string;
-    isOpen: boolean;
-    open: string;
-    close: string;
-  }[];
-}
-
+import type { CalendarSettingsFormData } from '@/schemas/businessRegistration.schema';
 
 interface BookingCalendarProps {
-  calendarSettings: CalendarSettings;
+  calendarSettings: CalendarSettingsFormData;
   businessId: string;
   businessOwnerId: string;
 }
@@ -82,7 +66,7 @@ type BookingFormData = z.infer<typeof bookingFormSchema>;
 
 function useAvailableSlots(
   day: Date | undefined,
-  workingHours: CalendarSettings['workingHours'],
+  workingHours: CalendarSettingsFormData['workingHours'],
   durationInMinutes: number | undefined,
   businessId: string
 ) {
@@ -179,13 +163,22 @@ export default function BookingCalendar({ calendarSettings, businessId, business
 
   const hasTypes = currentTypes.length > 0;
   
+  useEffect(() => {
+    // Si solo hay un tipo, pre-seleccionarlo.
+    if(currentTypes.length === 1 && !selectedType) {
+        setSelectedType(currentTypes[0].name);
+    }
+  }, [currentTypes, selectedType]);
+
   const selectedDuration = useMemo(() => {
     if (!selectedType) {
+        if (hasTypes) return undefined; // No duration if no type is selected and types are available
         return isAppointmentMode ? calendarSettings.slotDuration : calendarSettings.reservationDuration;
     }
     const foundType = currentTypes.find(t => t.name === selectedType);
     return foundType?.duration || (isAppointmentMode ? calendarSettings.slotDuration : calendarSettings.reservationDuration);
-  }, [selectedType, currentTypes, isAppointmentMode, calendarSettings]);
+  }, [selectedType, currentTypes, isAppointmentMode, calendarSettings, hasTypes]);
+
 
   const { availableSlots, loadingSlots } = useAvailableSlots(date, calendarSettings.workingHours, selectedDuration, businessId);
 
@@ -237,7 +230,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
         return;
     }
     setSelectedSlot(slot);
-    form.setValue('bookingType', selectedType);
+    form.setValue('bookingType', selectedType || 'General');
   }
 
   async function onSubmit(data: BookingFormData) {
@@ -307,7 +300,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
               <SelectContent>
                 {currentTypes.map(type => (
                   <SelectItem key={type.name} value={type.name}>
-                    {type.name} ({type.duration} min)
+                    {type.name} {type.duration ? `(${type.duration} min)` : ''}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -333,7 +326,7 @@ export default function BookingCalendar({ calendarSettings, businessId, business
                 </div>
             ) : (
                 <div className="flex items-center justify-center h-full bg-muted/50 rounded-md p-4">
-                    <p className="text-muted-foreground text-center">No hay horarios disponibles para este día y duración. Por favor, selecciona otra fecha o tipo de reserva.</p>
+                    <p className="text-muted-foreground text-center text-sm">No hay horarios disponibles para este día y duración. Por favor, selecciona otra fecha o tipo de reserva.</p>
                 </div>
             )}
         </div>

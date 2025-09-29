@@ -13,10 +13,10 @@ interface BusinessMapProps {
 }
 
 export default function BusinessMap({ latitude, longitude }: BusinessMapProps) {
-    if (!latitude || !longitude) {
+    if (!latitude || !longitude || !MAPBOX_TOKEN) {
         return (
             <div className="h-full w-full bg-muted flex items-center justify-center">
-                <p className="text-muted-foreground">Ubicación no disponible</p>
+                <p className="text-muted-foreground text-center p-4">La ubicación no está disponible o la clave del mapa no está configurada.</p>
             </div>
         );
     }
