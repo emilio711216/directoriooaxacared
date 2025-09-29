@@ -1,3 +1,4 @@
+
 // src/lib/firebase/admin.ts
 import 'server-only';
 import { initializeApp, getApps, App, applicationDefault, cert } from 'firebase-admin/app';

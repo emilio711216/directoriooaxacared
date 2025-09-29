@@ -15,15 +15,16 @@ env:
     secret: NEXT_PUBLIC_FIREBASE_API_KEY
     availability: [BUILD, RUNTIME]
   
-  # Credenciales para el SDK de Admin, necesarias en RUNTIME para las API routes
+  # Credenciales para el SDK de Admin, necesarias en BUILD por si el bundler
+  # las necesita, pero principalmente para el fallback en desarrollo local.
   - variable: FIREBASE_PROJECT_ID
     secret: FIREBASE_PROJECT_ID
-    availability: [BUILD, RUNTIME]
+    availability: [BUILD]
 
   - variable: FIREBASE_CLIENT_EMAIL
     secret: FIREBASE_CLIENT_EMAIL
-    availability: [BUILD, RUNTIME]
+    availability: [BUILD]
 
   - variable: FIREBASE_PRIVATE_KEY
     secret: FIREBASE_PRIVATE_KEY
-    availability: [BUILD, RUNTIME]
+    availability: [BUILD]
