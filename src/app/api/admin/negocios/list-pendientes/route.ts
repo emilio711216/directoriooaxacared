@@ -1,0 +1,34 @@
+
+import { NextResponse } from 'next/server';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireAdmin } from '@/utils/auth-admin';
+
+export async function GET(req: Request) {
+  try {
+    // Protección del endpoint
+    await requireAdmin(req.headers.get('authorization') || undefined);
+
+    const snap = await adminDb
+      .collection('businesses')
+      .where('status', 'in', ['pending_review', 'pending_payment'])
+      .orderBy('createdAt', 'asc')
+      .get();
+
+    const rows = snap.docs.map(d => ({
+        id: d.id,
+        businessName: d.data().businessName,
+        planId: d.data().planId,
+        status: d.data().status,
+        createdAt: d.data().createdAt?.toDate()?.toISOString(), // Serializar timestamp
+        paymentFolio: d.data().paymentFolio || null,
+    }));
+
+    return NextResponse.json({ rows });
+  } catch (e: any) {
+    if (e.message.includes('No autorizado')) {
+        return NextResponse.json({ error: e.message }, { status: 401 });
+    }
+    console.error('[API_ADMIN_LIST_PENDIENTES]', e);
+    return NextResponse.json({ error: e.message || 'Server error' }, { status: 500 });
+  }
+}

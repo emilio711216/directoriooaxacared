@@ -17,15 +17,15 @@ env:
     secret: NEXT_PUBLIC_FIREBASE_API_KEY
     availability: [BUILD, RUNTIME]
   
-  # CORRECTO: Usa 'secret' para credenciales de backend que solo se necesitan en runtime.
+  # YA NO SE NECESITAN EN RUNTIME CON ADC, SOLO EN BUILD SI ACASO
   - variable: FIREBASE_PROJECT_ID
     secret: FIREBASE_PROJECT_ID
-    availability: [RUNTIME]
+    availability: [BUILD]
 
   - variable: FIREBASE_CLIENT_EMAIL
     secret: FIREBASE_CLIENT_EMAIL
-    availability: [RUNTIME]
+    availability: [BUILD]
 
   - variable: FIREBASE_PRIVATE_KEY
     secret: FIREBASE_PRIVATE_KEY
-    availability: [RUNTIME]
+    availability: [BUILD]

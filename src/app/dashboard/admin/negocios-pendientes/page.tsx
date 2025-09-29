@@ -2,9 +2,8 @@
 'use client';
 
 import { useState, useEffect, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { collection, query, where, getDocs, orderBy, DocumentData } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/auth-context';
 import {
   Card,
@@ -62,22 +61,21 @@ export default function PendingBusinessesPage() {
   async function fetchBusinesses() {
     setLoading(true);
     try {
-      const q = query(
-          collection(db, 'businesses'), 
-          where('status', 'in', ['pending_review', 'pending_payment']),
-          orderBy('createdAt', 'asc')
-      );
-      const querySnapshot = await getDocs(q);
-      const businessesData = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      } as Business));
-      setBusinesses(businessesData);
-    } catch (error) {
-      console.error("Error fetching businesses: ", error);
-      toast({ title: "Error", description: "No se pudieron cargar los negocios.", variant: "destructive" });
+        if (!user) throw new Error("Usuario no autenticado");
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/admin/negocios/list-pendientes', {
+            headers: {
+                'Authorization': `Bearer ${idToken}`
+            }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error de servidor');
+        setBusinesses(data.rows);
+    } catch (error: any) {
+        console.error("Error fetching businesses: ", error);
+        toast({ title: "Error", description: `No se pudieron cargar los negocios: ${error.message}`, variant: "destructive" });
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
   }
   
@@ -88,14 +86,17 @@ export default function PendingBusinessesPage() {
   }, [user, isAdmin]);
 
   async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment') {
+    if (!user) return;
     const action = status === 'active' ? 'activating' : status === 'rejected' ? 'rejecting' : 'approving';
     setIsUpdating({ id: businessId, action });
     
     try {
+      const idToken = await user.getIdToken();
       const response = await fetch('/api/admin/negocios/update-status', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
         },
         body: JSON.stringify({ businessId, status }),
       });
