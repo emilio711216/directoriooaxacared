@@ -1,40 +1,41 @@
 
 // src/lib/firebase/admin.ts
 import 'server-only';
-import { initializeApp, getApps, App, applicationDefault, cert } from 'firebase-admin/app';
+import { initializeApp, getApps, App, cert } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
-function init() {
-  if (getApps().length) return getApps()[0];
+function initAdminApp(): App {
+  if (getApps().length) {
+    return getApps()[0];
+  }
 
-  // 1) Intento: ADC (App Hosting / Cloud Run / Functions)
+  // Cargar credenciales desde variables de entorno
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  // Reemplaza los caracteres de escape `\n` por saltos de línea reales en la clave privada
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
+
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new Error(
+      'Faltan las credenciales de administrador de Firebase en las variables de entorno. ' +
+      'Asegúrate de que FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, y FIREBASE_PRIVATE_KEY estén definidas.'
+    );
+  }
+
   try {
-    const app = initializeApp({ credential: applicationDefault() });
-    console.log("Firebase Admin SDK initialized with Application Default Credentials.");
-    return app;
-  } catch (e: any) {
-    console.warn("ADC initialization failed:", e.message);
-    // 2) Fallback local/otros: variables de entorno
-    console.log("Falling back to environment variables for Firebase Admin SDK.");
-    const projectId = process.env.FIREBASE_PROJECT_ID;
-    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
-    
-    if (!projectId || !clientEmail || !privateKey) {
-      throw new Error('Missing Firebase Admin credentials for local fallback. Ensure FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY are set.');
-    }
-
-    try {
-        return initializeApp({
-            credential: cert({ projectId, clientEmail, privateKey }),
-        });
-    } catch (certError: any) {
-        console.error("Failed to initialize with cert credentials:", certError.message);
-        throw new Error("Could not initialize Firebase Admin SDK with either ADC or cert credentials.");
-    }
+    return initializeApp({
+      credential: cert({
+        projectId,
+        clientEmail,
+        privateKey,
+      }),
+    });
+  } catch (error: any) {
+    console.error('Error al inicializar Firebase Admin SDK con credenciales de entorno:', error);
+    throw new Error('No se pudo inicializar el SDK de Administrador de Firebase. Revisa las credenciales.');
   }
 }
 
-const app: App = init();
+const app: App = initAdminApp();
 export const adminDb = getFirestore(app);
 export const AdminTimestamp = Timestamp;
