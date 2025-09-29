@@ -20,19 +20,21 @@ import Link from 'next/link';
 interface Business extends DocumentData {
     id: string;
     businessName: string;
-    status: 'pending' | 'active' | 'rejected' | 'paused';
+    status: 'pending_review' | 'pending_payment' | 'active' | 'rejected' | 'paused';
     createdAt: any;
 }
 
 const statusLabels: Record<Business['status'], string> = {
-    pending: 'Pendiente de Revisión',
+    pending_review: 'Pendiente de Revisión',
+    pending_payment: 'Pendiente de Pago',
     active: 'Activo',
     rejected: 'Rechazado',
     paused: 'Pausado'
 };
 
 const statusColors: Record<Business['status'], string> = {
-    pending: 'bg-yellow-500',
+    pending_review: 'bg-yellow-500',
+    pending_payment: 'bg-blue-500',
     active: 'bg-green-500',
     rejected: 'bg-red-500',
     paused: 'bg-gray-500'
@@ -119,8 +121,8 @@ export default function MisNegociosPage() {
                         <div className="flex-grow mb-4 sm:mb-0">
                             <h4 className="font-semibold text-lg">{business.businessName}</h4>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                                <span className={`h-2 w-2 rounded-full ${statusColors[business.status]}`}></span>
-                                <span>{statusLabels[business.status] || 'Desconocido'}</span>
+                                <span className={`h-2 w-2 rounded-full ${statusColors[business.status] || 'bg-gray-400'}`}></span>
+                                <span>{statusLabels[business.status] || business.status}</span>
                                 <span className="mx-1">•</span>
                                 <span>Registrado el: {business.createdAt?.toDate().toLocaleDateString('es-MX') || 'Fecha no disponible'}</span>
                             </div>
