@@ -3,54 +3,55 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Regla global: Nadie puede leer/escribir por defecto
-    match /{document=**} {
-      allow read, write: if false;
+  
+    // Función para verificar si el usuario es administrador
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles.hasAny(['admin']);
     }
 
-    // Perfiles de usuario: Solo el dueño del perfil puede escribir, todos pueden leer.
+    // Reglas para la colección de usuarios
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow update: if request.auth != null && request.auth.uid == userId;
+      allow read; // Cualquiera puede leer perfiles de usuario
+      allow create: if request.auth != null && request.auth.uid == userId; // Un usuario autenticado puede crear su propio perfil
+      allow update: if request.auth != null && request.auth.uid == userId; // Un usuario solo puede actualizar su propio perfil
     }
-    
-    // Negocios:
+
+    // Reglas para la colección de negocios
     match /businesses/{businessId} {
-      // Lectura: Permitida para todos si el negocio está activo.
-      allow read: if resource.data.status == 'active';
+      allow read: if resource.data.status == 'active'; // Cualquiera puede leer negocios activos
       
-      // Creación: Cualquier usuario autenticado puede crear un negocio.
-      allow create: if request.auth != null;
+      // Permitir la lectura a los propietarios o administradores, sin importar el estado del negocio
+      allow get: if request.auth != null && (request.auth.uid == resource.data.ownerId || isAdmin());
 
-      // Actualización:
-      // 1. El dueño puede actualizar su propio negocio.
-      // 2. Un admin puede actualizar cualquier negocio (para moderación).
-      allow update: if request.auth != null && 
-        (request.auth.uid == resource.data.ownerId || 
-         'admin' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roles);
-         
-      // Votos de opinión:
-      match /reviewTags/{voteId} {
-        // Creación: Cualquier usuario autenticado puede crear un voto,
-        // siempre y cuando su UID sea el ID del documento de voto.
-        allow create: if request.auth != null && request.auth.uid == voteId;
-      }
+      allow create: if request.auth != null; // Cualquier usuario autenticado puede crear un negocio (quedará pendiente de revisión)
+      
+      // Permitir actualización al propietario O al administrador
+      allow update: if request.auth != null && (request.auth.uid == resource.data.ownerId || isAdmin());
+    }
 
-      // Reservas/Citas (bookings):
-      match /bookings/{bookingId} {
-        // Lectura: Solo el dueño del negocio o el cliente que hizo la reserva pueden leerla.
-        allow read: if request.auth != null && 
-                       (request.auth.uid == resource.data.clientId || request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId);
+    // Reglas para subcolecciones de negocios
+    match /businesses/{businessId}/{collectionId}/{docId} {
+        // Un propietario o un admin puede leer/escribir en todas las subcolecciones
+        allow read, write: if request.auth != null && (
+            request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId || isAdmin()
+        );
         
-        // Creación: Cualquier usuario autenticado puede crear una reserva.
-        allow create: if request.auth != null;
-        
-        // Actualización: Solo el dueño del negocio puede actualizar el estado de una reserva (confirmar, cancelar).
-        allow update: if request.auth != null && 
-                         request.auth.uid == get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
-      }
+        // Reglas específicas para que el público pueda leer ciertas subcolecciones de negocios ACTIVOS
+        allow list: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' &&
+                       collectionId in ['jobs', 'coupons', 'events'];
+                       
+        allow get: if get(/databases/$(database)/documents/businesses/$(businessId)).data.status == 'active' &&
+                      collectionId in ['jobs', 'coupons', 'events'];
+    }
+
+    // Reglas específicas para la creación de votos/opiniones
+    match /businesses/{businessId}/reviewTags/{voteId} {
+        // Cualquiera puede leer los votos (aunque no se use directamente en el cliente)
+        allow read;
+
+        // Un usuario autenticado puede crear un voto, siempre que no sea el dueño
+        allow create: if request.auth != null && 
+                         request.auth.uid != get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId;
     }
   }
 }
