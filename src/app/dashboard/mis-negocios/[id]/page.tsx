@@ -8,7 +8,7 @@ import { db } from '@/lib/firebase';
 import { doc, getDoc, collection, getDocs, query, orderBy, where, onSnapshot, DocumentData } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign, MessageCircle } from 'lucide-react';
+import { Loader2, PlusCircle, Edit, ShoppingCart, Calendar, Briefcase, BarChart2, ShieldAlert, Star, ThumbsUp, DollarSign, MessageCircle, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { Business } from '@/types/business';
 import { Coupon } from '@/types/coupon';
@@ -205,11 +205,18 @@ export default function BusinessDashboardPage() {
           <h1 className="text-3xl font-bold tracking-tight">{business.name}</h1>
           <p className="text-muted-foreground">Panel de control de tu negocio.</p>
         </div>
-        <Button variant="outline" asChild>
-          <Link href={`/dashboard/mis-negocios/${businessId}/editar`}>
-            <Edit className="mr-2 h-4 w-4" /> Editar Negocio
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+            <Button variant="outline" asChild>
+                <Link href={`/dashboard/mis-negocios/${businessId}/editar`}>
+                    <Edit className="mr-2 h-4 w-4" /> Editar Negocio
+                </Link>
+            </Button>
+            <Button asChild>
+                <Link href={`/directorio/${businessId}`} target="_blank">
+                    <ExternalLink className="mr-2 h-4 w-4" /> Ver Ficha Pública
+                </Link>
+            </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -291,27 +298,23 @@ export default function BusinessDashboardPage() {
           <CardHeader>
             <CardTitle>Acciones Rápidas</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4">
-              <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para crear cupones.">
-                <Button className="w-full" disabled={!isBusinessActive} asChild>
-                    <Link href={`/dashboard/mis-negocios/${businessId}/cupones/crear`}><PlusCircle className="mr-2 h-4 w-4" /> Crear Cupón</Link>
-                </Button>
+          <CardContent className="grid grid-cols-1 gap-4">
+              <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para gestionar contenido.">
+                 <div className="grid grid-cols-2 gap-4">
+                    <Button className="w-full" disabled={!isBusinessActive} asChild>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/coupons`}><Settings className="mr-2 h-4 w-4" /> Gestionar Cupones</Link>
+                    </Button>
+                    <Button className="w-full" disabled={!isBusinessActive} asChild>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/events`}><Settings className="mr-2 h-4 w-4" /> Gestionar Eventos</Link>
+                    </Button>
+                    <Button className="w-full" disabled={!isBusinessActive} asChild>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/jobs`}><Settings className="mr-2 h-4 w-4" /> Gestionar Empleos</Link>
+                    </Button>
+                    <Button className="w-full" disabled={!isBusinessActive} asChild>
+                        <Link href={`/dashboard/mis-negocios/${businessId}/calendario`}><Calendar className="mr-2 h-4 w-4" /> Configurar Calendario</Link>
+                    </Button>
+                 </div>
               </ActionButtonWrapper>
-               <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para crear eventos.">
-                <Button className="w-full" disabled={!isBusinessActive} asChild>
-                    <Link href={`/dashboard/mis-negocios/${businessId}/eventos/crear`}><PlusCircle className="mr-2 h-4 w-4" /> Crear Evento</Link>
-                </Button>
-               </ActionButtonWrapper>
-                <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para publicar empleos.">
-                  <Button className="w-full" disabled={!isBusinessActive} asChild>
-                    <Link href={`/dashboard/mis-negocios/${businessId}/empleos/crear`}><PlusCircle className="mr-2 h-4 w-4" /> Publicar Empleo</Link>
-                  </Button>
-                </ActionButtonWrapper>
-                 <ActionButtonWrapper disabled={!isBusinessActive} tooltipText="Tu negocio debe estar activo para configurar el calendario.">
-                  <Button className="w-full" disabled={!isBusinessActive} asChild>
-                    <Link href={`/dashboard/mis-negocios/${businessId}/calendario`}><Calendar className="mr-2 h-4 w-4" /> Configurar Calendario</Link>
-                  </Button>
-                </ActionButtonWrapper>
           </CardContent>
         </Card>
         <Card>
