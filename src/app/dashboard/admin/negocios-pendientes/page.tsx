@@ -70,7 +70,10 @@ export default function PendingBusinessesPage() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error de servidor');
-        setBusinesses(data.rows);
+        setBusinesses(data.rows.map((row: any) => ({
+            ...row,
+            createdAt: row.createdAt ? new Date(row.createdAt) : new Date(),
+        })));
     } catch (error: any) {
         console.error("Error fetching businesses: ", error);
         toast({ title: "Error", description: `No se pudieron cargar los negocios: ${error.message}`, variant: "destructive" });
@@ -82,6 +85,8 @@ export default function PendingBusinessesPage() {
   useEffect(() => {
     if (user && isAdmin) {
       fetchBusinesses();
+    } else if (user && !isAdmin) {
+      setLoading(false);
     }
   }, [user, isAdmin]);
 

@@ -14,14 +14,17 @@ export async function GET(req: Request) {
       .orderBy('createdAt', 'asc')
       .get();
 
-    const rows = snap.docs.map(d => ({
-        id: d.id,
-        businessName: d.data().businessName,
-        planId: d.data().planId,
-        status: d.data().status,
-        createdAt: d.data().createdAt?.toDate()?.toISOString(), // Serializar timestamp
-        paymentFolio: d.data().paymentFolio || null,
-    }));
+    const rows = snap.docs.map(d => {
+        const data = d.data();
+        return {
+            id: d.id,
+            businessName: data.businessName,
+            planId: data.planId,
+            status: data.status,
+            createdAt: data.createdAt?.toDate()?.toISOString(), // Serializar timestamp
+            paymentFolio: data.paymentFolio || null,
+        }
+    });
 
     return NextResponse.json({ rows });
   } catch (e: any) {
