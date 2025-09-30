@@ -1,3 +1,4 @@
+
 // /app/api/auth/session/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase/admin';
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
 
     return res;
   } catch (err: any) {
-    console.error('[API_SESSION_CREATE] Error:', err);
-    return NextResponse.json({ error: err.message || 'No se pudo crear la sesión' }, { status: 401 });
+    console.error('[API_SESSION_CREATE] Error:', err.message);
+    return NextResponse.json({ error: 'No se pudo crear la sesión.' }, { status: 500 });
   }
 }

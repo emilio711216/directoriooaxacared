@@ -58,8 +58,6 @@ export default function PendingBusinessesPage() {
   const fetchBusinesses = async () => {
     setLoading(true);
     try {
-        if (!user) throw new Error("Usuario no autenticado");
-
         const res = await fetch('/api/admin/negocios/list-pendientes', { 
             cache: 'no-store',
             credentials: 'include'
@@ -94,7 +92,6 @@ export default function PendingBusinessesPage() {
   }, [sessionReady, isAdmin]);
 
   async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment') {
-    if (!user) return;
     const action = status === 'active' ? 'activating' : status === 'rejected' ? 'rejecting' : 'approving';
     setIsUpdating({ id: businessId, action });
     

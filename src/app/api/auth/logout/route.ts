@@ -1,3 +1,4 @@
+
 // /app/api/auth/logout/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase/admin';

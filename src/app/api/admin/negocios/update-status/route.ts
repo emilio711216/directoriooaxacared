@@ -1,3 +1,4 @@
+
 import { NextResponse, NextRequest } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
@@ -6,6 +7,7 @@ import type { PlanId } from '@/config/plans';
 import { withRole } from '@/utils/with-roles';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 const BodySchema = z.object({
   businessId: z.string().min(1),

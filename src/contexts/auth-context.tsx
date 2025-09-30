@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, getDoc, collectionGroup, query, where, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 // Definimos un tipo para el usuario que incluye los roles
@@ -21,14 +21,14 @@ export interface UserProfile extends User {
 type AuthContextType = {
   user: UserProfile | null;
   loading: boolean;
-  sessionReady: boolean; // <-- Nueva bandera de estado
+  sessionReady: boolean;
   pendingBookingsCount: number;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Función para llamar a la API de sesión
-async function setSessionCookie(idToken: string) {
+async function setServerSessionCookie(idToken: string) {
   try {
       const res = await fetch('/api/auth/session', {
         method: 'POST',
@@ -42,12 +42,11 @@ async function setSessionCookie(idToken: string) {
       }
   } catch (error) {
       console.error("Error setting session cookie:", error);
-      // No relanzamos el error para no romper el flujo principal del cliente
   }
 }
 
 // Función para llamar a la API de logout
-async function clearSessionCookie(uid?: string) {
+async function clearServerSessionCookie(uid?: string) {
   try {
     await fetch('/api/auth/logout', {
       method: 'POST',
@@ -57,7 +56,6 @@ async function clearSessionCookie(uid?: string) {
     });
   } catch (error) {
       console.error("Error clearing session cookie:", error);
-      // No lanzamos error para no interrumpir el logout del cliente
   }
 }
 
@@ -70,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setLoading(true);
+      setSessionReady(false); // Marcar como no listo mientras se procesa
       try {
           if (firebaseUser) {
             // Usuario ha iniciado sesión.
@@ -83,34 +82,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(userWithRoles);
             
             // Esperar a que la cookie de sesión del servidor se cree
-            await setSessionCookie(await firebaseUser.getIdToken(true));
+            const idToken = await firebaseUser.getIdToken(true);
+            await setServerSessionCookie(idToken);
 
           } else {
             // Usuario ha cerrado sesión.
             const uidToRevoke = user?.uid;
             setUser(null);
             setPendingBookingsCount(0);
-            await clearSessionCookie(uidToRevoke);
+            await clearServerSessionCookie(uidToRevoke);
           }
       } catch (error) {
           console.error("Auth context error:", error);
           setUser(null);
           setPendingBookingsCount(0);
       } finally {
-          setSessionReady(true);
+          setSessionReady(true); // La sesión (o su ausencia) está confirmada
           setLoading(false);
       }
     });
 
     return () => unsubscribeAuth();
-  }, []);
-  
-  useEffect(() => {
-      if (!user || !sessionReady) {
-        setPendingBookingsCount(0);
-        return;
-      }
-  }, [user, sessionReady]);
+  }, [user?.uid]); // Depender de user.uid para re-evaluar si cambia el usuario
 
   if (loading && !sessionReady) {
     return (

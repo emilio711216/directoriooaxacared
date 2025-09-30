@@ -50,42 +50,42 @@ export default function SiteSettingsPage() {
   const { fields, append, remove } = useFieldArray({ control, name: 'heroImages' });
 
   useEffect(() => {
-    if (sessionReady) {
-      if (isAdmin) {
-        fetchSettings();
-      } else {
+    async function fetchSettings() {
+      if (!sessionReady) return;
+      if (!isAdmin) {
+        setIsLoading(false);
+        return;
+      }
+      
+      setIsLoading(true);
+      try {
+        const response = await fetch('/api/admin/site-settings', { 
+            cache: 'no-store',
+            credentials: 'include' 
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          const sanitizedData = { ...data, heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }] };
+          reset(sanitizedData);
+        } else {
+          const errorData = await response.json().catch(() => ({ error: `Error HTTP ${response.status}` }));
+          throw new Error(errorData.error || 'Error del servidor');
+        }
+      } catch (error: any) {
+        toast({
+          title: 'Error de Carga',
+          description: `No se pudo cargar la configuración: ${error.message}`,
+          variant: 'destructive',
+          duration: 10000,
+        });
+      } finally {
         setIsLoading(false);
       }
     }
-  }, [sessionReady, isAdmin]);
-
-  async function fetchSettings() {
-    setIsLoading(true);
-    try {
-      const response = await fetch('/api/admin/site-settings', { 
-          cache: 'no-store',
-          credentials: 'include' 
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        const sanitizedData = { ...data, heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }] };
-        reset(sanitizedData);
-      } else {
-        const errorData = await response.json().catch(() => ({ error: `Error HTTP ${response.status}` }));
-        throw new Error(errorData.error || 'Error del servidor');
-      }
-    } catch (error: any) {
-      toast({
-        title: 'Error de Carga',
-        description: `No se pudo cargar la configuración: ${error.message}`,
-        variant: 'destructive',
-        duration: 10000,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }
+    
+    fetchSettings();
+  }, [sessionReady, isAdmin, reset, toast]);
 
   const onSubmit = async (data: SiteSettingsFormData) => {
     setIsSubmitting(true);
