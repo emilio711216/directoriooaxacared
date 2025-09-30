@@ -10,6 +10,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from '@/components/ui/input';
 import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/auth-context';
 
 // Esquemas Zod (sin cambios)
 const heroImageSchema = z.object({
@@ -35,6 +36,7 @@ type SiteSettingsFormData = z.infer<typeof siteSettingsSchema>;
 
 export default function SiteSettingsPage() {
   const { toast } = useToast();
+  const { user, sessionReady } = useAuth(); // Usar sessionReady
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -47,6 +49,9 @@ export default function SiteSettingsPage() {
   const { fields, append, remove } = useFieldArray({ control, name: 'heroImages' });
 
   useEffect(() => {
+    // Esperar a que la sesión esté lista antes de hacer el fetch
+    if (!sessionReady || !user) return;
+
     async function fetchSettings() {
       setIsLoading(true);
       try {
@@ -66,7 +71,7 @@ export default function SiteSettingsPage() {
       } catch (error: any) {
         toast({
           title: 'Error de Carga',
-          description: error.message,
+          description: `No se pudo cargar la configuración: ${error.message}`,
           variant: 'destructive',
           duration: 10000,
         });
@@ -75,7 +80,7 @@ export default function SiteSettingsPage() {
       }
     }
     fetchSettings();
-  }, [reset, toast]);
+  }, [reset, toast, user, sessionReady]); // Añadir sessionReady a las dependencias
 
   const onSubmit = async (data: SiteSettingsFormData) => {
     setIsSubmitting(true);

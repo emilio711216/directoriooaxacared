@@ -45,17 +45,16 @@ const statusColors: Record<string, string> = {
 };
 
 export default function PendingBusinessesPage() {
-  const { user } = useAuth();
-  const roles = user?.roles || [];
+  const { user, sessionReady } = useAuth(); // Usar sessionReady
   const { toast } = useToast();
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState<{ id: string, action: 'approving' | 'rejecting' | 'activating' } | null>(null);
 
-  const isAdmin = roles.includes('admin');
+  const isAdmin = user?.roles?.includes('admin');
 
-  async function fetchBusinesses() {
+  const fetchBusinesses = async () => {
     setLoading(true);
     try {
         if (!user) throw new Error("Usuario no autenticado");
@@ -84,12 +83,13 @@ export default function PendingBusinessesPage() {
   }
   
   useEffect(() => {
-    if (user && isAdmin) {
+    // Solo hacer fetch si la sesión está lista y el usuario es admin
+    if (sessionReady && user && isAdmin) {
       fetchBusinesses();
-    } else if (user && !isAdmin) {
+    } else if (sessionReady && (!user || !isAdmin)) {
       setLoading(false);
     }
-  }, [user, isAdmin]);
+  }, [user, isAdmin, sessionReady]); // Añadir sessionReady a las dependencias
 
   async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment') {
     if (!user) return;

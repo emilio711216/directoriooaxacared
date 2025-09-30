@@ -20,6 +20,7 @@ export interface UserProfile extends User {
 type AuthContextType = {
   user: UserProfile | null;
   loading: boolean;
+  sessionReady: boolean; // <-- Nueva bandera de estado
   pendingBookingsCount: number;
 };
 
@@ -27,72 +28,86 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Función para llamar a la API de sesión
 async function setSessionCookie(idToken: string) {
-  await fetch('/api/auth/session', {
+  const res = await fetch('/api/auth/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ idToken }),
   });
+  if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Error desconocido' }));
+      throw new Error(errorData.error || 'No se pudo crear la cookie de sesión');
+  }
 }
 
 // Función para llamar a la API de logout
 async function clearSessionCookie(uid?: string) {
-  await fetch('/api/auth/logout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uid }),
-  });
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ uid }),
+    });
+  } catch (error) {
+      console.error("Error clearing session cookie:", error);
+      // No lanzamos error para no interrumpir el logout del cliente
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
   const [pendingBookingsCount, setPendingBookingsCount] = useState(0);
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        // Usuario ha iniciado sesión. Obtiene el perfil y establece la cookie.
-        const userRef = doc(db, 'users', firebaseUser.uid);
-        try {
-          const userDoc = await getDoc(userRef);
-          const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
-          
-          const userWithRoles = firebaseUser as UserProfile;
-          userWithRoles.roles = roles;
+      setLoading(true);
+      try {
+          if (firebaseUser) {
+            // Usuario ha iniciado sesión.
+            const userRef = doc(db, 'users', firebaseUser.uid);
+            const userDoc = await getDoc(userRef);
+            const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
+            
+            const userWithRoles = firebaseUser as UserProfile;
+            userWithRoles.roles = roles;
 
-          setUser(userWithRoles);
+            setUser(userWithRoles);
+            
+            // Esperar a que la cookie de sesión del servidor se cree
+            await setSessionCookie(await firebaseUser.getIdToken(true));
 
-          const idToken = await firebaseUser.getIdToken(true);
-          await setSessionCookie(idToken);
-
-        } catch (error) {
-          console.error("Error fetching user profile:", error);
-          const userWithRoles = firebaseUser as UserProfile;
-          userWithRoles.roles = ['user'];
-          setUser(userWithRoles);
-        } finally {
-            setLoading(false);
-        }
-        
-      } else {
-        // Usuario ha cerrado sesión. Limpia el estado y la cookie.
-        const uidToRevoke = user?.uid; // Capturamos el UID antes de limpiar el estado
-        setUser(null);
-        setPendingBookingsCount(0);
-        setLoading(false);
-        await clearSessionCookie(uidToRevoke);
+          } else {
+            // Usuario ha cerrado sesión.
+            const uidToRevoke = user?.uid;
+            setUser(null);
+            setPendingBookingsCount(0);
+            await clearSessionCookie(uidToRevoke);
+          }
+      } catch (error) {
+          console.error("Auth context error:", error);
+          setUser(null); // Asegurarse de que el usuario se desloguea en el cliente si la sesión del servidor falla
+          setPendingBookingsCount(0);
+      } finally {
+          setSessionReady(true); // Indicar que el proceso de sesión ha terminado
+          setLoading(false);
       }
     });
 
     return () => unsubscribeAuth();
-  }, [user]); // Dependemos de user para obtener el UID al hacer logout
+  }, []); // El array vacío es correcto para que solo se ejecute una vez
   
   useEffect(() => {
-      if (!user) {
+      if (!user || !sessionReady) {
         setPendingBookingsCount(0);
         return;
       }
       
+      // La consulta de bookings se hará desde un componente específico y no globalmente.
+      // Esta lógica se comenta para evitar errores de permisos.
+      /*
       const bookingsQuery = query(
           collectionGroup(db, 'bookings'), 
           where('businessOwnerId', '==', user.uid),
@@ -107,19 +122,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       return () => unsubscribeBookings();
+      */
 
-  }, [user]);
+  }, [user, sessionReady]);
 
-  if (loading) {
+  if (loading && !sessionReady) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
+        <span className="ml-4">Iniciando sesión...</span>
       </div>
     );
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, pendingBookingsCount }}>
+    <AuthContext.Provider value={{ user, loading, sessionReady, pendingBookingsCount }}>
       {children}
     </AuthContext.Provider>
   );
