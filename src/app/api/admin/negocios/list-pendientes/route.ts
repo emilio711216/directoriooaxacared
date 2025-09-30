@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+
+import { NextResponse, NextRequest } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireAdmin } from '@/utils/auth-admin';
 
@@ -6,10 +7,10 @@ import { requireAdmin } from '@/utils/auth-admin';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic'; // Evitar caché en Vercel
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
     // 1. Proteger el endpoint
-    await requireAdmin();
+    await requireAdmin(req);
 
     // 2. Obtener los datos
     const snap = await adminDb

@@ -1,11 +1,7 @@
-// /src/app/api/admin/site-settings/route.ts
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
 import { requireAdmin } from '@/utils/auth-admin';
-
-// Forzar la ejecución en Node.js para que el Admin SDK y las cookies funcionen
-export const runtime = 'nodejs';
 
 const heroImageSchema = z.object({
   url: z.string().url(),
@@ -20,9 +16,11 @@ const siteSettingsSchema = z.object({
 
 const SETTINGS_DOC_PATH = 'siteConfiguration/main';
 
-export async function GET() {
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest) { // Recibe NextRequest
   try {
-    await requireAdmin();
+    await requireAdmin(req); // Pasa la petición a requireAdmin
     
     const docRef = adminDb.doc(SETTINGS_DOC_PATH);
     const docSnap = await docRef.get();
@@ -33,14 +31,13 @@ export async function GET() {
       return NextResponse.json({ logoUrl: '', heroImages: [] });
     }
   } catch (err: any) {
-    // Si requireAdmin falla, lanzará un error que capturamos aquí
-    return NextResponse.json({ error: err.message }, { status: 401 });
+    return NextResponse.json({ error: err.message }, { status: err.message.includes('No autorizado') || err.message.includes('no session') ? 401 : 500 });
   }
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) { // Recibe NextRequest
   try {
-    await requireAdmin();
+    await requireAdmin(req); // Pasa la petición a requireAdmin
     
     const body = await req.json();
     const settings = siteSettingsSchema.parse(body);
@@ -54,7 +51,6 @@ export async function POST(req: Request) {
     if (err instanceof z.ZodError) {
       return NextResponse.json({ error: err.issues.map(i => i.message).join(', ') }, { status: 400 });
     }
-    // Si requireAdmin falla o hay otro error, devolvemos 401 por seguridad
-    return NextResponse.json({ error: err.message }, { status: 401 });
+    return NextResponse.json({ error: err.message }, { status: err.message.includes('No autorizado') || err.message.includes('no session') || err.message.includes('Permisos insuficientes') ? 401 : 500 });
   }
 }

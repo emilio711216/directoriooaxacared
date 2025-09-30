@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+
+import { NextResponse, NextRequest } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
 import { PLANES } from '@/config/plans';
@@ -13,10 +14,10 @@ const BodySchema = z.object({
   status: z.enum(['active', 'rejected', 'pending_payment']),
 });
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     // 1. Proteger el endpoint y obtener el UID del admin
-    const decodedToken = await requireAdmin();
+    const decodedToken = await requireAdmin(req);
     
     // 2. Parsear el cuerpo del request
     const body = await req.json();
