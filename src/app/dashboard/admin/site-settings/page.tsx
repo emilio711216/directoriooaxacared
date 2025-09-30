@@ -10,6 +10,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from '@/components/ui/input';
 import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/auth-context';
 
 const heroImageSchema = z.object({
   url: z.string().optional().or(z.literal('')),
@@ -36,6 +37,7 @@ type SiteSettingsFormData = z.infer<typeof siteSettingsSchema>;
 
 export default function SiteSettingsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -49,32 +51,50 @@ export default function SiteSettingsPage() {
 
   useEffect(() => {
     async function fetchSettings() {
+      if (!user) {
+        setIsLoading(false);
+        // Opcional: mostrar un mensaje o simplemente no hacer nada si el usuario no está cargado.
+        return;
+      }
       setIsLoading(true);
       try {
         const response = await fetch('/api/admin/site-settings', { cache: 'no-store' });
+        
         if (!response.ok) {
-          throw new Error('No se pudo cargar la configuración. Asegúrate de tener permisos de administrador.');
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Error desconocido del servidor');
         }
+
         const data = await response.json();
         const sanitizedData = { ...data, heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }] };
         reset(sanitizedData);
+
       } catch (error: any) {
-        toast({ title: 'Error de Carga', description: error.message, variant: 'destructive' });
+        toast({ title: 'Error de Carga (Diagnóstico)', description: error.message, variant: 'destructive', duration: 15000 });
       } finally {
         setIsLoading(false);
       }
     }
     fetchSettings();
-  }, [reset, toast]);
+  }, [user, reset, toast]);
 
   const onSubmit = async (data: SiteSettingsFormData) => {
+    if (!user) {
+        toast({ title: 'No autenticado', description: 'Por favor, inicia sesión de nuevo.', variant: 'destructive'});
+        return;
+    }
     setIsSubmitting(true);
     try {
       const cleanedData = { ...data, heroImages: data.heroImages.filter(img => img.url && img.url.trim() !== '') };
+      
+      const idToken = await user.getIdToken(true); // Forzar renovación del token
 
       const response = await fetch('/api/admin/site-settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`, // Enviar el token aquí
+        },
         body: JSON.stringify(cleanedData),
       });
 
@@ -97,7 +117,7 @@ export default function SiteSettingsPage() {
 
   return (
     <FormProvider {...methods}>
-      <Form {...methods}>
+       <Form {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
           <Card>
             <CardHeader>

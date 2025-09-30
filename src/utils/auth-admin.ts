@@ -1,45 +1,55 @@
-'use server';
-
+import 'server-only';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
-import { cookies } from 'next/headers';
-import type { DecodedIdToken } from 'firebase-admin/auth';
+import { requireAuth as requireAuthFromHeaders } from '@/lib/firebase/server-auth';
+import { NextRequest } from 'next/server';
+import { headers } from 'next/headers';
 
 /**
- * Verifica la cookie de sesión del usuario y comprueba si tiene el rol de 'admin'.
- * Esta función está diseñada para proteger los endpoints de la API que requieren privilegios de administrador.
- * @returns El token decodificado del usuario si es un administrador.
- * @throws Un error si el usuario no está autenticado o no es administrador.
+ * Verifica la autenticación y autorización de un administrador.
+ * Primero intenta con la cabecera 'Authorization' (Bearer token).
+ * Si falla, recurre a la cookie '__session'.
  */
-export async function requireAdmin(checkRevoked = true): Promise<DecodedIdToken> {
-  const cookie = cookies().get('__session')?.value;
-  if (!cookie) throw new Error('No autorizado: No hay cookie de sesión.');
+export async function requireAdmin() {
+  const authorization = headers().get('authorization');
+  let decodedToken;
+
+  if (authorization?.startsWith('Bearer ')) {
+    const idToken = authorization.split('Bearer ')[1];
+    try {
+      decodedToken = await adminAuth.verifyIdToken(idToken);
+    } catch (error) {
+      console.error("Error verifying ID token:", error);
+      throw new Error('Unauthorized: invalid ID token');
+    }
+  } else {
+    try {
+      decodedToken = await requireAuthFromHeaders(); // Esto verifica la cookie
+    } catch (error) {
+       // Lanza el error original de la cookie si el token tampoco está
+      throw new Error((error as Error).message || 'Unauthorized: no session');
+    }
+  }
+  
+  const uid = decodedToken.uid;
 
   try {
-    const decodedToken = await adminAuth.verifySessionCookie(cookie, checkRevoked);
-    
-    // Si el token tiene un custom claim `admin`, es una forma rápida de verificar.
-    if ((decodedToken as any).admin === true) {
-      return decodedToken;
-    }
-
-    // Si no, verificamos el rol en la base de datos de Firestore.
-    const userDoc = await adminDb.collection('users').doc(decodedToken.uid).get();
+    const userDoc = await adminDb.collection('users').doc(uid).get();
     
     if (!userDoc.exists) {
-        throw new Error('No autorizado: Perfil de usuario no encontrado.');
+        throw new Error(`Unauthorized: User profile not found for UID: ${uid}`);
     }
     
     const roles = userDoc.data()?.roles || [];
     
     if (!roles.includes('admin')) {
-      throw new Error('No autorizado: Permisos de administrador requeridos.');
+      const rolesString = JSON.stringify(roles);
+      throw new Error(`Insufficient permissions. Verified UID: ${uid}, Roles found: ${rolesString}`);
     }
     
     return decodedToken;
 
   } catch (error: any) {
-    console.error("Error en la verificación de administrador:", error.message);
-    // Para el cliente, un simple "No autorizado" es suficiente.
-    throw new Error('No autorizado');
+    console.error("Error in requireAdmin function:", error.message);
+    throw new Error(error.message || 'Unknown error during admin verification.');
   }
 }
