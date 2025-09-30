@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -51,7 +50,10 @@ export default function SiteSettingsPage() {
     async function fetchSettings() {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/admin/site-settings', { cache: 'no-store' });
+        const response = await fetch('/api/admin/site-settings', { 
+            cache: 'no-store',
+            credentials: 'include' 
+        });
         
         if (response.ok) {
           const data = await response.json();
@@ -83,6 +85,7 @@ export default function SiteSettingsPage() {
       const response = await fetch('/api/admin/site-settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(cleanedData),
       });
 

@@ -35,9 +35,11 @@ async function setSessionCookie(idToken: string) {
 }
 
 // Función para llamar a la API de logout
-async function clearSessionCookie() {
+async function clearSessionCookie(uid?: string) {
   await fetch('/api/auth/logout', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uid }),
   });
 }
 
@@ -60,8 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           setUser(userWithRoles);
 
-          // **NUEVO: Establece la cookie de sesión del servidor**
-          const idToken = await firebaseUser.getIdToken(true); // Forzar refresco
+          const idToken = await firebaseUser.getIdToken(true);
           await setSessionCookie(idToken);
 
         } catch (error) {
@@ -75,17 +76,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
       } else {
         // Usuario ha cerrado sesión. Limpia el estado y la cookie.
+        const uidToRevoke = user?.uid; // Capturamos el UID antes de limpiar el estado
         setUser(null);
         setPendingBookingsCount(0);
         setLoading(false);
-
-        // **NUEVO: Limpia la cookie de sesión del servidor**
-        await clearSessionCookie();
+        await clearSessionCookie(uidToRevoke);
       }
     });
 
     return () => unsubscribeAuth();
-  }, []);
+  }, [user]); // Dependemos de user para obtener el UID al hacer logout
   
   useEffect(() => {
       if (!user) {

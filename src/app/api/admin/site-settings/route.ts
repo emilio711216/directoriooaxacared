@@ -1,8 +1,7 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
-import { requireAdmin } from '@/utils/auth-admin';
+import { withRole } from '@/utils/with-roles';
 
 const heroImageSchema = z.object({
   url: z.string().url(),
@@ -20,27 +19,19 @@ const SETTINGS_DOC_PATH = 'siteConfiguration/main';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest) {
-  try {
-    await requireAdmin(req);
-    
-    const docRef = adminDb.doc(SETTINGS_DOC_PATH);
-    const docSnap = await docRef.get();
+export const GET = withRole('admin', async (_req: NextRequest) => {
+  const docRef = adminDb.doc(SETTINGS_DOC_PATH);
+  const docSnap = await docRef.get();
 
-    if (docSnap.exists) {
-      return NextResponse.json(docSnap.data());
-    } else {
-      return NextResponse.json({ logoUrl: '', heroImages: [] });
-    }
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: err.message.includes('No autorizado') || err.message.includes('no session') ? 401 : 500 });
+  if (docSnap.exists) {
+    return NextResponse.json(docSnap.data());
+  } else {
+    return NextResponse.json({ logoUrl: '', heroImages: [] });
   }
-}
+});
 
-export async function POST(req: NextRequest) {
+export const POST = withRole('admin', async (req: NextRequest) => {
   try {
-    await requireAdmin(req);
-    
     const body = await req.json();
     const settings = siteSettingsSchema.parse(body);
 
@@ -53,6 +44,7 @@ export async function POST(req: NextRequest) {
     if (err instanceof z.ZodError) {
       return NextResponse.json({ error: err.issues.map(i => i.message).join(', ') }, { status: 400 });
     }
-    return NextResponse.json({ error: err.message }, { status: err.message.includes('No autorizado') || err.message.includes('no session') || err.message.includes('Permisos insuficientes') ? 401 : 500 });
+    console.error('[API_ADMIN_SITESETTINGS_POST] Error:', err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
   }
-}
+});

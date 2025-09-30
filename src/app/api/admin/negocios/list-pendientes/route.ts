@@ -1,39 +1,28 @@
-
 import { NextResponse, NextRequest } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireAdmin } from '@/utils/auth-admin';
+import { withRole } from '@/utils/with-roles';
 
-// Forzar la ejecución en Node.js para que el Admin SDK y las cookies funcionen
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic'; // Evitar caché en Vercel
+export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest) {
-  try {
-    // 1. Proteger el endpoint
-    await requireAdmin(req);
+export const GET = withRole('admin', async (_req: NextRequest) => {
+  const snap = await adminDb
+    .collection('businesses')
+    .where('status', 'in', ['pending_review', 'pending_payment'])
+    .orderBy('createdAt', 'asc')
+    .get();
 
-    // 2. Obtener los datos
-    const snap = await adminDb
-      .collection('businesses')
-      .where('status', 'in', ['pending_review', 'pending_payment'])
-      .orderBy('createdAt', 'asc')
-      .get();
+  const rows = snap.docs.map(d => {
+      const data = d.data();
+      return {
+          id: d.id,
+          businessName: data.name, 
+          planId: data.planId,
+          status: data.status,
+          createdAt: data.createdAt?.toDate()?.toISOString(),
+          paymentFolio: data.paymentFolio || null,
+      }
+  });
 
-    const rows = snap.docs.map(d => {
-        const data = d.data();
-        return {
-            id: d.id,
-            businessName: data.name, 
-            planId: data.planId,
-            status: data.status,
-            createdAt: data.createdAt?.toDate()?.toISOString(),
-            paymentFolio: data.paymentFolio || null,
-        }
-    });
-
-    return NextResponse.json({ rows });
-  } catch (e: any) {
-    console.error('[API_ADMIN_LIST_PENDIENTES]', e.message);
-    return NextResponse.json({ error: e.message || 'Server error' }, { status: 401 });
-  }
-}
+  return NextResponse.json({ rows });
+});

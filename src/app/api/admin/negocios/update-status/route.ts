@@ -1,12 +1,10 @@
-
 import { NextResponse, NextRequest } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
 import { PLANES } from '@/config/plans';
 import type { PlanId } from '@/config/plans';
-import { requireAdmin } from '@/utils/auth-admin';
+import { withRole } from '@/utils/with-roles';
 
-// Forzar la ejecución en Node.js
 export const runtime = 'nodejs';
 
 const BodySchema = z.object({
@@ -14,16 +12,11 @@ const BodySchema = z.object({
   status: z.enum(['active', 'rejected', 'pending_payment']),
 });
 
-export async function POST(req: NextRequest) {
+export const POST = withRole('admin', async (req: NextRequest, _ctx, auth) => {
   try {
-    // 1. Proteger el endpoint y obtener el UID del admin
-    const decodedToken = await requireAdmin(req);
-    
-    // 2. Parsear el cuerpo del request
     const body = await req.json();
     const { businessId, status } = BodySchema.parse(body);
 
-    // 3. Ejecutar la lógica de negocio en una transacción
     await adminDb.runTransaction(async (tx) => {
       const ref = adminDb.collection('businesses').doc(businessId);
       const snap = await tx.get(ref);
@@ -56,7 +49,7 @@ export async function POST(req: NextRequest) {
       if (status === 'active' && from.startsWith('pending')) {
           update.moderation = {
               approvedAt: new Date(),
-              approvedBy: decodedToken.uid,
+              approvedBy: auth.uid,
           };
           update.visibility = {
             startAt: new Date(),
@@ -69,12 +62,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, newStatus: status });
 
   } catch (err: any) {
-    console.error('[API_ADMIN_UPDATE_STATUS] Error:', err);
     if (err instanceof z.ZodError) {
       const errorMessage = err.issues.map(i => i.message).join(', ');
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
-    // Devolver 401 si requireAdmin falla
-    return NextResponse.json({ error: err.message || 'Error inesperado.' }, { status: 401 });
+    console.error('[API_ADMIN_UPDATE_STATUS] Error:', err);
+    return NextResponse.json({ error: err.message || 'Error inesperado.' }, { status: 500 });
   }
-}
+});

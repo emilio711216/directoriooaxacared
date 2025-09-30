@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import {
   Card,
@@ -61,7 +60,10 @@ export default function PendingBusinessesPage() {
     try {
         if (!user) throw new Error("Usuario no autenticado");
 
-        const res = await fetch('/api/admin/negocios/list-pendientes', { cache: 'no-store' });
+        const res = await fetch('/api/admin/negocios/list-pendientes', { 
+            cache: 'no-store',
+            credentials: 'include'
+        });
         
         if (!res.ok) {
             const data = await res.json();
@@ -98,6 +100,7 @@ export default function PendingBusinessesPage() {
       const response = await fetch('/api/admin/negocios/update-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ businessId, status }),
       });
 

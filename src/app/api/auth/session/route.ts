@@ -1,29 +1,34 @@
-// /api/auth/session/route.ts
-import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+// /app/api/auth/session/route.ts
+import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase/admin';
 
 export const runtime = 'nodejs';
 
-export async function POST(req: Request) {
-  const { idToken } = await req.json();
-  if (!idToken) return NextResponse.json({error:'Missing token'}, {status:400});
+export async function POST(req: NextRequest) {
+  try {
+    const { idToken } = await req.json();
+    if (!idToken) {
+      return NextResponse.json({ error: 'Falta idToken' }, { status: 400 });
+    }
 
-  const expiresIn = 1000 * 60 * 60 * 24 * 5; // 5 días
-  const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
+    // Duración de 5 días
+    const expiresInMs = 5 * 24 * 60 * 60 * 1000;
+    const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn: expiresInMs });
 
-  // Determinamos si el entorno es de producción para el atributo 'secure'
-  const isProd = process.env.NODE_ENV === 'production';
+    const res = NextResponse.json({ ok: true });
+    res.cookies.set({
+      name: '__session',
+      value: sessionCookie,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax', // suficiente para cookies de sesión same-origin
+      path: '/',
+      maxAge: Math.floor(expiresInMs / 1000),
+    });
 
-  cookies().set('__session', sessionCookie, {
-    httpOnly: true, 
-    // Cambiamos a 'lax' porque 'none' no es fiable en desarrollo sin HTTPS.
-    // 'lax' es el mejor equilibrio entre seguridad y funcionalidad para este caso.
-    sameSite: 'lax', 
-    secure: isProd, // ¡CLAVE! Solo seguro en producción.
-    path: '/', 
-    maxAge: expiresIn / 1000, 
-  });
-
-  return NextResponse.json({ ok: true });
+    return res;
+  } catch (err: any) {
+    console.error('[API_SESSION_CREATE] Error:', err);
+    return NextResponse.json({ error: err.message || 'No se pudo crear la sesión' }, { status: 401 });
+  }
 }
