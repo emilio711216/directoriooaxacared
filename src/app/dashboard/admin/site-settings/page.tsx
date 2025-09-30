@@ -88,7 +88,7 @@ function SiteSettingsPage() {
       if (!user) return;
       setPageLoading(true);
       try {
-        const idToken = await user.getIdToken();
+        const idToken = await user.getIdToken(true); // Forzar renovación
         const response = await fetch('/api/admin/site-settings', {
           headers: { Authorization: `Bearer ${idToken}` },
         });
@@ -117,7 +117,7 @@ function SiteSettingsPage() {
     if (!user) return;
     setIsSubmitting(true);
     try {
-      const idToken = await user.getIdToken();
+      const idToken = await user.getIdToken(true); // Forzar renovación
       
       // Filtrar imágenes del carrusel que están completamente vacías
       const cleanedData = {

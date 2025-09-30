@@ -62,7 +62,7 @@ export default function PendingBusinessesPage() {
     setLoading(true);
     try {
         if (!user) throw new Error("Usuario no autenticado");
-        const idToken = await user.getIdToken();
+        const idToken = await user.getIdToken(true); // Forzar renovación
         const res = await fetch('/api/admin/negocios/list-pendientes', {
             headers: {
                 'Authorization': `Bearer ${idToken}`
@@ -96,7 +96,7 @@ export default function PendingBusinessesPage() {
     setIsUpdating({ id: businessId, action });
     
     try {
-      const idToken = await user.getIdToken();
+      const idToken = await user.getIdToken(true); // Forzar renovación
       const response = await fetch('/api/admin/negocios/update-status', {
         method: 'POST',
         headers: {
