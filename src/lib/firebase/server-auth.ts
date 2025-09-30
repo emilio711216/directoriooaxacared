@@ -1,3 +1,4 @@
+
 import 'server-only';
 import { cookies } from 'next/headers';
 import { adminAuth } from '@/lib/firebase/admin';
@@ -5,10 +6,10 @@ import { DecodedIdToken } from 'firebase-admin/auth';
 import { NextRequest } from 'next/server';
 
 // La función ahora acepta opcionalmente un objeto NextRequest
-export async function requireAuth(req?: NextRequest, checkRevoked = true): Promise<DecodedIdToken> {
+export async function requireAuth(req: NextRequest, checkRevoked = true): Promise<DecodedIdToken> {
   
-  // Determina cómo obtener la cookie. Si hay una petición (req), úsala. Si no, usa el método estándar de Next.js.
-  const cookieValue = req ? req.cookies.get('__session')?.value : cookies().get('__session')?.value;
+  // Determina cómo obtener la cookie. Usa la petición (req) que es el método más fiable.
+  const cookieValue = req.cookies.get('__session')?.value;
 
   if (!cookieValue) {
     throw new Error('Unauthorized: no session');

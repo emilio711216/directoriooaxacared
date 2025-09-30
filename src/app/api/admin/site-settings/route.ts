@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
@@ -16,11 +17,12 @@ const siteSettingsSchema = z.object({
 
 const SETTINGS_DOC_PATH = 'siteConfiguration/main';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest) { // Recibe NextRequest
+export async function GET(req: NextRequest) {
   try {
-    await requireAdmin(req); // Pasa la petición a requireAdmin
+    await requireAdmin(req);
     
     const docRef = adminDb.doc(SETTINGS_DOC_PATH);
     const docSnap = await docRef.get();
@@ -35,9 +37,9 @@ export async function GET(req: NextRequest) { // Recibe NextRequest
   }
 }
 
-export async function POST(req: NextRequest) { // Recibe NextRequest
+export async function POST(req: NextRequest) {
   try {
-    await requireAdmin(req); // Pasa la petición a requireAdmin
+    await requireAdmin(req);
     
     const body = await req.json();
     const settings = siteSettingsSchema.parse(body);

@@ -1,3 +1,4 @@
+
 import 'server-only';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireAuth } from '@/lib/firebase/server-auth';
@@ -7,7 +8,7 @@ import { NextRequest } from 'next/server';
  * Verifica la cookie de sesión del usuario y comprueba si tiene el rol de 'admin'.
  * Ahora pasa el objeto de la petición para una correcta lectura de la cookie.
  */
-export async function requireAdmin(req?: NextRequest) { // Acepta la petición opcional
+export async function requireAdmin(req: NextRequest) { // Acepta la petición
   // 1. Verificar la cookie de sesión, pasando la petición.
   const decodedToken = await requireAuth(req);
   const uid = decodedToken.uid;

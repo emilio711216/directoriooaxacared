@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -49,34 +50,23 @@ export default function SiteSettingsPage() {
   useEffect(() => {
     async function fetchSettings() {
       setIsLoading(true);
-      let response;
       try {
-        response = await fetch('/api/admin/site-settings');
+        const response = await fetch('/api/admin/site-settings', { cache: 'no-store' });
         
         if (response.ok) {
           const data = await response.json();
           const sanitizedData = { ...data, heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }] };
           reset(sanitizedData);
         } else {
-          const errorText = await response.text();
-          let errorMessage = `Error HTTP ${response.status}: ${response.statusText}`;
-          try {
-            const errorJson = JSON.parse(errorText);
-            if (errorJson.error) {
-              errorMessage = errorJson.error;
-            }
-          } catch (e) {
-             // No es JSON, usar los primeros 200 caracteres del texto de error.
-            errorMessage += ` | Respuesta: ${errorText.substring(0, 200)}`;
-          }
-          throw new Error(errorMessage);
+          const errorData = await response.json().catch(() => ({ error: `Error HTTP ${response.status}` }));
+          throw new Error(errorData.error || 'Error del servidor');
         }
       } catch (error: any) {
         toast({
-          title: 'Error de Carga (Diagnóstico Avanzado)',
+          title: 'Error de Carga',
           description: error.message,
           variant: 'destructive',
-          duration: 20000, // 20 segundos para tener tiempo de leer
+          duration: 10000,
         });
       } finally {
         setIsLoading(false);
@@ -117,7 +107,6 @@ export default function SiteSettingsPage() {
     <FormProvider {...methods}>
        <Form {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-            {/* ... resto del JSX sin cambios ... */}
             <Card><CardHeader><CardTitle>Configuración del Sitio</CardTitle><CardDescription>Gestiona el logo y las imágenes del carrusel principal.</CardDescription></CardHeader><CardContent className="space-y-6"><FormField control={control} name="logoUrl" render={({ field }) => (<FormItem><FormLabel>URL del Logo</FormLabel><FormControl><Input placeholder="https://ejemplo.com/logo.svg" {...field} /></FormControl><FormDescription>Si se deja vacío, se usará el logo por defecto.</FormDescription><FormMessage /></FormItem>)} /></CardContent></Card>
             <Card><CardHeader><CardTitle>Imágenes del Carrusel Principal</CardTitle><CardDescription>Añade o edita las imágenes para el carrusel de la página de inicio.</CardDescription></CardHeader><CardContent className="space-y-4">{fields.map((field, index) => (<div key={field.id} className="space-y-4 rounded-lg border p-4"><div className="flex justify-between items-center"><h4 className="font-medium">Imagen {index + 1}</h4><Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button></div><FormField control={control} name={`heroImages.${index}.url`} render={({ field }) => (<FormItem><FormLabel>URL de la Imagen</FormLabel><FormControl><Input placeholder="https://ejemplo.com/hero-1.jpg" {...field} /></FormControl><FormMessage /></FormItem>)} /><FormField control={control} name={`heroImages.${index}.alt`} render={({ field }) => (<FormItem><FormLabel>Texto Alternativo (para accesibilidad)</FormLabel><FormControl><Input placeholder="Descripción de la imagen" {...field} /></FormControl><FormMessage /></FormItem>)} /><FormField control={control} name={`heroImages.${index}.link`} render={({ field }) => (<FormItem><FormLabel>Enlace (Opcional)</FormLabel><FormControl><Input placeholder="https://ejemplo.com/enlace-publicidad" {...field} /></FormControl><FormDescription>Si se define, la imagen será un enlace a esta URL.</FormDescription><FormMessage /></FormItem>)} /></div>))}<Button type="button" variant="outline" size="sm" onClick={() => append({ url: '', alt: '', link: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Añadir Imagen</Button></CardContent></Card>
             <div className="flex justify-end"><Button type="submit" disabled={isSubmitting}>{isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Guardar Configuración</Button></div>

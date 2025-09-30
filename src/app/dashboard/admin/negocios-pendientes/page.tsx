@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useTransition } from 'react';
@@ -60,7 +61,6 @@ export default function PendingBusinessesPage() {
     try {
         if (!user) throw new Error("Usuario no autenticado");
 
-        // Usar cache: 'no-store' para evitar que se cachee una respuesta no autorizada
         const res = await fetch('/api/admin/negocios/list-pendientes', { cache: 'no-store' });
         
         if (!res.ok) {
