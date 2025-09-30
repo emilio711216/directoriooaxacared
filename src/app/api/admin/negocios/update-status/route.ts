@@ -1,10 +1,12 @@
-
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
 import { PLANES } from '@/config/plans';
 import type { PlanId } from '@/config/plans';
 import { requireAdmin } from '@/utils/auth-admin';
+
+// Forzar la ejecución en Node.js
+export const runtime = 'nodejs';
 
 const BodySchema = z.object({
   businessId: z.string().min(1),
@@ -13,19 +15,20 @@ const BodySchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    // Protección del endpoint
-    const decodedToken = await requireAdmin(req.headers.get('authorization') || undefined);
+    // 1. Proteger el endpoint y obtener el UID del admin
+    const decodedToken = await requireAdmin();
     
+    // 2. Parsear el cuerpo del request
     const body = await req.json();
     const { businessId, status } = BodySchema.parse(body);
 
+    // 3. Ejecutar la lógica de negocio en una transacción
     await adminDb.runTransaction(async (tx) => {
       const ref = adminDb.collection('businesses').doc(businessId);
       const snap = await tx.get(ref);
       if (!snap.exists) throw new Error('Negocio no encontrado');
       const data = snap.data()!;
 
-      // Transiciones permitidas
       const from = data.status as string;
       const allowedTransitions = new Set([
         'pending_review->rejected',
@@ -41,7 +44,6 @@ export async function POST(req: Request) {
 
       const update: any = { status };
 
-      // Autogenera folio si corresponde
       if (status === 'pending_payment') {
         const planId = data.planId as PlanId | undefined;
         const plan = planId ? PLANES[planId] : null;
@@ -50,7 +52,6 @@ export async function POST(req: Request) {
         }
       }
 
-      // Añade registro de moderación
       if (status === 'active' && from.startsWith('pending')) {
           update.moderation = {
               approvedAt: new Date(),
@@ -68,17 +69,11 @@ export async function POST(req: Request) {
 
   } catch (err: any) {
     console.error('[API_ADMIN_UPDATE_STATUS] Error:', err);
-    if (err.message.includes('No autorizado')) {
-        return NextResponse.json({ error: err.message }, { status: 401 });
-    }
-    let errorMessage = 'Error inesperado en el servidor.';
     if (err instanceof z.ZodError) {
-      errorMessage = err.issues.map(i => i.message).join(', ');
+      const errorMessage = err.issues.map(i => i.message).join(', ');
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
-    if (err.message) {
-      errorMessage = err.message;
-    }
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    // Devolver 401 si requireAdmin falla
+    return NextResponse.json({ error: err.message || 'Error inesperado.' }, { status: 401 });
   }
 }

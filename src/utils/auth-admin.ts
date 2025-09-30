@@ -1,26 +1,28 @@
+'use server';
 
-// src/utils/auth-admin.ts
-import { getAuth } from 'firebase-admin/auth';
-import { adminDb } from '@/lib/firebase/admin';
+import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { cookies } from 'next/headers';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 
 /**
- * Verifica el token de ID de Firebase y comprueba si el usuario tiene el rol de 'admin'.
- * Esta función está diseñada para proteger los endpoints de la API.
- * @param authorizationHeader - El encabezado 'Authorization' de la solicitud (ej. "Bearer <token>").
+ * Verifica la cookie de sesión del usuario y comprueba si tiene el rol de 'admin'.
+ * Esta función está diseñada para proteger los endpoints de la API que requieren privilegios de administrador.
  * @returns El token decodificado del usuario si es un administrador.
- * @throws Un error si el usuario no está autorizado o no es administrador.
+ * @throws Un error si el usuario no está autenticado o no es administrador.
  */
-export async function requireAdmin(authorizationHeader?: string) {
-  if (!authorizationHeader?.startsWith('Bearer ')) {
-    throw new Error('No autorizado: Token no proporcionado.');
-  }
-  const idToken = authorizationHeader.substring(7);
+export async function requireAdmin(checkRevoked = true): Promise<DecodedIdToken> {
+  const cookie = cookies().get('__session')?.value;
+  if (!cookie) throw new Error('No autorizado: No hay cookie de sesión.');
 
   try {
-    // 1. Verificar el token de ID con el SDK de Admin
-    const decodedToken = await getAuth().verifyIdToken(idToken);
+    const decodedToken = await adminAuth.verifySessionCookie(cookie, checkRevoked);
     
-    // 2. Obtener los roles desde Firestore
+    // Si el token tiene un custom claim `admin`, es una forma rápida de verificar.
+    if ((decodedToken as any).admin === true) {
+      return decodedToken;
+    }
+
+    // Si no, verificamos el rol en la base de datos de Firestore.
     const userDoc = await adminDb.collection('users').doc(decodedToken.uid).get();
     
     if (!userDoc.exists) {
@@ -29,7 +31,6 @@ export async function requireAdmin(authorizationHeader?: string) {
     
     const roles = userDoc.data()?.roles || [];
     
-    // 3. Comprobar si el rol 'admin' está presente
     if (!roles.includes('admin')) {
       throw new Error('No autorizado: Permisos de administrador requeridos.');
     }
@@ -37,8 +38,8 @@ export async function requireAdmin(authorizationHeader?: string) {
     return decodedToken;
 
   } catch (error: any) {
-    // Captura errores de token inválido, expirado, etc.
-    console.error("Error en la verificación de administrador:", error.code, error.message);
-    throw new Error('No autorizado: Token inválido o expirado.');
+    console.error("Error en la verificación de administrador:", error.message);
+    // Para el cliente, un simple "No autorizado" es suficiente.
+    throw new Error('No autorizado');
   }
 }

@@ -1,8 +1,11 @@
-
+// /src/app/api/admin/site-settings/route.ts
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin'; 
 import { requireAdmin } from '@/utils/auth-admin';
+
+// Forzar la ejecución en Node.js para que el Admin SDK y las cookies funcionen
+export const runtime = 'nodejs';
 
 const heroImageSchema = z.object({
   url: z.string().url(),
@@ -17,9 +20,9 @@ const siteSettingsSchema = z.object({
 
 const SETTINGS_DOC_PATH = 'siteConfiguration/main';
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
-    await requireAdmin(req.headers.get('authorization') || undefined);
+    await requireAdmin();
     
     const docRef = adminDb.doc(SETTINGS_DOC_PATH);
     const docSnap = await docRef.get();
@@ -27,24 +30,17 @@ export async function GET(req: Request) {
     if (docSnap.exists) {
       return NextResponse.json(docSnap.data());
     } else {
-      // Devuelve valores por defecto si el documento no existe
-      return NextResponse.json({
-        logoUrl: '',
-        heroImages: [],
-      });
+      return NextResponse.json({ logoUrl: '', heroImages: [] });
     }
   } catch (err: any) {
-    if (err.message.includes('No autorizado')) {
-      return NextResponse.json({ error: err.message }, { status: 401 });
-    }
-    console.error('[API_GET_SITE_SETTINGS] Error:', err);
-    return NextResponse.json({ error: 'Error del servidor' }, { status: 500 });
+    // Si requireAdmin falla, lanzará un error que capturamos aquí
+    return NextResponse.json({ error: err.message }, { status: 401 });
   }
 }
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin(req.headers.get('authorization') || undefined);
+    await requireAdmin();
     
     const body = await req.json();
     const settings = siteSettingsSchema.parse(body);
@@ -58,10 +54,7 @@ export async function POST(req: Request) {
     if (err instanceof z.ZodError) {
       return NextResponse.json({ error: err.issues.map(i => i.message).join(', ') }, { status: 400 });
     }
-    if (err.message.includes('No autorizado')) {
-      return NextResponse.json({ error: err.message }, { status: 401 });
-    }
-    console.error('[API_POST_SITE_SETTINGS] Error:', err);
-    return NextResponse.json({ error: 'Error del servidor' }, { status: 500 });
+    // Si requireAdmin falla o hay otro error, devolvemos 401 por seguridad
+    return NextResponse.json({ error: err.message }, { status: 401 });
   }
 }

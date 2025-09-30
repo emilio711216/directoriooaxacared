@@ -1,13 +1,17 @@
-
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireAdmin } from '@/utils/auth-admin';
 
+// Forzar la ejecución en Node.js para que el Admin SDK y las cookies funcionen
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic'; // Evitar caché en Vercel
+
 export async function GET(req: Request) {
   try {
-    // Protección del endpoint
-    await requireAdmin(req.headers.get('authorization') || undefined);
+    // 1. Proteger el endpoint
+    await requireAdmin();
 
+    // 2. Obtener los datos
     const snap = await adminDb
       .collection('businesses')
       .where('status', 'in', ['pending_review', 'pending_payment'])
@@ -18,20 +22,17 @@ export async function GET(req: Request) {
         const data = d.data();
         return {
             id: d.id,
-            businessName: data.name, // Ajustado al nuevo schema
+            businessName: data.name, 
             planId: data.planId,
             status: data.status,
-            createdAt: data.createdAt?.toDate()?.toISOString(), // Serializar timestamp
+            createdAt: data.createdAt?.toDate()?.toISOString(),
             paymentFolio: data.paymentFolio || null,
         }
     });
 
     return NextResponse.json({ rows });
   } catch (e: any) {
-    if (e.message.includes('No autorizado')) {
-        return NextResponse.json({ error: e.message }, { status: 401 });
-    }
-    console.error('[API_ADMIN_LIST_PENDIENTES]', e);
-    return NextResponse.json({ error: e.message || 'Server error' }, { status: 500 });
+    console.error('[API_ADMIN_LIST_PENDIENTES]', e.message);
+    return NextResponse.json({ error: e.message || 'Server error' }, { status: 401 });
   }
 }

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useFormContext, useFieldArray, useWatch } from 'react-hook-form';
@@ -226,5 +225,3 @@ export default function Step6() {
     </div>
   );
 }
-
-    

@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -26,6 +25,22 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Función para llamar a la API de sesión
+async function setSessionCookie(idToken: string) {
+  await fetch('/api/auth/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken }),
+  });
+}
+
+// Función para llamar a la API de logout
+async function clearSessionCookie() {
+  await fetch('/api/auth/logout', {
+    method: 'POST',
+  });
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,22 +49,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        // Usuario ha iniciado sesión. Primero, obtenemos el perfil de Firestore.
+        // Usuario ha iniciado sesión. Obtiene el perfil y establece la cookie.
         const userRef = doc(db, 'users', firebaseUser.uid);
         try {
           const userDoc = await getDoc(userRef);
           const roles = userDoc.exists() ? userDoc.data().roles || ['user'] : ['user'];
           
-          // Asigna los roles al objeto de usuario de Firebase directamente.
-          // Esto preserva métodos como getIdToken().
           const userWithRoles = firebaseUser as UserProfile;
           userWithRoles.roles = roles;
 
           setUser(userWithRoles);
 
+          // **NUEVO: Establece la cookie de sesión del servidor**
+          const idToken = await firebaseUser.getIdToken(true); // Forzar refresco
+          await setSessionCookie(idToken);
+
         } catch (error) {
           console.error("Error fetching user profile:", error);
-          // Si hay un error, asignamos un rol por defecto y lo añadimos al objeto.
           const userWithRoles = firebaseUser as UserProfile;
           userWithRoles.roles = ['user'];
           setUser(userWithRoles);
@@ -58,10 +74,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         
       } else {
-        // Usuario ha cerrado sesión
+        // Usuario ha cerrado sesión. Limpia el estado y la cookie.
         setUser(null);
         setPendingBookingsCount(0);
         setLoading(false);
+
+        // **NUEVO: Limpia la cookie de sesión del servidor**
+        await clearSessionCookie();
       }
     });
 
@@ -74,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       
-      // Escuchar nuevas citas pendientes en tiempo real
       const bookingsQuery = query(
           collectionGroup(db, 'bookings'), 
           where('businessOwnerId', '==', user.uid),

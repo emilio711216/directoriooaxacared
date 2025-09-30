@@ -1,9 +1,6 @@
-
 'use client';
 
 import { useState, useEffect, useTransition } from 'react';
-import { collection, query, where, getDocs, orderBy, DocumentData } from 'firebase/firestore';
-import { db, auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/auth-context';
 import {
   Card,
@@ -28,12 +25,12 @@ import { PLANES } from '@/config/plans';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
-interface Business extends DocumentData {
+interface Business {
     id: string;
     businessName: string;
     planId: PlanId;
-    status: 'pending_review' | 'pending_payment' | 'active' | 'rejected';
-    createdAt: any;
+    status: 'pending_review' | 'pending_payment';
+    createdAt: Date;
     paymentFolio?: string;
 }
 
@@ -62,14 +59,16 @@ export default function PendingBusinessesPage() {
     setLoading(true);
     try {
         if (!user) throw new Error("Usuario no autenticado");
-        const idToken = await user.getIdToken(true); // Forzar renovación
-        const res = await fetch('/api/admin/negocios/list-pendientes', {
-            headers: {
-                'Authorization': `Bearer ${idToken}`
-            }
-        });
+
+        // Usar cache: 'no-store' para evitar que se cachee una respuesta no autorizada
+        const res = await fetch('/api/admin/negocios/list-pendientes', { cache: 'no-store' });
+        
+        if (!res.ok) {
+            const data = await res.json();
+            throw new Error(data.error || 'Error del servidor');
+        }
+        
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Error de servidor');
         setBusinesses(data.rows.map((row: any) => ({
             ...row,
             createdAt: row.createdAt ? new Date(row.createdAt) : new Date(),
@@ -96,19 +95,14 @@ export default function PendingBusinessesPage() {
     setIsUpdating({ id: businessId, action });
     
     try {
-      const idToken = await user.getIdToken(true); // Forzar renovación
       const response = await fetch('/api/admin/negocios/update-status', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ businessId, status }),
       });
 
-      const result = await response.json();
-
       if (!response.ok) {
+        const result = await response.json();
         throw new Error(result.error || 'Falló la llamada a la API');
       }
       
@@ -117,7 +111,6 @@ export default function PendingBusinessesPage() {
           description: `El estado del negocio ha sido actualizado.`,
       });
       
-      // Recargar la lista de negocios para reflejar los cambios
       await fetchBusinesses();
 
     } catch (e: any) {
