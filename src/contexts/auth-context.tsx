@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -28,15 +29,20 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Función para llamar a la API de sesión
 async function setSessionCookie(idToken: string) {
-  const res = await fetch('/api/auth/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({ idToken }),
-  });
-  if (!res.ok) {
-      const errorData = await res.json().catch(() => ({ error: 'Error desconocido' }));
-      throw new Error(errorData.error || 'No se pudo crear la cookie de sesión');
+  try {
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ idToken }),
+      });
+      if (!res.ok) {
+          const errorData = await res.json().catch(() => ({ error: 'Error desconocido' }));
+          throw new Error(errorData.error || 'No se pudo crear la cookie de sesión');
+      }
+  } catch (error) {
+      console.error("Error setting session cookie:", error);
+      // No relanzamos el error para no romper el flujo principal del cliente
   }
 }
 
@@ -88,42 +94,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
       } catch (error) {
           console.error("Auth context error:", error);
-          setUser(null); // Asegurarse de que el usuario se desloguea en el cliente si la sesión del servidor falla
+          setUser(null);
           setPendingBookingsCount(0);
       } finally {
-          setSessionReady(true); // Indicar que el proceso de sesión ha terminado
+          setSessionReady(true);
           setLoading(false);
       }
     });
 
     return () => unsubscribeAuth();
-  }, []); // El array vacío es correcto para que solo se ejecute una vez
+  }, []);
   
   useEffect(() => {
       if (!user || !sessionReady) {
         setPendingBookingsCount(0);
         return;
       }
-      
-      // La consulta de bookings se hará desde un componente específico y no globalmente.
-      // Esta lógica se comenta para evitar errores de permisos.
-      /*
-      const bookingsQuery = query(
-          collectionGroup(db, 'bookings'), 
-          where('businessOwnerId', '==', user.uid),
-          where('status', '==', 'pending')
-      );
-
-      const unsubscribeBookings = onSnapshot(bookingsQuery, (snapshot) => {
-          setPendingBookingsCount(snapshot.size);
-      }, (error) => {
-          console.error("Error fetching pending bookings:", error);
-          setPendingBookingsCount(0);
-      });
-
-      return () => unsubscribeBookings();
-      */
-
   }, [user, sessionReady]);
 
   if (loading && !sessionReady) {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -45,7 +46,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function PendingBusinessesPage() {
-  const { user, sessionReady } = useAuth(); // Usar sessionReady
+  const { user, sessionReady } = useAuth();
   const { toast } = useToast();
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -83,13 +84,14 @@ export default function PendingBusinessesPage() {
   }
   
   useEffect(() => {
-    // Solo hacer fetch si la sesión está lista y el usuario es admin
-    if (sessionReady && user && isAdmin) {
-      fetchBusinesses();
-    } else if (sessionReady && (!user || !isAdmin)) {
-      setLoading(false);
+    if (sessionReady) {
+      if (isAdmin) {
+        fetchBusinesses();
+      } else {
+        setLoading(false);
+      }
     }
-  }, [user, isAdmin, sessionReady]); // Añadir sessionReady a las dependencias
+  }, [sessionReady, isAdmin]);
 
   async function handleStatusUpdate(businessId: string, status: 'active' | 'rejected' | 'pending_payment') {
     if (!user) return;

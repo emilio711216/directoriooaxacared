@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -8,11 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
 
-// Esquemas Zod (sin cambios)
 const heroImageSchema = z.object({
   url: z.string().optional().or(z.literal('')),
   alt: z.string().optional(),
@@ -36,9 +36,10 @@ type SiteSettingsFormData = z.infer<typeof siteSettingsSchema>;
 
 export default function SiteSettingsPage() {
   const { toast } = useToast();
-  const { user, sessionReady } = useAuth(); // Usar sessionReady
+  const { user, sessionReady } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isAdmin = user?.roles?.includes('admin');
 
   const methods = useForm<SiteSettingsFormData>({
     resolver: zodResolver(siteSettingsSchema),
@@ -49,38 +50,42 @@ export default function SiteSettingsPage() {
   const { fields, append, remove } = useFieldArray({ control, name: 'heroImages' });
 
   useEffect(() => {
-    // Esperar a que la sesión esté lista antes de hacer el fetch
-    if (!sessionReady || !user) return;
-
-    async function fetchSettings() {
-      setIsLoading(true);
-      try {
-        const response = await fetch('/api/admin/site-settings', { 
-            cache: 'no-store',
-            credentials: 'include' 
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          const sanitizedData = { ...data, heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }] };
-          reset(sanitizedData);
-        } else {
-          const errorData = await response.json().catch(() => ({ error: `Error HTTP ${response.status}` }));
-          throw new Error(errorData.error || 'Error del servidor');
-        }
-      } catch (error: any) {
-        toast({
-          title: 'Error de Carga',
-          description: `No se pudo cargar la configuración: ${error.message}`,
-          variant: 'destructive',
-          duration: 10000,
-        });
-      } finally {
+    if (sessionReady) {
+      if (isAdmin) {
+        fetchSettings();
+      } else {
         setIsLoading(false);
       }
     }
-    fetchSettings();
-  }, [reset, toast, user, sessionReady]); // Añadir sessionReady a las dependencias
+  }, [sessionReady, isAdmin]);
+
+  async function fetchSettings() {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/admin/site-settings', { 
+          cache: 'no-store',
+          credentials: 'include' 
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        const sanitizedData = { ...data, heroImages: Array.isArray(data.heroImages) && data.heroImages.length > 0 ? data.heroImages : [{ url: '', alt: '', link: '' }] };
+        reset(sanitizedData);
+      } else {
+        const errorData = await response.json().catch(() => ({ error: `Error HTTP ${response.status}` }));
+        throw new Error(errorData.error || 'Error del servidor');
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Error de Carga',
+        description: `No se pudo cargar la configuración: ${error.message}`,
+        variant: 'destructive',
+        duration: 10000,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   const onSubmit = async (data: SiteSettingsFormData) => {
     setIsSubmitting(true);
@@ -109,6 +114,16 @@ export default function SiteSettingsPage() {
 
   if (isLoading) {
     return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+  
+  if (!isAdmin) {
+      return (
+          <div className="py-12 text-center text-destructive">
+              <XCircle className="mx-auto h-12 w-12" />
+              <h3 className="mt-4 text-xl font-semibold">Acceso Denegado</h3>
+              <p className="mt-2">No tienes permiso para ver esta página.</p>
+          </div>
+      );
   }
 
   return (
